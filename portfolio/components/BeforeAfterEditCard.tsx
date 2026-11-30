@@ -175,7 +175,7 @@ export default function BeforeAfterEditCard({
   return (
     <div
       ref={cardRef}
-      className="group h-full rounded-3xl overflow-hidden flex flex-col transition-colors duration-300 bg-zinc-950 text-white border border-zinc-800 hover:border-[#FF5A5F]/50 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.75)]"
+      className="group h-full rounded-3xl overflow-hidden flex flex-col transition-[transform,border-color,box-shadow,background-color] duration-300 ease-out bg-zinc-950 text-white border border-zinc-800 hover:border-[#FF5A5F]/55 hover:-translate-y-1.5 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.75)] hover:shadow-[0_24px_56px_-22px_rgba(255,90,95,0.28),0_0_24px_-12px_rgba(34,211,238,0.18)]"
     >
       {/* Interactive Before & After Split Viewport */}
       <div
@@ -330,7 +330,7 @@ export default function BeforeAfterEditCard({
             {techniques.map((tech) => (
               <span
                 key={tech}
-                className="px-2.5 py-0.5 rounded-lg bg-zinc-900 text-[11px] font-medium text-zinc-300 border border-zinc-800"
+                className="skill-chip px-2.5 py-0.5 rounded-lg bg-zinc-900 text-[11px] font-medium text-zinc-300 border border-zinc-800"
               >
                 {tech}
               </span>

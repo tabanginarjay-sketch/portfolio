@@ -459,11 +459,12 @@ body {
   animation: certSpotlightIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Scroll-triggered reveals (snappy 0.44s with hardware acceleration) */
+/* Scroll-triggered reveals (snappy 0.48s with hardware acceleration) */
 .js-reveal-active [data-reveal]:not([data-reveal-done="true"]) {
   transition:
-    opacity 0.44s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 0.44s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+    opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.58s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    clip-path 0.64s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
   will-change: transform, opacity;
 }
 
@@ -484,6 +485,36 @@ body {
   transform: translate3d(0, 20px, 0) scale(0.96);
 }
 
+/* Staggered text reveal (About / Profile / Headers) */
+.js-reveal-active [data-reveal="stagger-text"]:not([data-revealed="true"]) {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+/* Subtle 3D perspective entrance (Certificates) */
+.js-reveal-active [data-reveal="flip-3d"]:not([data-revealed="true"]) {
+  opacity: 0;
+  transform: perspective(1000px) rotateX(9deg) rotateY(-4deg) translate3d(0, 26px, 0) scale(0.965);
+  transform-origin: center bottom;
+}
+
+/* Smooth cinematic clip unveil (Photo Editing Samples) */
+.js-reveal-active [data-reveal="clip-up"]:not([data-revealed="true"]) {
+  opacity: 0;
+  clip-path: inset(12% 0% 0% 0% round 1.5rem);
+  transform: translate3d(0, 22px, 0) scale(0.98);
+}
+
+.js-reveal-active [data-reveal="clip-up"][data-revealed="true"] {
+  clip-path: inset(0% 0% 0% 0% round 1.5rem);
+}
+
+/* Cinematic ambient entrance (Contact & Footer) */
+.js-reveal-active [data-reveal="glow-in"]:not([data-revealed="true"]) {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(0.985);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .hero-anim-down,
@@ -497,6 +528,7 @@ body {
   .js-reveal-active [data-reveal]:not([data-revealed="true"]) {
     opacity: 1 !important;
     transform: none !important;
+    clip-path: none !important;
   }
 }
 
@@ -934,4 +966,442 @@ html.light .before-after-pill,
 .light-theme .before-after-pill {
   background-color: rgba(0, 0, 0, 0.88) !important;
   border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ========================================================================= */
+/* CINEMATIC DEVELOPER x FUTURISTIC HACKER MOTION SYSTEM                     */
+/* ========================================================================= */
+
+/* 1. Hero "Ar-jay" Chromatic Glitch & Inline Code Morph */
+@keyframes heroGlitchCyan {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.72;
+    clip-path: inset(0 0 0 0);
+  }
+  20% {
+    transform: translate3d(-3px, -1px, 0);
+    opacity: 0.9;
+    clip-path: inset(12% 0 58% 0);
+  }
+  45% {
+    transform: translate3d(2.5px, 1px, 0);
+    opacity: 0.75;
+    clip-path: inset(52% 0 18% 0);
+  }
+  70% {
+    transform: translate3d(-2px, 0.5px, 0);
+    opacity: 0.85;
+    clip-path: inset(25% 0 38% 0);
+  }
+}
+
+@keyframes heroGlitchRed {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.65;
+    clip-path: inset(0 0 0 0);
+  }
+  25% {
+    transform: translate3d(3px, 1px, 0);
+    opacity: 0.85;
+    clip-path: inset(56% 0 12% 0);
+  }
+  55% {
+    transform: translate3d(-2.5px, -1px, 0);
+    opacity: 0.7;
+    clip-path: inset(14% 0 54% 0);
+  }
+  80% {
+    transform: translate3d(1.5px, 0, 0);
+    opacity: 0.8;
+    clip-path: inset(38% 0 28% 0);
+  }
+}
+
+@keyframes heroGlitchJitter {
+  0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg); }
+  25% { transform: translate3d(-1px, 0, 0) skewX(-2deg); }
+  50% { transform: translate3d(1px, 0, 0) skewX(1.5deg); }
+  75% { transform: translate3d(-0.5px, 0, 0) skewX(-1deg); }
+}
+
+@keyframes cyberCaretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.hero-glitch-core {
+  animation: heroGlitchJitter 240ms steps(2, end) infinite;
+  text-shadow:
+    -1.5px 0 rgba(34, 211, 238, 0.65),
+    1.5px 0 rgba(255, 90, 95, 0.75);
+}
+
+.hero-glitch-cyan {
+  animation: heroGlitchCyan 230ms steps(2, end) infinite;
+  mix-blend-mode: screen;
+}
+
+.hero-glitch-red {
+  animation: heroGlitchRed 250ms steps(2, end) infinite;
+  mix-blend-mode: screen;
+}
+
+.hero-code-pill {
+  background: rgba(7, 10, 15, 0.88);
+  border-color: rgba(34, 211, 238, 0.34);
+  box-shadow:
+    0 10px 30px -10px rgba(0, 0, 0, 0.9),
+    0 0 18px -4px rgba(34, 211, 238, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+}
+
+.hero-code-caret {
+  animation: cyberCaretBlink 680ms steps(2, end) infinite;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.75);
+}
+
+/* 2. Subtle Perspective Cyber Grid + Ambient Mouse Spotlight */
+.cyber-grid-shell {
+  perspective: 900px;
+}
+
+.cyber-grid-plane {
+  position: absolute;
+  inset: -12% -18% -18% -18%;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 90, 95, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 68% at 50% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 68% at 50% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
+  will-change: transform;
+}
+
+.cyber-mouse-spotlight {
+  background: radial-gradient(
+    circle at center,
+    rgba(34, 211, 238, 0.068) 0%,
+    rgba(255, 90, 95, 0.036) 36%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+/* Translucent section surfaces in Dark Mode so subtle cyber grid breathes through cleanly */
+.cyber-section-charcoal {
+  background-color: rgba(5, 5, 7, 0.86);
+}
+
+.cyber-section-black {
+  background-color: rgba(0, 0, 0, 0.82);
+}
+
+/* 3. Custom Futuristic Cursor (Glowing Cyan Ring + Coral-Red Precision Dot) */
+.cyber-cursor-ring {
+  border: 1.5px solid rgba(34, 211, 238, 0.65);
+  box-shadow:
+    0 0 14px rgba(34, 211, 238, 0.28),
+    inset 0 0 8px rgba(34, 211, 238, 0.12);
+  background: rgba(34, 211, 238, 0.03);
+  will-change: transform, opacity;
+}
+
+.cyber-cursor-ring[data-state="interactive"] {
+  border-color: rgba(255, 90, 95, 0.85);
+  background: rgba(34, 211, 238, 0.07);
+  box-shadow:
+    0 0 22px rgba(34, 211, 238, 0.35),
+    0 0 14px rgba(255, 90, 95, 0.28);
+}
+
+.cyber-cursor-ring[data-state="pressed"] {
+  border-color: #FF5A5F;
+  background: rgba(255, 90, 95, 0.14);
+  box-shadow: 0 0 18px rgba(255, 90, 95, 0.45);
+}
+
+.cyber-cursor-ring[data-state="input"] {
+  border-color: rgba(34, 211, 238, 0.32);
+  box-shadow: none;
+}
+
+.cyber-cursor-dot {
+  background-color: #FF5A5F;
+  box-shadow: 0 0 8px rgba(255, 90, 95, 0.85);
+  will-change: transform, opacity;
+}
+
+.cyber-cursor-dot[data-state="interactive"] {
+  background-color: #22D3EE;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+}
+
+/* 4. Interactive 3D Tilt Card Surface Sheen */
+.tilt-card-surface {
+  --mx: 50%;
+  --my: 50%;
+  --tilt-active: 0;
+  transform-style: preserve-3d;
+}
+
+.tilt-card-sheen {
+  opacity: var(--tilt-active, 0);
+  background: radial-gradient(
+    360px circle at var(--mx) var(--my),
+    rgba(34, 211, 238, 0.11),
+    rgba(255, 90, 95, 0.06) 42%,
+    transparent 72%
+  );
+}
+
+/* 5. Skills Icon Micro-Animation & Tech Badge Polish */
+@keyframes skillIconBreath {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.skill-icon-box {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+}
+
+.group:hover .skill-icon-box {
+  transform: translate3d(0, -3px, 0) scale(1.06);
+  box-shadow: 0 10px 24px -8px rgba(34, 211, 238, 0.25);
+}
+
+[data-revealed="true"] .skill-icon-box {
+  animation: skillIconBreath 5.2s ease-in-out infinite;
+}
+
+.skill-chip {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, color 220ms ease;
+}
+
+.skill-chip:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
+/* 6. Timeline Milestone Node Active Pulse */
+@keyframes nodePulseHalo {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 95, 0.55), 0 0 14px rgba(255, 90, 95, 0.75);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(34, 211, 238, 0), 0 0 18px rgba(34, 211, 238, 0.55);
+  }
+}
+
+.timeline-node-current {
+  animation: nodePulseHalo 2.8s ease-in-out infinite;
+}
+
+/* 7. Contact / Footer Ambient Cinematic Glow */
+@keyframes contactAuraDrift {
+  0%, 100% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-48%, -8px, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+.contact-ambient-glow {
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 62%,
+    rgba(255, 90, 95, 0.1) 0%,
+    rgba(34, 211, 238, 0.065) 45%,
+    transparent 76%
+  );
+  animation: contactAuraDrift 9s ease-in-out infinite;
+}
+
+/* 8. Boot Overlay Explicit Dark Terminal Styling (immune to Light Mode overrides) */
+.boot-overlay,
+html.light .boot-overlay,
+.light-theme .boot-overlay {
+  background-color: rgba(3, 3, 5, 0.96) !important;
+  color: #f4f4f5 !important;
+}
+
+.boot-panel,
+html.light .boot-panel,
+.light-theme .boot-panel {
+  background-color: rgba(9, 9, 13, 0.94) !important;
+  border-color: rgba(63, 63, 70, 0.85) !important;
+  color: #f4f4f5 !important;
+}
+
+.boot-panel .text-zinc-300,
+html.light .boot-panel .text-zinc-300,
+.light-theme .boot-panel .text-zinc-300 {
+  color: #e4e4e7 !important;
+}
+
+.boot-panel .text-zinc-500,
+html.light .boot-panel .text-zinc-500,
+.light-theme .boot-panel .text-zinc-500 {
+  color: #a1a1aa !important;
+}
+
+.boot-panel .bg-zinc-900,
+html.light .boot-panel .bg-zinc-900,
+.light-theme .boot-panel .bg-zinc-900 {
+  background-color: #18181b !important;
+  border-color: transparent !important;
+}
+
+/* ========================================================================= */
+/* LIGHT MODE PARITY FOR NEW CYBER & MOTION ELEMENTS                         */
+/* ========================================================================= */
+html.light .cyber-grid-plane,
+.light-theme .cyber-grid-plane {
+  background-image:
+    linear-gradient(to right, rgba(8, 145, 178, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(225, 29, 72, 0.055) 1px, transparent 1px);
+}
+
+html.light .cyber-section-charcoal,
+.light-theme .cyber-section-charcoal,
+html.light .cyber-section-black,
+.light-theme .cyber-section-black {
+  background-color: rgba(248, 250, 252, 0.84) !important;
+}
+
+html.light .cyber-mouse-spotlight,
+.light-theme .cyber-mouse-spotlight {
+  background: radial-gradient(
+    circle at center,
+    rgba(8, 145, 178, 0.075) 0%,
+    rgba(255, 90, 95, 0.045) 38%,
+    transparent 70%
+  );
+  mix-blend-mode: normal;
+}
+
+html.light .hero-code-pill,
+.light-theme .hero-code-pill {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-color: rgba(8, 145, 178, 0.35) !important;
+  box-shadow:
+    0 12px 28px -10px rgba(15, 23, 42, 0.16),
+    0 0 0 1px rgba(8, 145, 178, 0.08) !important;
+}
+
+html.light .hero-code-ink,
+.light-theme .hero-code-ink {
+  color: #0f172a !important;
+}
+
+html.light .hero-code-muted,
+.light-theme .hero-code-muted {
+  color: #64748b !important;
+}
+
+html.light .hero-code-keyword,
+.light-theme .hero-code-keyword {
+  color: #0891b2 !important;
+  filter: none !important;
+}
+
+html.light .hero-glitch-cyan,
+.light-theme .hero-glitch-cyan,
+html.light .hero-glitch-red,
+.light-theme .hero-glitch-red {
+  mix-blend-mode: multiply;
+}
+
+html.light .cyber-cursor-ring,
+.light-theme .cyber-cursor-ring {
+  border-color: rgba(8, 145, 178, 0.65);
+  background: rgba(8, 145, 178, 0.04);
+  box-shadow: 0 0 12px rgba(8, 145, 178, 0.2);
+}
+
+html.light .cyber-cursor-ring[data-state="interactive"],
+.light-theme .cyber-cursor-ring[data-state="interactive"] {
+  border-color: rgba(255, 90, 95, 0.85);
+  background: rgba(255, 90, 95, 0.06);
+}
+
+html.light .tilt-card-sheen,
+.light-theme .tilt-card-sheen {
+  background: radial-gradient(
+    360px circle at var(--mx) var(--my),
+    rgba(8, 145, 178, 0.09),
+    rgba(255, 90, 95, 0.05) 45%,
+    transparent 72%
+  );
+}
+
+html.light .timeline-track-base,
+.light-theme .timeline-track-base {
+  background-color: #e2e8f0 !important;
+}
+
+html.light .skill-meter-track,
+.light-theme .skill-meter-track {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .contact-ambient-glow,
+.light-theme .contact-ambient-glow {
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 62%,
+    rgba(255, 90, 95, 0.09) 0%,
+    rgba(8, 145, 178, 0.07) 48%,
+    transparent 76%
+  );
+}
+
+html.light .cyber-scroll-track,
+.light-theme .cyber-scroll-track {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+/* ========================================================================= */
+/* REDUCED MOTION & TOUCH DEVICE ACCESSIBILITY OVERRIDES                     */
+/* ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .hero-glitch-core,
+  .hero-glitch-cyan,
+  .hero-glitch-red,
+  .hero-code-caret,
+  .skill-icon-box,
+  .timeline-node-current,
+  .contact-ambient-glow {
+    animation: none !important;
+  }
+
+  .cyber-particles-canvas,
+  .cyber-mouse-spotlight,
+  .cyber-cursor-ring,
+  .cyber-cursor-dot,
+  .boot-overlay {
+    display: none !important;
+  }
+
+  .tilt-card-sheen {
+    display: none !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cyber-cursor-ring,
+  .cyber-cursor-dot,
+  .cyber-mouse-spotlight,
+  .tilt-card-sheen {
+    display: none !important;
+  }
 }
