@@ -1214,8 +1214,8 @@ html.light .boot-panel .bg-zinc-900,
 html.light .cyber-grid-plane,
 .light-theme .cyber-grid-plane {
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(8, 145, 178, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 23, 42, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(2, 132, 199, 0.068) 1px, transparent 1px);
 }
 
 html.light .cyber-section-charcoal,
@@ -1246,11 +1246,6 @@ html.light .cyber-mouse-spotlight,
   mix-blend-mode: normal;
 }
 
-html.light .hero-inline-code,
-.light-theme .hero-inline-code {
-  border-color: rgba(8, 145, 178, 0.42) !important;
-}
-
 html.light .hero-orbit-group,
 .light-theme .hero-orbit-group {
   opacity: 0.62 !important;
@@ -1258,7 +1253,7 @@ html.light .hero-orbit-group,
 
 html.light .hero-inline-code,
 .light-theme .hero-inline-code {
-  border-color: rgba(8, 145, 178, 0.35) !important;
+  border-color: rgba(8, 145, 178, 0.38) !important;
 }
 
 html.light .hero-code-caret,

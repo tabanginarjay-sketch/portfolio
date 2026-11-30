@@ -48,13 +48,13 @@ export default function CyberAtmosphere() {
     let isPageHidden = document.hidden;
 
     let isMobile = window.innerWidth < 768;
-    let scale = isMobile ? 0.5 : 0.68;
+    let scale = isMobile ? 0.6 : 0.85;
     let width = Math.max(Math.round(window.innerWidth * scale), 200);
     let height = Math.max(Math.round(window.innerHeight * scale), 280);
 
     const resize = () => {
       isMobile = window.innerWidth < 768;
-      scale = isMobile ? 0.5 : 0.68;
+      scale = isMobile ? 0.6 : 0.85;
       const nextW = Math.max(Math.round(window.innerWidth * scale), 200);
       const nextH = Math.max(Math.round(window.innerHeight * scale), 280);
       if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -64,7 +64,7 @@ export default function CyberAtmosphere() {
     };
     resize();
 
-    const particleCount = isMobile ? 10 : 22;
+    const particleCount = isMobile ? 16 : 32;
     const particles: DustParticle[] = Array.from({ length: particleCount }, (_, i) => {
       const colorRoll = i % 5;
       const color: DustParticle['color'] =
@@ -72,14 +72,14 @@ export default function CyberAtmosphere() {
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: -0.07 - Math.random() * 0.2,
-        size: 0.95 + Math.random() * 1.3,
-        alpha: 0.14 + Math.random() * 0.25,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: -0.06 - Math.random() * 0.18,
+        size: 1.05 + Math.random() * 1.45,
+        alpha: 0.22 + Math.random() * 0.3,
         phase: Math.random() * Math.PI * 2,
-        twinkleSpeed: 0.015 + Math.random() * 0.018,
+        twinkleSpeed: 0.016 + Math.random() * 0.02,
         color,
-        shape: i % 5 === 0 ? 'bit' : 'dot',
+        shape: i % 4 === 0 ? 'bit' : 'dot',
       };
     });
 
@@ -201,7 +201,7 @@ export default function CyberAtmosphere() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Floating Dust & Micro Digital Particles
+      // 1. Floating Star-Like Dust & Micro Digital Particles (perceptually matched for both Dark & Light Modes)
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.x += p.vx;
@@ -215,29 +215,40 @@ export default function CyberAtmosphere() {
         if (p.x < -10) p.x = width + 10;
         if (p.x > width + 10) p.x = -10;
 
-        const twinkle = 0.55 + 0.45 * Math.sin(p.phase);
-        const alpha = p.alpha * twinkle * (isLightMode ? 0.88 : 1);
+        const twinkle = 0.52 + 0.48 * Math.sin(p.phase);
+        const baseAlpha = p.alpha * twinkle;
 
+        // Light backgrounds need higher pigment density + deeper chroma to achieve visual parity with stars on pure black
+        let rgb: string;
+        let finalAlpha: number;
         if (p.color === 'cyan') {
-          ctx.fillStyle = isLightMode
-            ? `rgba(8, 145, 178, ${alpha.toFixed(3)})`
-            : `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+          rgb = isLightMode ? '2, 132, 199' : '34, 211, 238';
+          finalAlpha = Math.min(0.76, baseAlpha * (isLightMode ? 1.55 : 1.08));
         } else if (p.color === 'red') {
-          ctx.fillStyle = isLightMode
-            ? `rgba(225, 29, 72, ${(alpha * 0.85).toFixed(3)})`
-            : `rgba(255, 90, 95, ${alpha.toFixed(3)})`;
+          rgb = isLightMode ? '225, 29, 72' : '255, 90, 95';
+          finalAlpha = Math.min(0.72, baseAlpha * (isLightMode ? 1.45 : 1.05));
         } else {
-          ctx.fillStyle = isLightMode
-            ? `rgba(71, 85, 105, ${(alpha * 0.72).toFixed(3)})`
-            : `rgba(226, 232, 240, ${(alpha * 0.75).toFixed(3)})`;
+          rgb = isLightMode ? '51, 65, 85' : '241, 245, 249';
+          finalAlpha = Math.min(0.68, baseAlpha * (isLightMode ? 1.42 : 0.96));
         }
 
-        // Fast fillRect for crisp tiny dots/bits (avoids 28 path allocations per frame on mobile)
-        const s = p.shape === 'bit' ? p.size * 1.6 : p.size * 1.35;
-        ctx.fillRect(p.x, p.y, s, s);
+        const radius = p.size * (isLightMode ? 0.92 : 0.85);
+
+        // Crisp circular star core + delicate 4-point starlight cross on hero stars (zero shadowBlur, 60fps safe)
+        if (p.size > 1.85) {
+          const arm = radius * 3.1;
+          ctx.fillStyle = `rgba(${rgb}, ${(finalAlpha * (isLightMode ? 0.34 : 0.42)).toFixed(3)})`;
+          ctx.fillRect(p.x - arm, p.y - 0.5, arm * 2, 1);
+          ctx.fillRect(p.x - 0.5, p.y - arm, 1, arm * 2);
+        }
+
+        ctx.fillStyle = `rgba(${rgb}, ${finalAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // 2. Occasional subtle Cyan & Coral-Red Light Streaks (calm cadence so they never compete with content)
+      // 2. Occasional subtle Cyan & Coral-Red Light Streaks (balanced visibility in both Dark & Light Modes)
       nextStreakIn -= elapsed;
       if (nextStreakIn <= 0) {
         spawnStreak();
@@ -257,7 +268,10 @@ export default function CyberAtmosphere() {
             : lifeRatio > 0.75
               ? (1 - lifeRatio) / 0.25
               : 1;
-        const currentAlpha = Math.max(0, s.maxAlpha * envelope * (isLightMode ? 0.82 : 1));
+        const currentAlpha = Math.min(
+          0.42,
+          Math.max(0, s.maxAlpha * envelope * (isLightMode ? 1.38 : 1.05))
+        );
 
         const speedMag = Math.hypot(s.vx, s.vy) || 1;
         const tailX = s.x - (s.vx / speedMag) * s.length;
@@ -267,18 +281,18 @@ export default function CyberAtmosphere() {
         const rgb =
           s.color === 'cyan'
             ? isLightMode
-              ? '8, 145, 178'
+              ? '2, 132, 199'
               : '34, 211, 238'
             : isLightMode
               ? '225, 29, 72'
               : '255, 90, 95';
 
         grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.75, `rgba(${rgb}, ${(currentAlpha * 0.55).toFixed(3)})`);
+        grad.addColorStop(0.75, `rgba(${rgb}, ${(currentAlpha * 0.58).toFixed(3)})`);
         grad.addColorStop(1, `rgba(${rgb}, ${currentAlpha.toFixed(3)})`);
 
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.15;
+        ctx.lineWidth = isLightMode ? 1.35 : 1.15;
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
         ctx.lineTo(s.x, s.y);
