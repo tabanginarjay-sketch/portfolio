@@ -33,6 +33,7 @@ export interface ProjectCaseStudy {
     solution: string;
   }[];
   keyLearnings: string[];
+  developmentNote?: string;
 }
 
 export const PROJECTS_DATA: ProjectCaseStudy[] = [
@@ -374,17 +375,17 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     type: 'Full-Stack Student Scholarship Management Platform',
     role: 'Lead Full-Stack Developer & Database Architect',
     period: '2026',
-    status: 'Live on Railway',
-    link: 'https://eduscholar.up.railway.app',
+    status: 'Live on Vercel',
+    link: 'https://eduscholar-app.vercel.app/',
     github: 'https://github.com/tabanginarjay-sketch',
     image: '/images/projects/eduscholar.png',
     overview:
-      'EduScholar is a full-stack cloud scholarship application, document verification, grant tracking, and automated qualification evaluation portal deployed live on Railway for Bestlink College of the Philippines.',
+      'EduScholar is a full-stack cloud scholarship application, document verification, grant tracking, and automated qualification evaluation portal deployed live on Vercel with PostgreSQL for Bestlink College of the Philippines.',
     problemStatement:
       'The university scholarship office previously processed hundreds of paper application folders by hand, resulting in delayed grant disbursements, lost qualification forms, and duplicate manual grading.',
     solutionSummary:
       'Architected a cloud web portal that digitizes student scholarship submissions, validates financial documents, automates GPA threshold scoring, and provides administrators with grant disbursement tracking.',
-    tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Railway Deployment', 'Auth'],
+    tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Vercel', 'Auth'],
     features: [
       {
         title: 'Student Application & Document Intake',
@@ -420,8 +421,8 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
       },
       {
         layer: 'Cloud Infrastructure',
-        tech: 'Railway Cloud Platform',
-        purpose: 'Containerized production hosting with automated PostgreSQL backups.',
+        tech: 'Vercel & Cloud PostgreSQL',
+        purpose: 'Global edge frontend delivery on Vercel paired with reliable cloud PostgreSQL storage.',
       },
     ],
     technicalDecisions: [
@@ -445,8 +446,10 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     ],
     keyLearnings: [
       'Designing relational schemas for institutional compliance and academic grants.',
-      'Deploying containerized web services on Railway cloud infrastructure.',
+      'Deploying production Next.js scholarship portals on Vercel backed by managed PostgreSQL infrastructure.',
     ],
+    developmentNote:
+      'System architecture, scholarship workflows, database schema, and UI/UX direction were planned and led end-to-end by Ar-jay, with light AI assistance used selectively to speed up boilerplate coding and debugging.',
   },
   {
     id: 'proj-eduscholar-mobile',

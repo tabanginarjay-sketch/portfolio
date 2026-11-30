@@ -35,6 +35,8 @@ import {
   ShieldCheck,
   Sun,
   Moon,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import SmokeAtmosphere from '../components/SmokeAtmosphere';
 import GeometricShapes from '../components/GeometricShapes';
@@ -49,6 +51,10 @@ import ThemeTransitionOverlay, {
   type ThemeTransitionRequest,
 } from '../components/ThemeTransitionOverlay';
 import {
+  playSmokeWindTransitionSound,
+  playThunderTransitionSound,
+} from '../lib/themeSoundFx';
+import {
   MagneticWrap,
   TiltCard,
   AnimatedTimeline,
@@ -58,6 +64,7 @@ import {
 
 export default function PortfolioPage() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [activeThemeTransition, setActiveThemeTransition] =
     useState<ThemeTransitionRequest | null>(null);
   const isTransitionLockedRef = useRef<boolean>(false);
@@ -73,6 +80,10 @@ export default function PortfolioPage() {
   // Sync saved theme preference on mount & lightly preload alternate portrait/logo assets
   useEffect(() => {
     try {
+      const savedSfx = localStorage.getItem('arjay-portfolio-sfx');
+      if (savedSfx === 'off') {
+        setSoundEnabled(false);
+      }
       const savedTheme = localStorage.getItem('arjay-portfolio-theme') as 'dark' | 'light' | null;
       if (savedTheme === 'light' || savedTheme === 'dark') {
         setTheme(savedTheme);
@@ -146,6 +157,16 @@ export default function PortfolioPage() {
     document.documentElement.classList.remove('theme-fx-active');
   }, []);
 
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('arjay-portfolio-sfx', next ? 'on' : 'off');
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const toggleTheme = useCallback(
     (e?: React.MouseEvent<HTMLButtonElement>) => {
       // Strictly prevent overlapping / rapid double-triggered transitions
@@ -157,6 +178,15 @@ export default function PortfolioPage() {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         applyThemeTokens(nextTheme, false);
         return;
+      }
+
+      // Play synced cinematic Web Audio SFX right inside the click gesture (thunder -> Light, wind/smoke -> Dark)
+      if (soundEnabled) {
+        if (nextTheme === 'light') {
+          playThunderTransitionSound();
+        } else {
+          playSmokeWindTransitionSound();
+        }
       }
 
       let originX = window.innerWidth * 0.84;
@@ -181,7 +211,7 @@ export default function PortfolioPage() {
         originY,
       });
     },
-    [theme, applyThemeTokens]
+    [theme, soundEnabled, applyThemeTokens]
   );
 
   // Horizontal Certificates Carousel & Anti-Capture Shield state & refs
@@ -389,18 +419,18 @@ export default function PortfolioPage() {
       type: 'Full-Stack Student Scholarship Management Platform',
       role: 'Lead Full-Stack Developer & Database Architect',
       description:
-        'A comprehensive cloud scholarship application, document verification, grant tracking, and automated qualification evaluation portal deployed live on Railway for Bestlink College of the Philippines.',
+        'A comprehensive cloud scholarship application, document verification, grant tracking, and automated qualification evaluation portal deployed live on Vercel with PostgreSQL for Bestlink College of the Philippines.',
       highlights: [
         'Automated GPA & income qualification evaluation algorithm',
         'PostgreSQL normalized schema with reviewer audit trail',
         'Multi-document upload & verification workflows',
       ],
-      tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Railway Deployment', 'Auth'],
+      tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Vercel', 'Auth'],
       image: '/images/projects/eduscholar.png',
-      link: 'https://eduscholar.up.railway.app',
+      link: 'https://eduscholar-app.vercel.app/',
       github: '#',
       caseStudyUrl: '/projects/eduscholar',
-      status: 'Live on Railway',
+      status: 'Live on Vercel',
     },
   ];
 
@@ -1039,8 +1069,24 @@ export default function PortfolioPage() {
           </a>
         </div>
 
-        {/* Right Menu & Theme Switcher Controls */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5">
+        {/* Right Menu, Sound & Theme Switcher Controls */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Transition SFX Toggle Button (Thunder / Dark Wind) */}
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? 'Mute transition sound effects' : 'Enable transition sound effects'}
+            title={soundEnabled ? 'Transition SFX: On (click to mute)' : 'Transition SFX: Muted (click to enable)'}
+            className="flex items-center justify-center w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900/90 hover:bg-zinc-800 hover:border-[#22D3EE]/50 text-zinc-300 hover:text-white transition-all duration-300 shadow-sm cursor-pointer"
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-zinc-500" />
+            )}
+          </button>
+
           {/* Light / Dark Mode Toggle Button */}
           <button
             type="button"
@@ -2132,12 +2178,12 @@ export default function PortfolioPage() {
             })}
           </div>
 
-          {/* Clean Subtle Portfolio Index Footnote */}
+          {/* Clean Subtle Portfolio Index Footnote (with honest AI-assisted workflow transparency) */}
           <p
             data-reveal="minimal"
             className="text-xs text-zinc-400 text-center max-w-2xl mx-auto leading-relaxed pt-2"
           >
-            All featured applications are live production deployments across Vercel, Render, and Railway — click <strong className="text-zinc-200">Case Study</strong> or <strong className="text-zinc-200">Quick Preview</strong> on any card to inspect architecture details.
+            All featured applications are live production deployments across Vercel, Render, and Railway — planned, architected, and directed by Ar-jay with light AI-assisted coding support during implementation. Click <strong className="text-zinc-200">Case Study</strong> or <strong className="text-zinc-200">Quick Preview</strong> on any card to inspect architecture details.
           </p>
         </div>
       </section>

@@ -328,6 +328,11 @@ export default async function ProjectCaseStudyPage({ params }: PageProps) {
               </li>
             ))}
           </ul>
+          {project.developmentNote && (
+            <p className="pt-3 mt-2 border-t border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
+              <strong className="text-zinc-200">Workflow Note:</strong> {project.developmentNote}
+            </p>
+          )}
         </section>
 
         {/* CTA Bar */}
