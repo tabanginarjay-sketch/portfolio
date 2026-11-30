@@ -10,7 +10,7 @@
  */
 
 const THUNDER_URL = '/audio/lightning-thunder.mp3';
-const DARK_WIND_URL = '/audio/dark-wind.mp3';
+const DARK_WIND_URL = '/audio/dark-wind.mp3?v=2';
 
 let sharedCtx: AudioContext | null = null;
 const rawArrayBuffers = new Map<string, Promise<ArrayBuffer | null>>();
@@ -92,6 +92,7 @@ interface PlaybackSpec {
   fadeInSec: number;
   holdSec: number;
   fadeOutSec: number;
+  lowpassHz?: number;
 }
 
 function playFallbackHtmlAudio(spec: PlaybackSpec): void {
@@ -169,7 +170,16 @@ function playStudioSample(spec: PlaybackSpec): void {
       gain.gain.setValueAtTime(spec.peakGain, now + fadeOutStart);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
 
-      src.connect(gain);
+      if (spec.lowpassHz && spec.lowpassHz > 0) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(spec.lowpassHz, now);
+        filter.Q.setValueAtTime(0.5, now);
+        src.connect(filter);
+        filter.connect(gain);
+      } else {
+        src.connect(gain);
+      }
       gain.connect(ctx.destination);
 
       activeStop = () => {
@@ -229,16 +239,17 @@ export function playThunderTransitionSound(): void {
 }
 
 /**
- * Light -> Night: Authentic natural rushing night wind gust (/audio/dark-wind.mp3)
- * Sweeps smoothly as the dark smoke envelops the viewport and tapers cleanly as Night Mode settles.
+ * Light -> Night: Subtle, warm airy breeze fade (/audio/dark-wind.mp3?v=2)
+ * Soft low-passed sweep that gently accompanies the dark smoke without feeling loud or dramatic.
  */
 export function playSmokeWindTransitionSound(): void {
   playStudioSample({
     url: DARK_WIND_URL,
-    offsetSec: 0.05,
-    peakGain: 0.72,
-    fadeInSec: 0.08,
-    holdSec: 1.55,
-    fadeOutSec: 1.05,
+    offsetSec: 0.04,
+    peakGain: 0.32,
+    fadeInSec: 0.14,
+    holdSec: 0.65,
+    fadeOutSec: 0.85,
+    lowpassHz: 2400,
   });
 }
