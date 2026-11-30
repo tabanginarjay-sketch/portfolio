@@ -102,6 +102,7 @@ export default function PortfolioPage() {
       if (themeTransitionTimerRef.current !== null) {
         window.clearTimeout(themeTransitionTimerRef.current);
       }
+      document.documentElement.classList.remove('theme-fx-active', 'theme-transitioning');
     };
   }, []);
 
@@ -142,6 +143,7 @@ export default function PortfolioPage() {
   const handleThemeTransitionComplete = useCallback(() => {
     isTransitionLockedRef.current = false;
     setActiveThemeTransition(null);
+    document.documentElement.classList.remove('theme-fx-active');
   }, []);
 
   const toggleTheme = useCallback(
@@ -171,6 +173,7 @@ export default function PortfolioPage() {
       }
 
       isTransitionLockedRef.current = true;
+      document.documentElement.classList.add('theme-fx-active');
       setActiveThemeTransition({
         id: Date.now(),
         direction: nextTheme === 'light' ? 'to-light' : 'to-dark',
@@ -984,7 +987,7 @@ export default function PortfolioPage() {
       {/* Brief Developer Boot Sequence (once per session, skipped on reduced motion) */}
       <SystemBootIntro />
 
-      {/* Background-Only Cinematic Theme Transition Layer (strictly behind all content at z-[2]) */}
+      {/* Background-Only Cinematic Theme Transition Canvas (strictly behind all content at z-[12]) */}
       <ThemeTransitionOverlay
         transition={activeThemeTransition}
         onCommitTheme={applyThemeTokens}

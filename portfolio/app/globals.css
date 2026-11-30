@@ -1109,13 +1109,13 @@ html.light .before-after-pill,
   will-change: transform, opacity;
 }
 
-/* Translucent section surfaces in Dark Mode so background grid, particles & z-[2] theme light/shadow transitions shine cleanly behind content */
+/* Translucent section surfaces so background grid, particles & z-[12] Lightning/Smoke transitions stay vividly visible behind cards & content */
 .cyber-section-charcoal {
-  background-color: rgba(10, 10, 14, 0.44);
+  background-color: rgba(12, 14, 20, 0.24);
 }
 
 .cyber-section-black {
-  background-color: rgba(0, 0, 0, 0.24);
+  background-color: transparent;
 }
 
 /* 3. Custom Futuristic Cursor (Glowing Cyan Ring + Coral-Red Precision Dot) */
@@ -1291,12 +1291,19 @@ html.light .cyber-grid-plane,
 
 html.light .cyber-section-charcoal,
 .light-theme .cyber-section-charcoal {
-  background-color: rgba(241, 245, 249, 0.45) !important;
+  background-color: rgba(241, 245, 249, 0.28) !important;
 }
 
 html.light .cyber-section-black,
 .light-theme .cyber-section-black {
   background-color: transparent !important;
+}
+
+/* Drawer theme switcher button contrast in Light Mode */
+html.light .bg-zinc-800,
+.light-theme .bg-zinc-800 {
+  background-color: #e2e8f0 !important;
+  color: #111111 !important;
 }
 
 html.light .cyber-mouse-spotlight,
@@ -1462,196 +1469,36 @@ html.light .edit-category-badge,
   color: #ff6b70 !important;
 }
 
+/* Smoothly fade hero smoke edge vignettes & color tint before theme tokens swap so CSS gradients never snap into a white rectangular frame */
+.smoke-vignette-top,
+.smoke-vignette-bottom,
+.smoke-vignette-left,
+.smoke-vignette-right,
+.smoke-tint {
+  transition: opacity 240ms ease;
+}
+
+html.theme-fx-active .smoke-vignette-top,
+html.theme-fx-active .smoke-vignette-bottom,
+html.theme-fx-active .smoke-vignette-left,
+html.theme-fx-active .smoke-vignette-right,
+html.theme-fx-active .smoke-tint,
+html.theme-transitioning .smoke-vignette-top,
+html.theme-transitioning .smoke-vignette-bottom,
+html.theme-transitioning .smoke-vignette-left,
+html.theme-transitioning .smoke-vignette-right,
+html.theme-transitioning .smoke-tint {
+  opacity: 0 !important;
+}
+
 /* ========================================================================= */
-/* BACKGROUND-ONLY CINEMATIC THEME TRANSITIONS (z-[2], behind all content!)  */
+/* BACKGROUND-ONLY CINEMATIC THEME TRANSITION LAYER (z-[12], behind content) */
 /* ========================================================================= */
 .theme-bg-fx-layer,
 html.light .theme-bg-fx-layer,
 .light-theme .theme-bg-fx-layer {
   background: transparent !important;
   transition: none !important;
-}
-
-/* A. Night -> Light: Natural Silver-White Radial Bloom + Subtle Studio Light Rays */
-@keyframes naturalLightBloom {
-  0% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(0.08);
-  }
-  26% {
-    opacity: 0.95;
-  }
-  65% {
-    opacity: 0.72;
-    transform: translate3d(-50%, -50%, 0) scale(1.25);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(1.55);
-  }
-}
-
-@keyframes naturalLightRays {
-  0% {
-    opacity: 0;
-    transform: translate3d(-10%, -6%, 0) rotate(-14deg) scale(0.95);
-  }
-  32% {
-    opacity: 0.28;
-  }
-  70% {
-    opacity: 0.16;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(8%, 4%, 0) rotate(-14deg) scale(1.08);
-  }
-}
-
-@keyframes naturalLightWash {
-  0% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.65;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.theme-fx-light-bloom {
-  position: absolute;
-  left: var(--fx-origin-x, 82%);
-  top: var(--fx-origin-y, 44px);
-  width: 240vmax;
-  height: 240vmax;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(248, 250, 252, 0.88) 26%,
-    rgba(226, 232, 240, 0.45) 50%,
-    rgba(186, 230, 253, 0.14) 68%,
-    transparent 84%
-  );
-  animation: naturalLightBloom 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.theme-fx-light-rays {
-  position: absolute;
-  inset: -25%;
-  background: linear-gradient(
-    102deg,
-    transparent 12%,
-    rgba(255, 255, 255, 0.42) 24%,
-    transparent 34%,
-    rgba(226, 232, 240, 0.36) 48%,
-    transparent 60%,
-    rgba(255, 255, 255, 0.3) 74%,
-    transparent 86%
-  );
-  animation: naturalLightRays 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.theme-fx-light-wash {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 85% 75% at 50% 28%,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(241, 245, 249, 0.32) 55%,
-    transparent 100%
-  );
-  animation: naturalLightWash 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: opacity;
-}
-
-/* B. Light -> Night: Natural Charcoal Shadow Spreading from Edges */
-@keyframes naturalEdgeShadow {
-  0% {
-    opacity: 0;
-    transform: scale(1.38);
-  }
-  38% {
-    opacity: 0.92;
-    transform: scale(1.02);
-  }
-  72% {
-    opacity: 0.68;
-    transform: scale(0.96);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-
-@keyframes naturalShadowWave {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -8%, 0) scale(1.12);
-  }
-  35% {
-    opacity: 0.72;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 4%, 0) scale(1);
-  }
-}
-
-@keyframes naturalDarkWash {
-  0% {
-    opacity: 0;
-  }
-  36% {
-    opacity: 0.64;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.theme-fx-dark-vignette {
-  position: absolute;
-  inset: -12%;
-  background: radial-gradient(
-    ellipse 62% 58% at 50% 48%,
-    rgba(15, 23, 42, 0.14) 0%,
-    rgba(10, 14, 22, 0.68) 48%,
-    rgba(5, 7, 11, 0.96) 78%,
-    rgba(0, 0, 0, 1) 100%
-  );
-  animation: naturalEdgeShadow 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.theme-fx-dark-shadow-wave {
-  position: absolute;
-  inset: -10%;
-  background: linear-gradient(
-    180deg,
-    rgba(5, 7, 12, 0.82) 0%,
-    rgba(15, 23, 42, 0.36) 45%,
-    rgba(5, 7, 12, 0.85) 100%
-  );
-  animation: naturalShadowWave 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.theme-fx-dark-wash {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 90% 80% at 50% 50%,
-    rgba(7, 10, 16, 0.62) 0%,
-    rgba(2, 4, 8, 0.84) 100%
-  );
-  animation: naturalDarkWash 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: opacity;
 }
 
 /* ========================================================================= */
