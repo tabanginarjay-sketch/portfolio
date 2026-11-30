@@ -50,6 +50,7 @@ import SystemBootIntro from '../components/SystemBootIntro';
 import ThemeTransitionOverlay, {
   type ThemeTransitionRequest,
 } from '../components/ThemeTransitionOverlay';
+import VoiceIntroButton from '../components/VoiceIntroButton';
 import {
   playSmokeWindTransitionSound,
   playThunderTransitionSound,
@@ -1509,16 +1510,16 @@ export default function PortfolioPage() {
           </div>
         </div>
 
-        {/* Bottom Quick-Jump Bar: Unique Section Shortcuts Only (Zero Duplicate Hero CTAs) */}
+        {/* Bottom Quick-Jump & Personal Voice Intro Bar */}
         <div
           style={{ '--delay': '440ms' } as React.CSSProperties}
-          className="hero-anim-up relative z-30 w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 pt-4 sm:pt-5"
+          className="hero-anim-up relative z-30 w-full flex flex-col md:grid md:grid-cols-3 md:items-center gap-2.5 sm:gap-3 pt-4 sm:pt-5"
         >
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 md:justify-start">
             <MagneticWrap maxOffset={4}>
               <a
                 href="#certificates"
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/65 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-3.5 sm:py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/65 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
               >
                 <Award className="w-3.5 h-3.5 text-[#FF5A5F] shrink-0" />
                 <span>Certificates</span>
@@ -1529,7 +1530,7 @@ export default function PortfolioPage() {
             <MagneticWrap maxOffset={4}>
               <a
                 href="#edits"
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#22D3EE]/60 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-3.5 sm:py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#22D3EE]/60 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
                 <span>Edit Samples</span>
@@ -1538,15 +1539,34 @@ export default function PortfolioPage() {
             </MagneticWrap>
           </div>
 
-          <MagneticWrap className="self-end sm:self-auto" maxOffset={4}>
-            <a
-              href="#experience"
-              className="group inline-flex items-center gap-2 px-4 py-2 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-xs font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
-            >
-              <span>Experience &amp; Education</span>
-              <ArrowDown className="w-3.5 h-3.5 text-[#FF5A5F] group-hover:translate-y-0.5 transition-transform shrink-0" />
-            </a>
-          </MagneticWrap>
+          {/* Centered directly underneath Ar-jay's portrait on Desktop; clean bottom row on Mobile */}
+          <div className="flex items-center justify-between md:justify-center gap-2">
+            <MagneticWrap maxOffset={4}>
+              <VoiceIntroButton />
+            </MagneticWrap>
+
+            <MagneticWrap className="md:hidden" maxOffset={4}>
+              <a
+                href="#experience"
+                className="group inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-[10.5px] min-[390px]:text-[11px] font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
+              >
+                <span>Experience</span>
+                <ArrowDown className="w-3.5 h-3.5 text-[#FF5A5F] group-hover:translate-y-0.5 transition-transform shrink-0" />
+              </a>
+            </MagneticWrap>
+          </div>
+
+          <div className="hidden md:flex md:justify-end">
+            <MagneticWrap maxOffset={4}>
+              <a
+                href="#experience"
+                className="group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-xs font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
+              >
+                <span>Experience &amp; Education</span>
+                <ArrowDown className="w-3.5 h-3.5 text-[#FF5A5F] group-hover:translate-y-0.5 transition-transform shrink-0" />
+              </a>
+            </MagneticWrap>
+          </div>
         </div>
       </section>
 

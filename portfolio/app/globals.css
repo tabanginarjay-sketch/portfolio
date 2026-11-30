@@ -1192,6 +1192,46 @@ html.light .hero-glitch-slice-red,
   border-color: rgba(34, 211, 238, 0.42);
 }
 
+/* 6. Voice Intro Equalizer Bars (Pure GPU transform scaleY — ZERO JS rAF overhead!) */
+@keyframes voiceEqDance {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.voice-eq-bar {
+  display: inline-block;
+  width: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(to top, #FF5A5F, #22D3EE);
+  transform-origin: bottom center;
+  opacity: 0.72;
+  transition: opacity 200ms ease;
+}
+
+.voice-eq-bars.is-playing .voice-eq-bar {
+  opacity: 1;
+  animation: voiceEqDance 560ms ease-in-out infinite;
+  will-change: transform;
+}
+
+html.light .voice-intro-pill,
+.light-theme .voice-intro-pill {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light .voice-intro-pill:hover,
+.light-theme .voice-intro-pill:hover {
+  border-color: rgba(255, 90, 95, 0.55) !important;
+}
+
+html.light .voice-intro-disc,
+.light-theme .voice-intro-disc,
+html.light .voice-intro-disc *,
+.light-theme .voice-intro-disc * {
+  color: #ffffff !important;
+}
+
 /* 6. Timeline Milestone Node Active Pulse (Pure GPU transform/opacity pseudo-ring — ZERO box-shadow repaint!) */
 @keyframes nodePulseRing {
   0% {
