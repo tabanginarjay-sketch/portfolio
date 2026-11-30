@@ -45,6 +45,9 @@ import CyberAtmosphere from '../components/CyberAtmosphere';
 import CyberCursor from '../components/CyberCursor';
 import ScrollProgressBar from '../components/ScrollProgressBar';
 import SystemBootIntro from '../components/SystemBootIntro';
+import ThemeTransitionOverlay, {
+  type ThemeTransitionRequest,
+} from '../components/ThemeTransitionOverlay';
 import {
   MagneticWrap,
   TiltCard,
@@ -55,6 +58,9 @@ import {
 
 export default function PortfolioPage() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [activeThemeTransition, setActiveThemeTransition] =
+    useState<ThemeTransitionRequest | null>(null);
+  const isTransitionLockedRef = useRef<boolean>(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'ALL' | 'WEB' | 'PWA'>('ALL');
@@ -62,7 +68,7 @@ export default function PortfolioPage() {
   const [selectedCertificate, setSelectedCertificate] = useState<any | null>(null);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
 
-  // Load saved theme preference on mount
+  // Sync saved theme preference on mount (paired with pre-paint script in layout.tsx)
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('arjay-portfolio-theme') as 'dark' | 'light' | null;
@@ -79,26 +85,70 @@ export default function PortfolioPage() {
     } catch {}
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const nextTheme = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem('arjay-portfolio-theme', nextTheme);
-      } catch {}
-      document.documentElement.classList.add('theme-transitioning');
-      if (nextTheme === 'light') {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.classList.add('light');
-      } else {
-        document.documentElement.classList.remove('light');
-        document.documentElement.classList.add('dark');
-      }
-      window.setTimeout(() => {
-        document.documentElement.classList.remove('theme-transitioning');
-      }, 480);
-      return nextTheme;
+  // Synchronized atomic theme commit (called beneath 100% Lightning / Dark Smoke coverage, or immediately under reduced motion)
+  const applyThemeImmediate = useCallback((nextTheme: 'light' | 'dark') => {
+    try {
+      localStorage.setItem('arjay-portfolio-theme', nextTheme);
+    } catch {}
+    const root = document.documentElement;
+    root.classList.remove('theme-transitioning');
+    root.classList.add('theme-instant-swap');
+    if (nextTheme === 'light') {
+      root.classList.remove('dark');
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+      root.classList.add('dark');
+    }
+    setTheme(nextTheme);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('theme-instant-swap');
+      });
     });
   }, []);
+
+  const handleThemeTransitionComplete = useCallback(() => {
+    isTransitionLockedRef.current = false;
+    setActiveThemeTransition(null);
+  }, []);
+
+  const toggleTheme = useCallback(
+    (e?: React.MouseEvent<HTMLButtonElement>) => {
+      // Strictly prevent overlapping / rapid double-triggered transitions
+      if (isTransitionLockedRef.current) return;
+
+      const nextTheme: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+
+      // Respect prefers-reduced-motion: switch cleanly without lightning flashes or heavy smoke canvas
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        applyThemeImmediate(nextTheme);
+        return;
+      }
+
+      let originX = window.innerWidth * 0.84;
+      let originY = 40;
+      if (e?.currentTarget) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          originX = rect.left + rect.width * 0.5;
+          originY = rect.top + rect.height * 0.5;
+        }
+      } else if (e && Number.isFinite(e.clientX) && e.clientX > 0) {
+        originX = e.clientX;
+        originY = e.clientY;
+      }
+
+      isTransitionLockedRef.current = true;
+      setActiveThemeTransition({
+        id: Date.now(),
+        direction: nextTheme === 'light' ? 'to-light' : 'to-dark',
+        originX,
+        originY,
+      });
+    },
+    [theme, applyThemeImmediate]
+  );
 
   // Horizontal Certificates Carousel & Anti-Capture Shield state & refs
   const pageRootRef = useRef<HTMLDivElement | null>(null);
@@ -227,6 +277,35 @@ export default function PortfolioPage() {
       status: 'Live on Vercel',
     },
     {
+      id: 'proj-5',
+      slug: 'eduscholar-mobile',
+      title: 'EduScholar Student Mobile App',
+      category: 'PWA',
+      type: 'GovTech Student Scholarship Mobile App & PWA',
+      role: 'Lead Mobile & Full-Stack Developer',
+      description:
+        'A premium Government-Tech student scholarship mobile application featuring a 6-stage animated progress tracker, Document Vault camera scanner, Digital Scholar ID QR verification, and real-time PostgreSQL & Express 5 backend sync.',
+      highlights: [
+        '6-stage scholarship tracker, grant counter & personalized Action Center',
+        'Digital Scholar ID with QR scan login, biometric/OTP flow & profile photo upload',
+        'Document Vault PDF scanner, real-time notifications & <84KB code-split bundle',
+      ],
+      tags: [
+        'React 19',
+        'Vite',
+        'Capacitor Android',
+        'Tailwind CSS',
+        'Express 5',
+        'PostgreSQL',
+        'PWA',
+      ],
+      image: '/images/projects/eduscholar-mobile.png',
+      link: 'https://eduscholar-mobile.vercel.app/',
+      github: 'https://github.com/tabanginarjay-sketch',
+      caseStudyUrl: '/projects/eduscholar-mobile',
+      status: 'Live on Vercel',
+    },
+    {
       id: 'proj-2',
       slug: 'kusina',
       title: 'Kusina Ordering App',
@@ -291,8 +370,20 @@ export default function PortfolioPage() {
     },
   ];
 
-  // Official Certificates & Accreditations (All 7 verified certifications — View-Only & Hold-to-Reveal Protected)
+  // Official Certificates & Accreditations (All 8 verified certifications — View-Only & Hold-to-Reveal Protected)
   const certificates = [
+    {
+      id: 'cert-simp',
+      title: 'Digital Transformation in Information Management Associate Course (International Online OJT)',
+      issuer: 'Singapore Institute of Multidisciplinary Professions (SIMP)',
+      date: 'October 2, 2026',
+      credentialId: 'SIMP-VIP-DTIMA-202601039',
+      badge: 'Singapore • International OJT',
+      description:
+        'Official international virtual internship / offshore online OJT completion credential issued by the Singapore Institute of Multidisciplinary Professions (ACRA Reg. No. 202700791R), conducted from July 24 to September 25, 2026 under Honorary President Benjamin Tindall.',
+      skills: ['Digital Transformation', 'Information Management', 'International OJT', 'Enterprise Systems'],
+      image: '/certificates/simp_digital_transformation.jpg?v=wm2',
+    },
     {
       id: 'cert-1',
       title: 'Introduction to Cybersecurity',
@@ -862,6 +953,13 @@ export default function PortfolioPage() {
       {/* Brief Developer Boot Sequence (once per session, skipped on reduced motion) */}
       <SystemBootIntro />
 
+      {/* Full-Screen Cinematic Theme Transitions (Lightning Night->Light & Dark Smoke Light->Night) */}
+      <ThemeTransitionOverlay
+        transition={activeThemeTransition}
+        onCommitTheme={applyThemeImmediate}
+        onComplete={handleThemeTransitionComplete}
+      />
+
       {/* Top GPU Scroll Progress Bar */}
       <ScrollProgressBar />
 
@@ -912,9 +1010,11 @@ export default function PortfolioPage() {
           <button
             type="button"
             onClick={toggleTheme}
+            disabled={Boolean(activeThemeTransition)}
+            aria-busy={Boolean(activeThemeTransition)}
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-all duration-300 shadow-sm cursor-pointer text-xs font-semibold"
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 hover:bg-zinc-800 hover:border-[#22D3EE]/50 disabled:opacity-60 disabled:cursor-wait text-zinc-300 hover:text-white transition-all duration-300 shadow-sm cursor-pointer text-xs font-semibold"
+            title={theme === 'dark' ? 'Switch to Light Mode (Lightning)' : 'Switch to Night Mode (Dark Smoke)'}
           >
             {theme === 'dark' ? (
               <>
@@ -1826,7 +1926,7 @@ export default function PortfolioPage() {
             className="p-5 rounded-2xl bg-zinc-950/60 border border-dashed border-zinc-800 text-center"
           >
             <p className="text-xs text-zinc-400">
-              🔒 <strong>Verified &amp; Protected Credentials:</strong> All 7 credentials above are officially awarded to Ar-jay Tabangin and watermarked for data privacy. Hover over any card on desktop for a quick full preview, swipe or use the arrows to browse, or click any card to inspect details and request an official copy.
+              🔒 <strong>Verified &amp; Protected Credentials:</strong> All 8 credentials above are officially awarded to Ar-jay Tabangin and watermarked for data privacy. Hover over any card on desktop for a quick full preview, swipe or use the arrows to browse, or click any card to inspect details and request an official copy.
             </p>
           </div>
         </div>
@@ -1892,9 +1992,19 @@ export default function PortfolioPage() {
 
           {/* Projects Grid (Staggered Entrance + Subtle 3D Tilt + Interactive Sheen) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
-            {filteredProjects.map((project, idx) => (
-              <TiltCard
+            {filteredProjects.map((project, idx) => {
+              const isOddLastCard =
+                filteredProjects.length % 2 === 1 && idx === filteredProjects.length - 1;
+              return (
+              <div
                 key={project.id}
+                className={
+                  isOddLastCard
+                    ? 'md:col-span-2 md:max-w-[calc(50%-0.875rem)] md:mx-auto md:w-full'
+                    : ''
+                }
+              >
+              <TiltCard
                 reveal="zoom"
                 revealDelayMs={(idx % 2) * 110}
                 className="group rounded-3xl bg-zinc-950/75 border border-zinc-850 hover:border-[#FF5A5F]/65 overflow-hidden hover:shadow-[0_24px_56px_-22px_rgba(255,90,95,0.28),0_0_26px_-14px_rgba(34,211,238,0.24)] flex flex-col"
@@ -1994,7 +2104,9 @@ export default function PortfolioPage() {
                   </div>
                 </div>
               </TiltCard>
-            ))}
+              </div>
+              );
+            })}
           </div>
 
           {/* Featured Projects Note */}
@@ -2003,7 +2115,7 @@ export default function PortfolioPage() {
             className="p-5 rounded-2xl bg-zinc-950/60 border border-dashed border-zinc-800 text-center"
           >
             <p className="text-xs text-zinc-400">
-              💡 <strong>Featured Work:</strong> Featuring Ar-jay&apos;s real platforms and systems, including <strong>Jhe&apos;s Cafe&apos; Full-Stack Cafe, Delivery &amp; Driver Portal</strong> on Vercel, <strong>Kusina Ordering App</strong> on Render, <strong>Sole Surgeon Atelier</strong> PWA, and the <strong>EduScholar Scholarship System</strong> on Railway.
+              💡 <strong>Featured Work:</strong> Featuring Ar-jay&apos;s real platforms and applications, including <strong>Jhe&apos;s Cafe&apos; Full-Stack Cafe, Delivery &amp; Driver Portal</strong>, <strong>EduScholar Student Mobile App</strong> on Vercel, <strong>Kusina Ordering App</strong> on Render, <strong>Sole Surgeon Atelier</strong> PWA, and the <strong>EduScholar Scholarship System</strong> on Railway.
             </p>
           </div>
         </div>

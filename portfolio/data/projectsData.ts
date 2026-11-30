@@ -448,4 +448,96 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
       'Deploying containerized web services on Railway cloud infrastructure.',
     ],
   },
+  {
+    id: 'proj-eduscholar-mobile',
+    slug: 'eduscholar-mobile',
+    title: 'EduScholar Student Mobile App',
+    subtitle: 'Official GovTech Student Scholarship Companion App & Mobile PWA',
+    category: 'PWA',
+    type: 'GovTech Student Scholarship Mobile App & PWA',
+    role: 'Lead Mobile & Full-Stack Developer',
+    period: '2026',
+    status: 'Live on Vercel',
+    link: 'https://eduscholar-mobile.vercel.app/',
+    github: 'https://github.com/tabanginarjay-sketch',
+    image: '/images/projects/eduscholar-mobile.png',
+    overview:
+      'EduScholar Student Mobile App is a dedicated mobile-first Government-Tech companion app built with React, Vite, Tailwind CSS, Capacitor Android support, Express 5, and PostgreSQL. Designed with a unified Royal-Gold GovServe design language, it empowers scholars to track 6-stage scholarship milestones, scan and upload official requirements, carry a verified Digital Scholar ID with QR authentication, and receive live application updates on mobile devices.',
+    problemStatement:
+      'Scholars applying for municipal and academic scholarships relied on desktop-heavy web portals or physical follow-ups, making document submission, renewal tracking, and ID verification slow and frustrating on mid-range smartphones.',
+    solutionSummary:
+      'Built an ultra-lightweight mobile web & Capacitor-ready application with code-split route chunks (<84KB main bundle), animated 6-stage progress tracking, an in-app Document Vault with camera/PDF scanning, QR Scholar ID verification, and live Express 5 + PostgreSQL API synchronization.',
+    tags: [
+      'React 19',
+      'Vite',
+      'Capacitor Android',
+      'Tailwind CSS',
+      'Express 5',
+      'PostgreSQL',
+      'PWA',
+      'QR & Camera Scanner',
+    ],
+    features: [
+      {
+        title: 'Unified 6-Screen GovTech Mobile Interface',
+        description:
+          'Cohesive Royal-Gold GovServe aesthetic spanning Sign-In, Home Dashboard, Applications Tracker, Document Vault, Digital Scholar ID, and Settings with full Light/Dark mode parity.',
+      },
+      {
+        title: 'Animated 6-Stage Scholarship Progress & Action Center',
+        description:
+          'Tracks live status from Submission through Document Screening, School Endorsement, Final Verdict, Award, and Payout with animated count-up grant displays and actionable missing-document prompts.',
+      },
+      {
+        title: 'Document Vault & In-App Camera/PDF Scanner',
+        description:
+          'Allows students to capture, preview, crop, and submit Certificates of Enrollment, Valid IDs, and Proof of Income directly from their mobile camera with live evaluator status badges.',
+      },
+      {
+        title: 'Digital Scholar ID & QR Quick Sign-In',
+        description:
+          'Renders an official Digital Scholar ID with scannable QR verification, biometric/OTP confirmation support, and reliable high-res profile photo upload backed by PostgreSQL.',
+      },
+    ],
+    architecture: [
+      {
+        layer: 'Mobile Frontend & PWA',
+        tech: 'React, Vite, Tailwind CSS & Capacitor',
+        purpose: 'Native-feeling 60fps mobile experience with code-split routes, reduced-motion support, and Android packaging readiness.',
+      },
+      {
+        layer: 'API & Realtime Layer',
+        tech: 'Node.js, Express 5 & SSE Notifications',
+        purpose: 'Handles scholar authentication, document uploads, application lifecycle updates, and real-time notification streaming.',
+      },
+      {
+        layer: 'Database & Cloud Hosting',
+        tech: 'PostgreSQL, Railway & Vercel',
+        purpose: 'Persistent relational storage synced across web and mobile portals with zero-downtime Vercel edge delivery.',
+      },
+    ],
+    technicalDecisions: [
+      {
+        decision: 'Aggressive Route-Level Code Splitting',
+        rationale:
+          'Kept the initial main JavaScript chunk under 84KB so students on cellular mobile networks experience near-instant startup times.',
+      },
+      {
+        decision: 'Payload-Safe PostgreSQL Notification Triggers',
+        rationale:
+          'Stripped oversized base64 image payloads from PostgreSQL NOTIFY events to respect the 8KB pg_notify limit while allowing up to 15MB Express profile/document uploads.',
+      },
+    ],
+    challengesAndSolutions: [
+      {
+        challenge: 'Profile Photo Uploads Exceeding PostgreSQL NOTIFY 8KB Limit',
+        solution:
+          'Refactored the database trigger to emit lightweight metadata-only JSON payloads during profile updates, resolving 500 errors while keeping real-time dashboard sync intact.',
+      },
+    ],
+    keyLearnings: [
+      'Designing lightweight, accessible Government-Tech mobile motion optimized for Android devices.',
+      'Debugging full-stack database trigger constraints alongside Express payload middleware in production.',
+    ],
+  },
 ];

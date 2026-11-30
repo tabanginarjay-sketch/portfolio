@@ -103,6 +103,7 @@ async function main() {
   }
 
   const certFiles = [
+    'simp_digital_transformation.jpg',
     'cisco_cybersecurity.jpg',
     'dict_cybersecurity.jpg',
     'aidev_fundamentals.jpg',

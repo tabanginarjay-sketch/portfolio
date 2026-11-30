@@ -1370,6 +1370,43 @@ html.light .cyber-scroll-track,
   background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
+/* Refined Editorial Light Mode Emerald Availability & Status Badges */
+html.light [class*="bg-emerald-950"],
+.light-theme [class*="bg-emerald-950"] {
+  background-color: rgba(236, 253, 245, 0.95) !important;
+  border-color: #a7f3d0 !important;
+  color: #047857 !important;
+}
+
+html.light .text-emerald-300,
+.light-theme .text-emerald-300,
+html.light .text-emerald-400:not(.bg-black\/90),
+.light-theme .text-emerald-400:not(.bg-black\/90) {
+  color: #047857 !important;
+}
+
+html.light .bg-black\/90.text-emerald-400,
+.light-theme .bg-black\/90.text-emerald-400 {
+  background-color: rgba(15, 23, 42, 0.86) !important;
+  color: #34d399 !important;
+}
+
+/* Keep Full-Screen Cinematic Theme FX Overlay immune to theme background overrides */
+.theme-fx-overlay,
+html.light .theme-fx-overlay,
+.light-theme .theme-fx-overlay {
+  background: transparent !important;
+  transition: none !important;
+}
+
+/* Atomic 0ms swap while screen is 100% veiled behind Lightning Burst / Dark Smoke */
+html.theme-instant-swap,
+html.theme-instant-swap *,
+html.theme-instant-swap *::before,
+html.theme-instant-swap *::after {
+  transition-duration: 0ms !important;
+}
+
 /* ========================================================================= */
 /* REDUCED MOTION & TOUCH DEVICE ACCESSIBILITY OVERRIDES                     */
 /* ========================================================================= */
