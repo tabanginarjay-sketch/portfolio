@@ -5,6 +5,7 @@ import { Pause, Play } from 'lucide-react';
 
 interface VoiceIntroButtonProps {
   className?: string;
+  compact?: boolean;
 }
 
 function formatSec(sec: number): string {
@@ -15,7 +16,10 @@ function formatSec(sec: number): string {
   return `${mins}:${rem < 10 ? '0' : ''}${rem}`;
 }
 
-export default function VoiceIntroButton({ className = '' }: VoiceIntroButtonProps) {
+export default function VoiceIntroButton({
+  className = '',
+  compact = false,
+}: VoiceIntroButtonProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const durationRef = useRef<number>(4.5);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -95,33 +99,43 @@ export default function VoiceIntroButton({ className = '' }: VoiceIntroButtonPro
       aria-pressed={isPlaying}
       aria-label={isPlaying ? "Pause Ar-jay's voice introduction" : "Play Ar-jay's voice introduction"}
       title="Listen to Ar-jay's personal voice introduction"
-      className={`voice-intro-pill group relative overflow-hidden inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border transition-all duration-300 shadow-lg active:scale-95 cursor-pointer whitespace-nowrap select-none ${
+      className={`voice-intro-pill group relative overflow-hidden inline-flex items-center rounded-full bg-zinc-950/90 hover:bg-zinc-900 border transition-all duration-300 shadow-lg active:scale-95 cursor-pointer whitespace-nowrap select-none ${
+        compact ? 'gap-1.5 pl-1 pr-2.5 py-1' : 'gap-2.5 pl-1.5 pr-3.5 py-1.5'
+      } ${
         isPlaying
           ? 'border-[#22D3EE]/65 shadow-[0_8px_28px_-8px_rgba(34,211,238,0.35)]'
           : 'border-zinc-800 hover:border-[#FF5A5F]/65'
       } ${className}`}
     >
       {/* Circular Play / Pause Disc */}
-      <span className="voice-intro-disc relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#FF5A5F] to-[#FA5252] text-white shadow-md shadow-rose-950/40 group-hover:scale-105 transition-transform">
+      <span
+        className={`voice-intro-disc relative flex shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#FF5A5F] to-[#FA5252] text-white shadow-md shadow-rose-950/40 group-hover:scale-105 transition-transform ${
+          compact ? 'h-6 w-6' : 'h-7 w-7'
+        }`}
+      >
         {isPlaying ? (
-          <Pause className="w-3.5 h-3.5 fill-current" />
+          <Pause className={`${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} fill-current`} />
         ) : (
-          <Play className="w-3.5 h-3.5 fill-current translate-x-[0.5px]" />
+          <Play className={`${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} fill-current translate-x-[0.5px]`} />
         )}
       </span>
 
       {/* Label + Animated Mini Waveform Equalizer */}
-      <span className="flex items-center gap-2">
-        <span className="text-[11px] sm:text-xs font-bold text-white tracking-tight">
-          {isPlaying ? 'Introducing Ar-jay' : 'Voice Intro'}
+      <span className={`flex items-center ${compact ? 'gap-1.5' : 'gap-2'}`}>
+        <span
+          className={`font-bold text-white tracking-tight ${
+            compact ? 'text-[10.5px]' : 'text-[11px] sm:text-xs'
+          }`}
+        >
+          {isPlaying ? (compact ? 'Playing' : 'Introducing Ar-jay') : 'Voice Intro'}
         </span>
 
         {/* 5-bar pure GPU waveform equalizer */}
         <span
           aria-hidden="true"
-          className={`voice-eq-bars inline-flex items-end gap-[2px] h-3.5 ${
-            isPlaying ? 'is-playing' : ''
-          }`}
+          className={`voice-eq-bars inline-flex items-end gap-[2px] ${
+            compact ? 'h-3' : 'h-3.5'
+          } ${isPlaying ? 'is-playing' : ''}`}
         >
           <span className="voice-eq-bar" style={{ height: '42%', animationDelay: '0ms' }} />
           <span className="voice-eq-bar" style={{ height: '82%', animationDelay: '130ms' }} />
@@ -130,9 +144,11 @@ export default function VoiceIntroButton({ className = '' }: VoiceIntroButtonPro
           <span className="voice-eq-bar" style={{ height: '48%', animationDelay: '210ms' }} />
         </span>
 
-        <span className="text-[10px] font-mono text-zinc-400 tabular-nums">
-          {isPlaying ? formatSec(currentTime) : formatSec(duration)}
-        </span>
+        {!compact && (
+          <span className="text-[10px] font-mono text-zinc-400 tabular-nums">
+            {isPlaying ? formatSec(currentTime) : formatSec(duration)}
+          </span>
+        )}
       </span>
 
       {/* Subtle Bottom Progress Hairline */}

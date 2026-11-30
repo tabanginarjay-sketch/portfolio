@@ -1408,7 +1408,15 @@ export default function PortfolioPage() {
           </div>
 
           {/* ----------------- CENTER / MOBILE-RIGHT COLUMN: PORTRAIT IMAGE WITH DYNAMIC ORBITAL LIGHTING ----------------- */}
-          <div className="col-span-5 md:col-span-4 flex items-end justify-end md:items-center md:justify-center order-2 relative self-end md:self-center">
+          <div className="col-span-5 md:col-span-4 flex flex-col items-end justify-end md:items-center md:justify-center order-2 relative self-end md:self-center">
+            {/* Mobile-only Voice Intro Play Pill floating cleanly right above Ar-jay's portrait */}
+            <div
+              style={{ '--delay': '180ms' } as React.CSSProperties}
+              className="hero-anim-down md:hidden relative z-30 mb-3 self-end pr-1"
+            >
+              <VoiceIntroButton compact />
+            </div>
+
             <HeroParallaxLayer scrollSpeed={0.055} mouseDepth={-8}>
               {/* Dynamic Orbital Lighting System wrapping Ar-jay's portrait (Cyan ring, coral ring, and cyan dot orbiting with synced studio aura) */}
               <GeometricShapes>
@@ -1539,28 +1547,18 @@ export default function PortfolioPage() {
             </MagneticWrap>
           </div>
 
-          {/* Centered directly underneath Ar-jay's portrait on Desktop; clean bottom row on Mobile */}
-          <div className="flex items-center justify-between md:justify-center gap-2">
+          {/* Centered directly underneath Ar-jay's portrait on Desktop */}
+          <div className="hidden md:flex md:justify-center">
             <MagneticWrap maxOffset={4}>
               <VoiceIntroButton />
             </MagneticWrap>
-
-            <MagneticWrap className="md:hidden" maxOffset={4}>
-              <a
-                href="#experience"
-                className="group inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-[10.5px] min-[390px]:text-[11px] font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
-              >
-                <span>Experience</span>
-                <ArrowDown className="w-3.5 h-3.5 text-[#FF5A5F] group-hover:translate-y-0.5 transition-transform shrink-0" />
-              </a>
-            </MagneticWrap>
           </div>
 
-          <div className="hidden md:flex md:justify-end">
+          <div className="flex justify-end">
             <MagneticWrap maxOffset={4}>
               <a
                 href="#experience"
-                className="group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-xs font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
+                className="group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-[11px] sm:text-xs font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
               >
                 <span>Experience &amp; Education</span>
                 <ArrowDown className="w-3.5 h-3.5 text-[#FF5A5F] group-hover:translate-y-0.5 transition-transform shrink-0" />
