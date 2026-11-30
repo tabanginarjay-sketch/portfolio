@@ -208,20 +208,20 @@ export default function CyberAtmosphere() {
         if (p.x > width + 12) p.x = -12;
 
         const twinkle = 0.55 + 0.45 * Math.sin(p.phase);
-        const alpha = p.alpha * twinkle * (isLightMode ? 0.55 : 1);
+        const alpha = p.alpha * twinkle * (isLightMode ? 0.88 : 1);
 
         if (p.color === 'cyan') {
           ctx.fillStyle = isLightMode
-            ? `rgba(8, 145, 178, ${alpha})`
-            : `rgba(34, 211, 238, ${alpha})`;
+            ? `rgba(8, 145, 178, ${alpha.toFixed(3)})`
+            : `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
         } else if (p.color === 'red') {
           ctx.fillStyle = isLightMode
-            ? `rgba(225, 29, 72, ${alpha})`
-            : `rgba(255, 90, 95, ${alpha})`;
+            ? `rgba(225, 29, 72, ${(alpha * 0.85).toFixed(3)})`
+            : `rgba(255, 90, 95, ${alpha.toFixed(3)})`;
         } else {
           ctx.fillStyle = isLightMode
-            ? `rgba(71, 85, 105, ${alpha * 0.7})`
-            : `rgba(226, 232, 240, ${alpha * 0.75})`;
+            ? `rgba(71, 85, 105, ${(alpha * 0.72).toFixed(3)})`
+            : `rgba(226, 232, 240, ${(alpha * 0.75).toFixed(3)})`;
         }
 
         if (p.shape === 'bit') {
@@ -253,7 +253,7 @@ export default function CyberAtmosphere() {
             : lifeRatio > 0.75
               ? (1 - lifeRatio) / 0.25
               : 1;
-        const currentAlpha = Math.max(0, s.maxAlpha * envelope * (isLightMode ? 0.45 : 1));
+        const currentAlpha = Math.max(0, s.maxAlpha * envelope * (isLightMode ? 0.82 : 1));
 
         const speedMag = Math.hypot(s.vx, s.vy) || 1;
         const tailX = s.x - (s.vx / speedMag) * s.length;
@@ -315,19 +315,19 @@ export default function CyberAtmosphere() {
         <div ref={gridRef} className="cyber-grid-plane" />
       </div>
 
-      {/* Layer 2: Floating Dust, Digital Particles & Occasional Cyan/Red Light Streaks */}
+      {/* Layer 2: Floating Dust, Digital Particles & Occasional Cyan/Red Light Streaks (strictly behind content!) */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="cyber-particles-canvas pointer-events-none fixed inset-0 z-[24] h-full w-full select-none"
+        className="cyber-particles-canvas pointer-events-none fixed inset-0 z-[3] h-full w-full select-none"
       />
 
-      {/* Layer 3: Mouse-Reactive Ambient Lighting Spotlight (Desktop fine-pointer only) */}
+      {/* Layer 3: Mouse-Reactive Ambient Lighting Spotlight (Desktop fine-pointer only, strictly behind content!) */}
       <div
         ref={spotlightRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="cyber-mouse-spotlight pointer-events-none fixed top-0 left-0 z-[24] hidden h-[480px] w-[480px] rounded-full transition-opacity duration-500 md:block select-none"
+        className="cyber-mouse-spotlight pointer-events-none fixed top-0 left-0 z-[3] hidden h-[480px] w-[480px] rounded-full transition-opacity duration-500 md:block select-none"
       />
     </>
   );

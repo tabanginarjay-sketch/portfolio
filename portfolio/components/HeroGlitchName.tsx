@@ -300,7 +300,7 @@ export default function HeroGlitchName() {
             <span className="hero-code-caret ml-1 inline-block h-[1em] w-[0.45em] bg-[#22D3EE] align-middle" />
           </span>
         ) : (
-          <span className="whitespace-pre text-[#22D3EE]/90">{codeText}</span>
+          <span className="hero-code-scramble whitespace-pre text-[#22D3EE]/90">{codeText}</span>
         )}
       </span>
     </span>

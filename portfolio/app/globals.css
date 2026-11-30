@@ -566,7 +566,7 @@ body {
 }
 
 /* ========================================================================= */
-/* SCOPED THEME TRANSITION (Active ONLY during 450ms theme switch, 0 lag on scroll!) */
+/* SCOPED THEME TRANSITION (Smooth 820ms sync, zero lag on scroll/animations!) */
 /* ========================================================================= */
 html.theme-transitioning,
 html.theme-transitioning body,
@@ -575,7 +575,7 @@ html.theme-transitioning section,
 html.theme-transitioning footer,
 html.theme-transitioning nav,
 html.theme-transitioning main,
-html.theme-transitioning div:not([class*="anim-"]):not(.smoke-canvas):not([class*="smoke-"]):not([style*="clip-path"]),
+html.theme-transitioning div:not([class*="anim-"]):not(.smoke-canvas):not([class*="smoke-"]):not([class*="theme-fx-"]):not(.theme-bg-fx-layer):not([style*="clip-path"]),
 html.theme-transitioning span:not([class*="anim-"]),
 html.theme-transitioning h1,
 html.theme-transitioning h2,
@@ -591,8 +591,8 @@ html.theme-transitioning textarea,
 html.theme-transitioning select,
 html.theme-transitioning svg {
   transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
-  transition-duration: 450ms !important;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition-duration: 820ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 /* ========================================================================= */
@@ -601,9 +601,9 @@ html.theme-transitioning svg {
 html.light,
 .light-theme {
   --background: #f8fafc;
-  --foreground: #0f172a;
+  --foreground: #111111;
   background-color: #f8fafc !important;
-  color: #0f172a !important;
+  color: #111111 !important;
   color-scheme: light;
 }
 
@@ -611,7 +611,7 @@ html.light body,
 .light-theme body,
 .light-theme {
   background-color: #f8fafc !important;
-  color: #0f172a !important;
+  color: #111111 !important;
 }
 
 /* Scrollbars in Light Mode */
@@ -630,13 +630,13 @@ html.light ::-webkit-scrollbar-thumb:hover,
   background: #94a3b8;
 }
 
-/* Base section backgrounds */
+/* Base section backgrounds stay translucent so z-[2] background transitions shine behind content */
 html.light section,
 .light-theme section {
   background-color: transparent !important;
 }
 
-/* Background conversions for cards and containers */
+/* Background conversions for containers */
 html.light .bg-black,
 html.light .bg-\[\#000000\],
 html.light .bg-\[\#050505\],
@@ -646,21 +646,24 @@ html.light .bg-\[\#050505\],
   background-color: #f8fafc !important;
 }
 
-/* All zinc-950 cards (Cards, panels, timeline items, etc.) */
+/* All zinc-950 cards (Clean white surface, subtle gray border, natural shadow — preserves hover glows!) */
 html.light [class*="bg-zinc-950"],
 .light-theme [class*="bg-zinc-950"] {
   background-color: #ffffff !important;
-  background-image: none !important;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+  box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   border-color: #e2e8f0 !important;
 }
 
-/* All secondary badges, pills, and small elements */
+html.light [class*="bg-zinc-950"]:hover,
+.light-theme [class*="bg-zinc-950"]:hover {
+  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(255, 90, 95, 0.09);
+}
+
+/* All secondary badges, pills, and small controls */
 html.light [class*="bg-zinc-900"],
 .light-theme [class*="bg-zinc-900"] {
   background-color: #f1f5f9 !important;
-  background-image: none !important;
-  color: #1e293b !important;
+  color: #1f2937 !important;
   border-color: #cbd5e1 !important;
 }
 
@@ -679,43 +682,51 @@ html.light [class*="hover:bg-zinc-900"]:hover,
 .light-theme [class*="hover:bg-zinc-900"]:hover,
 html.light [class*="hover:bg-zinc-800"]:hover,
 .light-theme [class*="hover:bg-zinc-800"]:hover {
-  background-color: #f8fafc !important;
+  background-color: #e2e8f0 !important;
 }
 
-/* Text color conversions */
+/* High-Contrast Light Mode Typography (Headings #111111, Body #333333, Secondary #4b5563) */
+html.light h1,
+html.light h2,
+html.light h3,
+html.light h4,
 html.light .text-white,
+.light-theme h1,
+.light-theme h2,
+.light-theme h3,
+.light-theme h4,
 .light-theme .text-white {
-  color: #0f172a !important;
+  color: #111111 !important;
 }
 
 html.light .text-zinc-100,
 .light-theme .text-zinc-100 {
-  color: #0f172a !important;
+  color: #111111 !important;
 }
 
 html.light .text-zinc-200,
 .light-theme .text-zinc-200 {
-  color: #1e293b !important;
+  color: #222222 !important;
 }
 
 html.light .text-zinc-300,
 .light-theme .text-zinc-300 {
-  color: #334155 !important;
+  color: #333333 !important;
 }
 
 html.light .text-zinc-400,
 .light-theme .text-zinc-400 {
-  color: #475569 !important;
+  color: #4b5563 !important;
 }
 
 html.light .text-zinc-500,
 .light-theme .text-zinc-500 {
-  color: #64748b !important;
+  color: #52525b !important;
 }
 
 html.light .text-zinc-600,
 .light-theme .text-zinc-600 {
-  color: #64748b !important;
+  color: #52525b !important;
 }
 
 /* High contrast accent typography in Light Mode */
@@ -733,23 +744,30 @@ html.light [class*="text-amber-400"],
   color: #b45309 !important;
 }
 
+html.light [class*="text-purple-400"],
+.light-theme [class*="text-purple-400"] {
+  color: #7e22ce !important;
+}
+
 /* Hover text adjustments */
 html.light .hover\:text-white:hover,
 .light-theme .hover\:text-white:hover {
-  color: #0f172a !important;
+  color: #111111 !important;
 }
 
-/* CRITICAL: Keep buttons with coral background text pure white! */
+/* CRITICAL: Keep buttons with coral or LinkedIn blue background text pure white! */
 html.light a.bg-gradient-to-r,
 html.light button.bg-gradient-to-r,
 html.light .bg-\[\#FF5A5F\],
 html.light .bg-\[\#FF5A5F\] *,
 html.light .bg-gradient-to-r *,
+html.light .bg-\[\#0A66C2\],
 .light-theme a.bg-gradient-to-r,
 .light-theme button.bg-gradient-to-r,
 .light-theme .bg-\[\#FF5A5F\],
 .light-theme .bg-\[\#FF5A5F\] *,
-.light-theme .bg-gradient-to-r * {
+.light-theme .bg-gradient-to-r *,
+.light-theme .bg-\[\#0A66C2\] {
   color: #ffffff !important;
 }
 
@@ -1091,13 +1109,13 @@ html.light .before-after-pill,
   will-change: transform, opacity;
 }
 
-/* Translucent section surfaces in Dark Mode so subtle cyber grid breathes through cleanly */
+/* Translucent section surfaces in Dark Mode so background grid, particles & z-[2] theme light/shadow transitions shine cleanly behind content */
 .cyber-section-charcoal {
-  background-color: rgba(5, 5, 7, 0.86);
+  background-color: rgba(10, 10, 14, 0.44);
 }
 
 .cyber-section-black {
-  background-color: rgba(0, 0, 0, 0.82);
+  background-color: rgba(0, 0, 0, 0.24);
 }
 
 /* 3. Custom Futuristic Cursor (Glowing Cyan Ring + Coral-Red Precision Dot) */
@@ -1267,15 +1285,18 @@ html.light .boot-panel .bg-zinc-900,
 html.light .cyber-grid-plane,
 .light-theme .cyber-grid-plane {
   background-image:
-    linear-gradient(to right, rgba(8, 145, 178, 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(225, 29, 72, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(8, 145, 178, 0.05) 1px, transparent 1px);
 }
 
 html.light .cyber-section-charcoal,
-.light-theme .cyber-section-charcoal,
+.light-theme .cyber-section-charcoal {
+  background-color: rgba(241, 245, 249, 0.45) !important;
+}
+
 html.light .cyber-section-black,
 .light-theme .cyber-section-black {
-  background-color: rgba(248, 250, 252, 0.84) !important;
+  background-color: transparent !important;
 }
 
 html.light .cyber-mouse-spotlight,
@@ -1291,7 +1312,7 @@ html.light .cyber-mouse-spotlight,
 
 html.light .hero-code-pill,
 .light-theme .hero-code-pill {
-  background: rgba(255, 255, 255, 0.95) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
   border-color: rgba(8, 145, 178, 0.35) !important;
   box-shadow:
     0 12px 28px -10px rgba(15, 23, 42, 0.16),
@@ -1300,17 +1321,19 @@ html.light .hero-code-pill,
 
 html.light .hero-code-ink,
 .light-theme .hero-code-ink {
-  color: #0f172a !important;
+  color: #111111 !important;
 }
 
 html.light .hero-code-muted,
 .light-theme .hero-code-muted {
-  color: #64748b !important;
+  color: #4b5563 !important;
 }
 
 html.light .hero-code-keyword,
-.light-theme .hero-code-keyword {
-  color: #0891b2 !important;
+.light-theme .hero-code-keyword,
+html.light .hero-code-scramble,
+.light-theme .hero-code-scramble {
+  color: #0e7490 !important;
   filter: none !important;
 }
 
@@ -1349,6 +1372,11 @@ html.light .timeline-track-base,
   background-color: #e2e8f0 !important;
 }
 
+html.light .timeline-node-dot,
+.light-theme .timeline-node-dot {
+  border-color: #ffffff !important;
+}
+
 html.light .skill-meter-track,
 .light-theme .skill-meter-track {
   background-color: #e2e8f0 !important;
@@ -1373,7 +1401,7 @@ html.light .cyber-scroll-track,
 /* Refined Editorial Light Mode Emerald Availability & Status Badges */
 html.light [class*="bg-emerald-950"],
 .light-theme [class*="bg-emerald-950"] {
-  background-color: rgba(236, 253, 245, 0.95) !important;
+  background-color: rgba(236, 253, 245, 0.96) !important;
   border-color: #a7f3d0 !important;
   color: #047857 !important;
 }
@@ -1387,24 +1415,243 @@ html.light .text-emerald-400:not(.bg-black\/90),
 
 html.light .bg-black\/90.text-emerald-400,
 .light-theme .bg-black\/90.text-emerald-400 {
-  background-color: rgba(15, 23, 42, 0.86) !important;
+  background-color: rgba(15, 23, 42, 0.88) !important;
   color: #34d399 !important;
 }
 
-/* Keep Full-Screen Cinematic Theme FX Overlay immune to theme background overrides */
-.theme-fx-overlay,
-html.light .theme-fx-overlay,
-.light-theme .theme-fx-overlay {
+/* High-Contrast Photo & Certificate Overlay Pills in Light Mode */
+html.light .cert-badge-pill,
+.light-theme .cert-badge-pill {
+  background-color: rgba(17, 24, 39, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ff6b70 !important;
+}
+
+html.light .cert-live-pill,
+.light-theme .cert-live-pill,
+html.light .cert-live-pill span,
+.light-theme .cert-live-pill span {
+  background-color: rgba(17, 24, 39, 0.92) !important;
+  color: #ffffff !important;
+}
+
+html.light .cert-dot-inactive,
+.light-theme .cert-dot-inactive {
+  background-color: #cbd5e1 !important;
+}
+
+html.light .cert-dot-inactive:hover,
+.light-theme .cert-dot-inactive:hover {
+  background-color: #94a3b8 !important;
+}
+
+html.light .before-after-pill button:not(.text-zinc-950),
+.light-theme .before-after-pill button:not(.text-zinc-950) {
+  color: #e2e8f0 !important;
+}
+
+html.light .before-after-pill button.text-zinc-950,
+.light-theme .before-after-pill button.text-zinc-950 {
+  color: #111111 !important;
+}
+
+html.light .edit-category-badge,
+.light-theme .edit-category-badge {
+  background-color: rgba(17, 24, 39, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ff6b70 !important;
+}
+
+/* ========================================================================= */
+/* BACKGROUND-ONLY CINEMATIC THEME TRANSITIONS (z-[2], behind all content!)  */
+/* ========================================================================= */
+.theme-bg-fx-layer,
+html.light .theme-bg-fx-layer,
+.light-theme .theme-bg-fx-layer {
   background: transparent !important;
   transition: none !important;
 }
 
-/* Atomic 0ms swap while screen is 100% veiled behind Lightning Burst / Dark Smoke */
-html.theme-instant-swap,
-html.theme-instant-swap *,
-html.theme-instant-swap *::before,
-html.theme-instant-swap *::after {
-  transition-duration: 0ms !important;
+/* A. Night -> Light: Natural Silver-White Radial Bloom + Subtle Studio Light Rays */
+@keyframes naturalLightBloom {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.08);
+  }
+  26% {
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.72;
+    transform: translate3d(-50%, -50%, 0) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(1.55);
+  }
+}
+
+@keyframes naturalLightRays {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10%, -6%, 0) rotate(-14deg) scale(0.95);
+  }
+  32% {
+    opacity: 0.28;
+  }
+  70% {
+    opacity: 0.16;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(8%, 4%, 0) rotate(-14deg) scale(1.08);
+  }
+}
+
+@keyframes naturalLightWash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.theme-fx-light-bloom {
+  position: absolute;
+  left: var(--fx-origin-x, 82%);
+  top: var(--fx-origin-y, 44px);
+  width: 240vmax;
+  height: 240vmax;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(248, 250, 252, 0.88) 26%,
+    rgba(226, 232, 240, 0.45) 50%,
+    rgba(186, 230, 253, 0.14) 68%,
+    transparent 84%
+  );
+  animation: naturalLightBloom 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-fx-light-rays {
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(
+    102deg,
+    transparent 12%,
+    rgba(255, 255, 255, 0.42) 24%,
+    transparent 34%,
+    rgba(226, 232, 240, 0.36) 48%,
+    transparent 60%,
+    rgba(255, 255, 255, 0.3) 74%,
+    transparent 86%
+  );
+  animation: naturalLightRays 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-fx-light-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 28%,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(241, 245, 249, 0.32) 55%,
+    transparent 100%
+  );
+  animation: naturalLightWash 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+/* B. Light -> Night: Natural Charcoal Shadow Spreading from Edges */
+@keyframes naturalEdgeShadow {
+  0% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+  38% {
+    opacity: 0.92;
+    transform: scale(1.02);
+  }
+  72% {
+    opacity: 0.68;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes naturalShadowWave {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8%, 0) scale(1.12);
+  }
+  35% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 4%, 0) scale(1);
+  }
+}
+
+@keyframes naturalDarkWash {
+  0% {
+    opacity: 0;
+  }
+  36% {
+    opacity: 0.64;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.theme-fx-dark-vignette {
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 48%,
+    rgba(15, 23, 42, 0.14) 0%,
+    rgba(10, 14, 22, 0.68) 48%,
+    rgba(5, 7, 11, 0.96) 78%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  animation: naturalEdgeShadow 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-fx-dark-shadow-wave {
+  position: absolute;
+  inset: -10%;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 7, 12, 0.82) 0%,
+    rgba(15, 23, 42, 0.36) 45%,
+    rgba(5, 7, 12, 0.85) 100%
+  );
+  animation: naturalShadowWave 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-fx-dark-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 90% 80% at 50% 50%,
+    rgba(7, 10, 16, 0.62) 0%,
+    rgba(2, 4, 8, 0.84) 100%
+  );
+  animation: naturalDarkWash 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
 }
 
 /* ========================================================================= */
@@ -1425,7 +1672,8 @@ html.theme-instant-swap *::after {
   .cyber-mouse-spotlight,
   .cyber-cursor-ring,
   .cyber-cursor-dot,
-  .boot-overlay {
+  .boot-overlay,
+  .theme-bg-fx-layer {
     display: none !important;
   }
 

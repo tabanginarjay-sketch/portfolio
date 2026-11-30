@@ -68,7 +68,9 @@ export default function PortfolioPage() {
   const [selectedCertificate, setSelectedCertificate] = useState<any | null>(null);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
 
-  // Sync saved theme preference on mount (paired with pre-paint script in layout.tsx)
+  const themeTransitionTimerRef = useRef<number | null>(null);
+
+  // Sync saved theme preference on mount & lightly preload alternate portrait/logo assets
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('arjay-portfolio-theme') as 'dark' | 'light' | null;
@@ -83,16 +85,43 @@ export default function PortfolioPage() {
         }
       }
     } catch {}
+
+    const preloadAssets = [
+      '/images/arjay-portrait-hero-light.png',
+      '/images/arjay-portrait-hero.png?v=6',
+      '/images/arjay-logo-dark.png',
+      '/images/arjay-logo.png',
+    ];
+    for (const src of preloadAssets) {
+      const img = new window.Image();
+      img.decoding = 'async';
+      img.src = src;
+    }
+
+    return () => {
+      if (themeTransitionTimerRef.current !== null) {
+        window.clearTimeout(themeTransitionTimerRef.current);
+      }
+    };
   }, []);
 
-  // Synchronized atomic theme commit (called beneath 100% Lightning / Dark Smoke coverage, or immediately under reduced motion)
-  const applyThemeImmediate = useCallback((nextTheme: 'light' | 'dark') => {
+  // Synchronized theme token update (smooth 820ms transition paired with background-only light/shadow layer)
+  const applyThemeTokens = useCallback((nextTheme: 'light' | 'dark', smooth = true) => {
     try {
       localStorage.setItem('arjay-portfolio-theme', nextTheme);
     } catch {}
     const root = document.documentElement;
-    root.classList.remove('theme-transitioning');
-    root.classList.add('theme-instant-swap');
+    if (themeTransitionTimerRef.current !== null) {
+      window.clearTimeout(themeTransitionTimerRef.current);
+      themeTransitionTimerRef.current = null;
+    }
+
+    if (smooth) {
+      root.classList.add('theme-transitioning');
+    } else {
+      root.classList.remove('theme-transitioning');
+    }
+
     if (nextTheme === 'light') {
       root.classList.remove('dark');
       root.classList.add('light');
@@ -101,11 +130,13 @@ export default function PortfolioPage() {
       root.classList.add('dark');
     }
     setTheme(nextTheme);
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        root.classList.remove('theme-instant-swap');
-      });
-    });
+
+    if (smooth) {
+      themeTransitionTimerRef.current = window.setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+        themeTransitionTimerRef.current = null;
+      }, 860);
+    }
   }, []);
 
   const handleThemeTransitionComplete = useCallback(() => {
@@ -120,9 +151,9 @@ export default function PortfolioPage() {
 
       const nextTheme: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
 
-      // Respect prefers-reduced-motion: switch cleanly without lightning flashes or heavy smoke canvas
+      // Respect prefers-reduced-motion: switch cleanly without background transition motion
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        applyThemeImmediate(nextTheme);
+        applyThemeTokens(nextTheme, false);
         return;
       }
 
@@ -147,7 +178,7 @@ export default function PortfolioPage() {
         originY,
       });
     },
-    [theme, applyThemeImmediate]
+    [theme, applyThemeTokens]
   );
 
   // Horizontal Certificates Carousel & Anti-Capture Shield state & refs
@@ -946,17 +977,17 @@ export default function PortfolioPage() {
   return (
     <div
       ref={pageRootRef}
-      className={`relative min-h-screen overflow-x-clip selection:bg-[#FF5A5F]/30 selection:text-[#FF5A5F] transition-colors duration-300 ${
-        theme === 'light' ? 'light-theme bg-[#f8fafc] text-zinc-900' : 'bg-[#000000] text-white'
+      className={`relative isolate min-h-screen overflow-x-clip selection:bg-[#FF5A5F]/30 selection:text-[#FF5A5F] ${
+        theme === 'light' ? 'light-theme bg-[#f8fafc] text-[#111111]' : 'bg-[#000000] text-white'
       }`}
     >
       {/* Brief Developer Boot Sequence (once per session, skipped on reduced motion) */}
       <SystemBootIntro />
 
-      {/* Full-Screen Cinematic Theme Transitions (Lightning Night->Light & Dark Smoke Light->Night) */}
+      {/* Background-Only Cinematic Theme Transition Layer (strictly behind all content at z-[2]) */}
       <ThemeTransitionOverlay
         transition={activeThemeTransition}
-        onCommitTheme={applyThemeImmediate}
+        onCommitTheme={applyThemeTokens}
         onComplete={handleThemeTransitionComplete}
       />
 
@@ -1010,11 +1041,10 @@ export default function PortfolioPage() {
           <button
             type="button"
             onClick={toggleTheme}
-            disabled={Boolean(activeThemeTransition)}
             aria-busy={Boolean(activeThemeTransition)}
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 hover:bg-zinc-800 hover:border-[#22D3EE]/50 disabled:opacity-60 disabled:cursor-wait text-zinc-300 hover:text-white transition-all duration-300 shadow-sm cursor-pointer text-xs font-semibold"
-            title={theme === 'dark' ? 'Switch to Light Mode (Lightning)' : 'Switch to Night Mode (Dark Smoke)'}
+            className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 hover:bg-zinc-800 hover:border-[#22D3EE]/50 text-zinc-300 hover:text-white transition-all duration-300 shadow-sm cursor-pointer text-xs font-semibold"
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Night Mode'}
           >
             {theme === 'dark' ? (
               <>
@@ -1545,7 +1575,7 @@ export default function PortfolioPage() {
                   >
                     {/* Timeline Node Dot */}
                     <span
-                      className={`absolute -left-[21px] sm:-left-[33px] top-6 sm:top-7 w-3.5 h-3.5 rounded-full border-2 border-black z-10 ${exp.current
+                      className={`timeline-node-dot absolute -left-[21px] sm:-left-[33px] top-6 sm:top-7 w-3.5 h-3.5 rounded-full border-2 border-black z-10 ${exp.current
                         ? 'timeline-node-current bg-[#FF5A5F]'
                         : 'bg-zinc-600 group-hover:bg-[#22D3EE] group-hover:shadow-[0_0_12px_rgba(34,211,238,0.8)] transition-all duration-300'
                         }`}
@@ -1831,10 +1861,10 @@ export default function PortfolioPage() {
                         onDragStart={(e) => e.preventDefault()}
                         className="absolute inset-0 z-10 bg-transparent"
                       />
-                      <div className="absolute top-3 left-3 z-20 max-w-[85%] truncate px-2.5 py-1 rounded-full bg-black/90 text-[10px] font-mono font-bold text-[#FF5A5F] border border-zinc-800 pointer-events-none">
+                      <div className="cert-badge-pill absolute top-3 left-3 z-20 max-w-[85%] truncate px-2.5 py-1 rounded-full bg-black/90 text-[10px] font-mono font-bold text-[#FF5A5F] border border-zinc-800 pointer-events-none">
                         {cert.badge}
                       </div>
-                      <div className="hidden lg:inline-flex items-center gap-1.5 absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-full bg-black/85 border border-[#FF5A5F]/50 text-[10px] font-semibold text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-[opacity,transform] duration-200 pointer-events-none">
+                      <div className="cert-live-pill hidden lg:inline-flex items-center gap-1.5 absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-full bg-black/85 border border-[#FF5A5F]/50 text-[10px] font-semibold text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-[opacity,transform] duration-200 pointer-events-none">
                         <Eye className="w-3 h-3 text-[#FF5A5F]" />
                         <span>Live Preview</span>
                       </div>
@@ -1890,7 +1920,7 @@ export default function PortfolioPage() {
                       className={`h-2 rounded-full transition-[width,background-color] duration-200 cursor-pointer ${
                         isActive
                           ? 'w-7 bg-[#FF5A5F]'
-                          : 'w-2 bg-zinc-800 hover:bg-zinc-600'
+                          : 'cert-dot-inactive w-2 bg-zinc-800 hover:bg-zinc-600'
                       }`}
                     />
                   );

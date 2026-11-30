@@ -292,7 +292,7 @@ export default function BeforeAfterEditCard({
         </div>
 
         {/* Category Badge */}
-        <span className="absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 max-w-[46%] truncate rounded-full bg-black/85 border border-zinc-700/80 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#FF5A5F] shadow-xs">
+        <span className="edit-category-badge absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 max-w-[46%] truncate rounded-full bg-black/85 border border-zinc-700/80 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#FF5A5F] shadow-xs">
           {category}
         </span>
       </div>
