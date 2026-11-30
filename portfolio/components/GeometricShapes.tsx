@@ -66,8 +66,8 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
 
     return (
       <div className={`relative flex items-center justify-center select-none ${className}`}>
-        {/* 1. Hero 3D Continuous Orbital Halo System — refined subtlety, pauses automatically when scrolled! */}
-        <div className="hero-orbit-group absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-0 h-0 pointer-events-none opacity-80">
+        {/* 1. Hero 3D Continuous Orbital Halo System — pauses automatically when scrolled! */}
+        <div className="hero-orbit-group absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-0 h-0 pointer-events-none opacity-95">
           {/* A. Hero Cyan Glowing Ring */}
           <div
             className={`absolute w-0 h-0 anim-orbit-cyan pointer-events-none transition-[opacity,transform] duration-220 ease-out ${
@@ -132,48 +132,46 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
           {children}
         </div>
 
-        {/* 3. Subtle Outer-Margin Accents on Wide Desktop Only (hidden on mobile/laptop so they NEVER overlap buttons or cards!) */}
+        {/* 3. Playful Ambient Floating Orbs — Portaled into #portfolio-stage at z-[4] so they stay 100% visible over the background yet strictly BEHIND all z-20 cards & buttons! */}
         {mounted &&
           createPortal(
             <div
               aria-hidden="true"
-              className="fixed inset-0 pointer-events-none z-[14] hidden 2xl:block"
+              className="floating-orbs-layer fixed inset-0 pointer-events-none z-[4]"
             >
               {/* Ball 1: Cyan Circular Ring */}
               <div
-                className="absolute pointer-events-auto cursor-pointer group"
+                className="absolute pointer-events-none"
                 style={{
                   transition: isFastScrolled
                     ? 'opacity 180ms ease-out'
-                    : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out, left 320ms cubic-bezier(0.16, 1, 0.3, 1), top 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    : 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease-out, left 340ms cubic-bezier(0.16, 1, 0.3, 1), top 340ms cubic-bezier(0.16, 1, 0.3, 1)',
                   transitionDelay: isScrolled ? '0ms' : '80ms',
                   ...(isScrolled
                     ? {
-                        left: isMobile ? '4px' : 'clamp(16px, 2.5vw, 40px)',
-                        top: isMobile ? '32%' : '38%',
+                        left: isMobile ? '10px' : 'clamp(18px, 2.8vw, 44px)',
+                        top: isMobile ? '34%' : '38%',
                         transform: 'translate3d(0, -50%, 0) scale(1)',
-                        opacity: 0.45,
+                        opacity: isMobile ? 0.62 : 0.78,
                       }
                     : {
                         left: startLeft,
                         top: startTop,
                         transform: 'translate3d(-50%, -50%, 0) scale(0.6)',
                         opacity: 0,
-                        pointerEvents: 'none',
                       }),
                 }}
-                title="Playful Cyan Halo"
               >
                 <div
                   className="anim-playful-bob-1"
                   style={{ animationPlayState: isScrolled ? 'running' : 'paused' }}
                 >
                   <div
-                    className="w-5 h-5 sm:w-11 sm:h-11 lg:w-14 lg:h-14 rounded-full aspect-square border-[2px] sm:border-[2.5px] border-[#22D3EE] group-hover:scale-125 transition-transform duration-300 relative shrink-0"
+                    className="w-6 h-6 sm:w-11 sm:h-11 lg:w-14 lg:h-14 rounded-full aspect-square border-[2px] sm:border-[2.5px] border-[#22D3EE] relative shrink-0"
                     style={{
                       boxShadow:
-                        '0 0 16px rgba(34, 211, 238, 0.88), inset 0 0 7px rgba(34, 211, 238, 0.36)',
-                      background: 'radial-gradient(circle, rgba(34,211,238,0.2) 0%, transparent 72%)',
+                        '0 0 18px rgba(34, 211, 238, 0.88), inset 0 0 8px rgba(34, 211, 238, 0.38)',
+                      background: 'radial-gradient(circle, rgba(34,211,238,0.22) 0%, transparent 72%)',
                     }}
                   />
                 </div>
@@ -181,83 +179,79 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
 
               {/* Ball 2: Coral Circular Ring */}
               <div
-                className="absolute pointer-events-auto cursor-pointer group"
+                className="absolute pointer-events-none"
                 style={{
                   transition: isFastScrolled
                     ? 'opacity 180ms ease-out'
-                    : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out, right 320ms cubic-bezier(0.16, 1, 0.3, 1), top 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    : 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease-out, right 340ms cubic-bezier(0.16, 1, 0.3, 1), top 340ms cubic-bezier(0.16, 1, 0.3, 1)',
                   transitionDelay: isScrolled ? '50ms' : '40ms',
                   ...(isScrolled
                     ? {
-                        right: isMobile ? '4px' : 'clamp(16px, 2.5vw, 40px)',
-                        top: isMobile ? '74%' : '64%',
+                        right: isMobile ? '10px' : 'clamp(18px, 2.8vw, 44px)',
+                        top: isMobile ? '72%' : '64%',
                         transform: 'translate3d(0, -50%, 0) scale(1)',
-                        opacity: 0.45,
+                        opacity: isMobile ? 0.62 : 0.78,
                       }
                     : {
                         right: isMobile ? 'calc(100% - 72%)' : '50%',
                         top: startTop,
                         transform: 'translate3d(50%, -50%, 0) scale(0.6)',
                         opacity: 0,
-                        pointerEvents: 'none',
                       }),
                 }}
-                title="Playful Coral Halo"
               >
                 <div
                   className="anim-playful-bob-2"
                   style={{ animationPlayState: isScrolled ? 'running' : 'paused' }}
                 >
                   <div
-                    className="w-4.5 h-4.5 sm:w-9 sm:h-9 lg:w-12 lg:h-12 rounded-full aspect-square border-[2px] sm:border-[2.5px] border-[#FF5A5F] group-hover:scale-125 transition-transform duration-300 relative shrink-0"
+                    className="w-5 h-5 sm:w-9 sm:h-9 lg:w-12 lg:h-12 rounded-full aspect-square border-[2px] sm:border-[2.5px] border-[#FF5A5F] relative shrink-0"
                     style={{
                       boxShadow:
-                        '0 0 15px rgba(255, 90, 95, 0.88), inset 0 0 7px rgba(255, 90, 95, 0.36)',
-                      background: 'radial-gradient(circle, rgba(255,90,95,0.2) 0%, transparent 72%)',
+                        '0 0 16px rgba(255, 90, 95, 0.88), inset 0 0 8px rgba(255, 90, 95, 0.38)',
+                      background: 'radial-gradient(circle, rgba(255,90,95,0.22) 0%, transparent 72%)',
                     }}
                   />
                 </div>
               </div>
 
-              {/* Ball 3: Cyan Circular Dot */}
+              {/* Ball 3: Cyan Glowing Orb */}
               <div
-                className="absolute pointer-events-auto cursor-pointer group"
+                className="absolute pointer-events-none"
                 style={{
                   transition: isFastScrolled
                     ? 'opacity 180ms ease-out'
-                    : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out, right 320ms cubic-bezier(0.16, 1, 0.3, 1), top 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    : 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease-out, right 340ms cubic-bezier(0.16, 1, 0.3, 1), top 340ms cubic-bezier(0.16, 1, 0.3, 1)',
                   transitionDelay: isScrolled ? '100ms' : '0ms',
                   ...(isScrolled
                     ? {
-                        right: isMobile ? '6px' : 'clamp(20px, 3.2vw, 48px)',
-                        top: isMobile ? '12%' : '20%',
+                        right: isMobile ? '12px' : 'clamp(22px, 3.4vw, 52px)',
+                        top: isMobile ? '14%' : '20%',
                         transform: 'translate3d(0, -50%, 0) scale(1)',
-                        opacity: 0.5,
+                        opacity: isMobile ? 0.68 : 0.84,
                       }
                     : {
                         right: isMobile ? 'calc(100% - 72%)' : '50%',
                         top: startTop,
                         transform: 'translate3d(50%, -50%, 0) scale(0.6)',
                         opacity: 0,
-                        pointerEvents: 'none',
                       }),
                 }}
-                title="Playful Cyan Orb"
               >
                 <div
                   className="anim-playful-bob-3"
                   style={{ animationPlayState: isScrolled ? 'running' : 'paused' }}
                 >
                   <div
-                    className="w-3.5 h-3.5 sm:w-5.5 sm:h-5.5 lg:w-7 lg:h-7 rounded-full aspect-square bg-[#00E5FF] group-hover:scale-150 transition-transform duration-300 relative shrink-0"
+                    className="w-4 h-4 sm:w-6 sm:h-6 lg:w-7 lg:h-7 rounded-full aspect-square bg-[#00E5FF] relative shrink-0"
                     style={{
-                      boxShadow: '0 0 16px rgba(0, 229, 255, 0.95), 0 0 28px rgba(0, 229, 255, 0.55)',
+                      boxShadow: '0 0 18px rgba(0, 229, 255, 0.95), 0 0 32px rgba(0, 229, 255, 0.55)',
                     }}
                   />
                 </div>
               </div>
             </div>,
-            document.body
+            document.getElementById('portfolio-stage') || document.body
           )}
       </div>
     );

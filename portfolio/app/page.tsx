@@ -979,6 +979,7 @@ export default function PortfolioPage() {
 
   return (
     <div
+      id="portfolio-stage"
       ref={pageRootRef}
       className={`relative isolate min-h-screen overflow-x-clip selection:bg-[#FF5A5F]/30 selection:text-[#FF5A5F] ${
         theme === 'light' ? 'light-theme bg-[#f8fafc] text-[#111111]' : 'bg-[#000000] text-white'

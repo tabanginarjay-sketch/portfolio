@@ -1248,7 +1248,12 @@ html.light .cyber-mouse-spotlight,
 
 html.light .hero-orbit-group,
 .light-theme .hero-orbit-group {
-  opacity: 0.62 !important;
+  opacity: 0.78 !important;
+}
+
+html.light .floating-orbs-layer,
+.light-theme .floating-orbs-layer {
+  opacity: 0.86;
 }
 
 html.light .hero-inline-code,

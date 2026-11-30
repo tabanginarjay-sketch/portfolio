@@ -1,29 +1,50 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import {
+  getPerfProfile,
+  getPerfTier,
+  reportFrameSample,
+  subscribePerfTier,
+  type PerfTier,
+} from '../lib/adaptivePerf';
 
-interface DustParticle {
+interface StarParticle {
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  size: number;
+  vx: number; // px / second
+  vy: number; // px / second
+  radius: number;
   alpha: number;
   phase: number;
-  twinkleSpeed: number;
+  twinkleSpeed: number; // rad / second
+  depth: 0 | 1 | 2;
   color: 'cyan' | 'red' | 'neutral';
-  shape: 'dot' | 'bit';
+  isGlint: boolean;
 }
 
-interface LightStreak {
+interface MeteorSpark {
   x: number;
   y: number;
   vx: number;
   vy: number;
-  length: number;
-  maxAlpha: number;
   life: number;
   maxLife: number;
+  size: number;
+  color: 'cyan' | 'red';
+}
+
+interface Meteorite {
+  x: number;
+  y: number;
+  vx: number; // px / second
+  vy: number; // px / second
+  tailLength: number;
+  headRadius: number;
+  maxAlpha: number;
+  age: number;
+  maxAge: number; // seconds
+  sparkCooldown: number;
   color: 'cyan' | 'red';
 }
 
@@ -48,62 +69,111 @@ export default function CyberAtmosphere() {
     let isPageHidden = document.hidden;
 
     let isMobile = window.innerWidth < 768;
-    let scale = isMobile ? 0.6 : 0.85;
-    let width = Math.max(Math.round(window.innerWidth * scale), 200);
-    let height = Math.max(Math.round(window.innerHeight * scale), 280);
+    let activeTier: PerfTier = getPerfTier();
+    let profile = getPerfProfile(activeTier, isMobile);
+
+    let width = Math.max(Math.round(window.innerWidth * profile.canvasScale), 240);
+    let height = Math.max(Math.round(window.innerHeight * profile.canvasScale), 320);
+    canvas.width = width;
+    canvas.height = height;
+
+    const createStar = (idx: number, spreadFull: boolean): StarParticle => {
+      const depthRoll = idx % 10;
+      const depth: 0 | 1 | 2 = depthRoll < 5 ? 0 : depthRoll < 8 ? 1 : 2;
+      const colorRoll = idx % 6;
+      const color: StarParticle['color'] =
+        colorRoll === 0 || colorRoll === 3 ? 'cyan' : colorRoll === 1 ? 'red' : 'neutral';
+
+      // Multi-depth live cosmic drift (gentle breeze diagonally up-right + organic variance)
+      const speedMul = depth === 0 ? 11 : depth === 1 ? 22 : 36;
+      const baseAngle = -Math.PI * 0.32 + (Math.random() - 0.5) * 0.55;
+      const speed = speedMul * (0.75 + Math.random() * 0.55) * profile.canvasScale;
+
+      return {
+        x: Math.random() * width,
+        y: spreadFull ? Math.random() * height : height + 8,
+        vx: Math.cos(baseAngle) * speed,
+        vy: Math.sin(baseAngle) * speed,
+        radius:
+          (depth === 0
+            ? 0.8 + Math.random() * 0.55
+            : depth === 1
+              ? 1.15 + Math.random() * 0.65
+              : 1.65 + Math.random() * 0.85) * Math.max(0.78, profile.canvasScale * 0.9),
+        alpha: depth === 0 ? 0.24 + Math.random() * 0.2 : depth === 1 ? 0.34 + Math.random() * 0.24 : 0.46 + Math.random() * 0.26,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: (depth === 2 ? 2.4 : 1.5) + Math.random() * 1.9,
+        depth,
+        color,
+        isGlint: depth === 2,
+      };
+    };
+
+    const stars: StarParticle[] = [];
+    const syncStarCount = () => {
+      const target = profile.starCount;
+      while (stars.length < target) {
+        stars.push(createStar(stars.length, true));
+      }
+      if (stars.length > target) {
+        stars.length = target;
+      }
+    };
+    syncStarCount();
 
     const resize = () => {
+      const prevW = width;
+      const prevH = height;
       isMobile = window.innerWidth < 768;
-      scale = isMobile ? 0.6 : 0.85;
-      const nextW = Math.max(Math.round(window.innerWidth * scale), 200);
-      const nextH = Math.max(Math.round(window.innerHeight * scale), 280);
+      profile = getPerfProfile(activeTier, isMobile);
+      const nextW = Math.max(Math.round(window.innerWidth * profile.canvasScale), 240);
+      const nextH = Math.max(Math.round(window.innerHeight * profile.canvasScale), 320);
       if (canvas.width !== nextW || canvas.height !== nextH) {
         width = canvas.width = nextW;
         height = canvas.height = nextH;
+        const rx = prevW > 0 ? nextW / prevW : 1;
+        const ry = prevH > 0 ? nextH / prevH : 1;
+        for (let i = 0; i < stars.length; i++) {
+          stars[i].x *= rx;
+          stars[i].y *= ry;
+        }
       }
+      syncStarCount();
     };
-    resize();
 
-    const particleCount = isMobile ? 16 : 32;
-    const particles: DustParticle[] = Array.from({ length: particleCount }, (_, i) => {
-      const colorRoll = i % 5;
-      const color: DustParticle['color'] =
-        colorRoll === 0 ? 'cyan' : colorRoll === 1 ? 'red' : 'neutral';
-      return {
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.18,
-        vy: -0.06 - Math.random() * 0.18,
-        size: 1.05 + Math.random() * 1.45,
-        alpha: 0.22 + Math.random() * 0.3,
-        phase: Math.random() * Math.PI * 2,
-        twinkleSpeed: 0.016 + Math.random() * 0.02,
-        color,
-        shape: i % 4 === 0 ? 'bit' : 'dot',
-      };
-    });
+    const meteors: Meteorite[] = [];
+    const sparks: MeteorSpark[] = [];
+    // Trigger an opening shooting star quickly (~850ms) so visitors immediately experience the sky alive
+    let nextMeteorMs = 850 + Math.random() * 650;
 
-    const streaks: LightStreak[] = [];
-    let nextStreakIn = 1200 + Math.random() * 1600;
+    const spawnMeteor = () => {
+      if (meteors.length >= profile.maxMeteors) return;
 
-    const spawnStreak = () => {
-      if (streaks.length >= (isMobile ? 1 : 2)) return;
-      const fromLeft = Math.random() > 0.45;
-      const color: 'cyan' | 'red' = Math.random() > 0.46 ? 'cyan' : 'red';
-      const speed = (isMobile ? 2.2 : 3.2) + Math.random() * 2.0;
-      const angle = fromLeft
-        ? (Math.random() - 0.5) * 0.22
-        : Math.PI + (Math.random() - 0.5) * 0.22;
+      // Diagonal shooting star / bulalakaw entering from upper-left or upper-right sky
+      const fromLeft = Math.random() > 0.38;
+      const color: 'cyan' | 'red' = Math.random() > 0.35 ? 'cyan' : 'red';
+      const angleDeg = 22 + Math.random() * 18; // 22°–40° natural downward meteor angle
+      const rad = (angleDeg * Math.PI) / 180;
+      const dirX = fromLeft ? Math.cos(rad) : -Math.cos(rad);
+      const dirY = Math.sin(rad);
 
-      streaks.push({
-        x: fromLeft ? -120 : width + 120,
-        y: height * (0.12 + Math.random() * 0.76),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        length: (isMobile ? 80 : 155) + Math.random() * 100,
-        maxAlpha: color === 'cyan' ? 0.23 : 0.21,
-        life: 0,
-        maxLife: 105 + Math.random() * 65,
+      const speed = (isMobile ? 380 : 520 + Math.random() * 240) * profile.canvasScale;
+      const startX = fromLeft
+        ? width * (-0.04 + Math.random() * 0.56)
+        : width * (0.48 + Math.random() * 0.56);
+      const startY = height * (0.02 + Math.random() * 0.34);
+
+      meteors.push({
+        x: startX,
+        y: startY,
+        vx: dirX * speed,
+        vy: dirY * speed,
+        tailLength: (isMobile ? 125 : 195 + Math.random() * 105) * profile.canvasScale,
+        headRadius: (isMobile ? 2.1 : 2.6 + Math.random() * 0.9) * Math.max(0.85, profile.canvasScale * 0.92),
+        maxAlpha: color === 'cyan' ? 0.96 : 0.92,
+        age: 0,
+        maxAge: 1.05 + Math.random() * 0.5,
+        sparkCooldown: 0,
         color,
       });
     };
@@ -115,6 +185,8 @@ export default function CyberAtmosphere() {
     let mouseY = window.innerHeight * 0.35;
     let spotX = mouseX;
     let spotY = mouseY;
+    let normPointerX = 0;
+    let normPointerY = 0;
     let pointerActive = false;
     let gridDirty = false;
     let spotDirty = false;
@@ -128,6 +200,8 @@ export default function CyberAtmosphere() {
       if (!isFinePointer || isThemeFxPaused) return;
       mouseX = e.clientX;
       mouseY = e.clientY;
+      normPointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+      normPointerY = (e.clientY / window.innerHeight - 0.5) * 2;
       spotDirty = true;
       if (!pointerActive && spotlightRef.current) {
         pointerActive = true;
@@ -138,12 +212,15 @@ export default function CyberAtmosphere() {
     const handleMouseLeave = () => {
       pointerActive = false;
       spotDirty = false;
+      normPointerX = 0;
+      normPointerY = 0;
       if (spotlightRef.current) {
         spotlightRef.current.style.opacity = '0';
       }
     };
 
     let rafId: number | null = null;
+    let lastRafTime = 0;
     let lastDrawTime = 0;
 
     const stopLoop = () => {
@@ -155,6 +232,7 @@ export default function CyberAtmosphere() {
 
     const startLoop = () => {
       if (!isPageHidden && !isThemeFxPaused && rafId === null) {
+        lastRafTime = 0;
         lastDrawTime = 0;
         rafId = window.requestAnimationFrame(animate);
       }
@@ -167,7 +245,13 @@ export default function CyberAtmosphere() {
       }
       rafId = window.requestAnimationFrame(animate);
 
-      // Update grid & mouse spotlight ONLY when actually converging (0 idle style writes!)
+      // Feed real rAF delta into the Adaptive FPS Governor (auto-scales quality per device!)
+      if (lastRafTime !== 0) {
+        reportFrameSample(now, now - lastRafTime);
+      }
+      lastRafTime = now;
+
+      // Update grid & mouse spotlight ONLY when converging (0 idle DOM style writes!)
       if (gridDirty && gridRef.current && isFinePointer) {
         const diff = targetScrollY - scrollParallaxY;
         if (Math.abs(diff) < 0.25) {
@@ -194,119 +278,208 @@ export default function CyberAtmosphere() {
         spotlightRef.current.style.transform = `translate3d(${(spotX - 240).toFixed(1)}px, ${(spotY - 240).toFixed(1)}px, 0)`;
       }
 
-      const frameInterval = isMobile ? 46 : 34; // ~22fps mobile, ~29fps desktop
-      const elapsed = lastDrawTime === 0 ? frameInterval : now - lastDrawTime;
-      if (lastDrawTime !== 0 && elapsed < frameInterval) return;
+      // Adaptive cadence: 0ms on 'high' (native 60/120/144Hz!), 16ms on 'medium', 32ms on 'low'
+      const minInterval = profile.cyberFrameIntervalMs;
+      const elapsedMs = lastDrawTime === 0 ? 16.67 : now - lastDrawTime;
+      if (lastDrawTime !== 0 && minInterval > 0 && elapsedMs < minInterval - 1) {
+        return;
+      }
       lastDrawTime = now;
+      const dtSec = Math.min(elapsedMs, 64) / 1000;
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Floating Star-Like Dust & Micro Digital Particles (perceptually matched for both Dark & Light Modes)
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.phase += p.twinkleSpeed;
+      // 1. Living Multi-Depth Twinkling Starfield (perceptually balanced for Dark & Light Mode)
+      for (let i = 0; i < stars.length; i++) {
+        const p = stars[i];
+        const pointerDriftX = isFinePointer ? normPointerX * (p.depth + 1) * 5.5 : 0;
+        const pointerDriftY = isFinePointer ? normPointerY * (p.depth + 1) * 4.0 : 0;
 
-        if (p.y < -10) {
+        p.x += (p.vx + pointerDriftX) * dtSec;
+        p.y += (p.vy + pointerDriftY) * dtSec;
+        p.phase += p.twinkleSpeed * dtSec;
+
+        if (p.y < -12) {
           p.y = height + 10;
           p.x = Math.random() * width;
+        } else if (p.y > height + 14) {
+          p.y = -10;
+          p.x = Math.random() * width;
         }
-        if (p.x < -10) p.x = width + 10;
-        if (p.x > width + 10) p.x = -10;
+        if (p.x < -12) p.x = width + 10;
+        else if (p.x > width + 12) p.x = -10;
 
-        const twinkle = 0.52 + 0.48 * Math.sin(p.phase);
+        const twinkle = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(p.phase));
         const baseAlpha = p.alpha * twinkle;
 
-        // Light backgrounds need higher pigment density + deeper chroma to achieve visual parity with stars on pure black
         let rgb: string;
         let finalAlpha: number;
         if (p.color === 'cyan') {
           rgb = isLightMode ? '2, 132, 199' : '34, 211, 238';
-          finalAlpha = Math.min(0.76, baseAlpha * (isLightMode ? 1.55 : 1.08));
+          finalAlpha = Math.min(0.85, baseAlpha * (isLightMode ? 1.48 : 1.1));
         } else if (p.color === 'red') {
           rgb = isLightMode ? '225, 29, 72' : '255, 90, 95';
-          finalAlpha = Math.min(0.72, baseAlpha * (isLightMode ? 1.45 : 1.05));
+          finalAlpha = Math.min(0.8, baseAlpha * (isLightMode ? 1.4 : 1.06));
         } else {
-          rgb = isLightMode ? '51, 65, 85' : '241, 245, 249';
-          finalAlpha = Math.min(0.68, baseAlpha * (isLightMode ? 1.42 : 0.96));
+          rgb = isLightMode ? '51, 65, 85' : '248, 250, 252';
+          finalAlpha = Math.min(0.78, baseAlpha * (isLightMode ? 1.38 : 1.0));
         }
 
-        const radius = p.size * (isLightMode ? 0.92 : 0.85);
-
-        // Crisp circular star core + delicate 4-point starlight cross on hero stars (zero shadowBlur, 60fps safe)
-        if (p.size > 1.85) {
-          const arm = radius * 3.1;
-          ctx.fillStyle = `rgba(${rgb}, ${(finalAlpha * (isLightMode ? 0.34 : 0.42)).toFixed(3)})`;
-          ctx.fillRect(p.x - arm, p.y - 0.5, arm * 2, 1);
-          ctx.fillRect(p.x - 0.5, p.y - arm, 1, arm * 2);
+        // Delicate 4-point starlight crosshairs on hero depth-2 stars (crisp & zero shadowBlur)
+        if (p.isGlint) {
+          const arm = p.radius * (2.6 + 1.15 * twinkle);
+          ctx.fillStyle = `rgba(${rgb}, ${(finalAlpha * (isLightMode ? 0.36 : 0.46)).toFixed(3)})`;
+          ctx.fillRect(p.x - arm, p.y - 0.55, arm * 2, 1.1);
+          ctx.fillRect(p.x - 0.55, p.y - arm, 1.1, arm * 2);
         }
 
         ctx.fillStyle = `rgba(${rgb}, ${finalAlpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 2. Occasional subtle Cyan & Coral-Red Light Streaks (balanced visibility in both Dark & Light Modes)
-      nextStreakIn -= elapsed;
-      if (nextStreakIn <= 0) {
-        spawnStreak();
-        nextStreakIn = (isMobile ? 6500 : 4800) + Math.random() * 3200;
+      // 2. Shooting Stars / Meteorites (Bulalakaw) with Incandescent Tapered Tail & Sparks
+      nextMeteorMs -= dtSec * 1000;
+      if (nextMeteorMs <= 0) {
+        spawnMeteor();
+        nextMeteorMs =
+          profile.meteorMinDelayMs +
+          Math.random() * (profile.meteorMaxDelayMs - profile.meteorMinDelayMs);
       }
 
-      for (let i = streaks.length - 1; i >= 0; i--) {
-        const s = streaks[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life += 1;
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx * dtSec;
+        m.y += m.vy * dtSec;
+        m.age += dtSec;
 
-        const lifeRatio = s.life / s.maxLife;
+        const lifeRatio = m.age / m.maxAge;
         const envelope =
-          lifeRatio < 0.2
-            ? lifeRatio / 0.2
-            : lifeRatio > 0.75
-              ? (1 - lifeRatio) / 0.25
+          lifeRatio < 0.14
+            ? lifeRatio / 0.14
+            : lifeRatio > 0.65
+              ? Math.max(0, (1 - lifeRatio) / 0.35)
               : 1;
-        const currentAlpha = Math.min(
-          0.42,
-          Math.max(0, s.maxAlpha * envelope * (isLightMode ? 1.38 : 1.05))
-        );
+        const alpha = m.maxAlpha * envelope * (isLightMode ? 0.9 : 1);
 
-        const speedMag = Math.hypot(s.vx, s.vy) || 1;
-        const tailX = s.x - (s.vx / speedMag) * s.length;
-        const tailY = s.y - (s.vy / speedMag) * s.length;
+        const speedMag = Math.hypot(m.vx, m.vy) || 1;
+        const ux = m.vx / speedMag;
+        const uy = m.vy / speedMag;
+        const px = -uy; // perpendicular unit vector for tapered meteor wedge
+        const py = ux;
 
-        const grad = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
-        const rgb =
-          s.color === 'cyan'
+        // Tail expands quickly on entry and tapers gracefully on burnout
+        const currentTail = m.tailLength * Math.min(1, lifeRatio * 5.5) * (0.45 + 0.55 * envelope);
+        const tailX = m.x - ux * currentTail;
+        const tailY = m.y - uy * currentTail;
+
+        const trailRgb =
+          m.color === 'cyan'
             ? isLightMode
               ? '2, 132, 199'
               : '34, 211, 238'
             : isLightMode
               ? '225, 29, 72'
               : '255, 90, 95';
+        const coreRgb = isLightMode
+          ? m.color === 'cyan'
+            ? '3, 105, 161'
+            : '190, 18, 60'
+          : '255, 255, 255';
 
-        grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.75, `rgba(${rgb}, ${(currentAlpha * 0.58).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${rgb}, ${currentAlpha.toFixed(3)})`);
+        // Tapered luminous tail wedge (looks like a true streaking meteorite, not a flat line!)
+        const tailGrad = ctx.createLinearGradient(tailX, tailY, m.x, m.y);
+        tailGrad.addColorStop(0, `rgba(${trailRgb}, 0)`);
+        tailGrad.addColorStop(0.55, `rgba(${trailRgb}, ${(alpha * 0.42).toFixed(3)})`);
+        tailGrad.addColorStop(0.88, `rgba(${trailRgb}, ${(alpha * 0.85).toFixed(3)})`);
+        tailGrad.addColorStop(1, `rgba(${coreRgb}, ${alpha.toFixed(3)})`);
 
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = isLightMode ? 1.35 : 1.15;
+        const halfHead = m.headRadius * 0.85;
+        ctx.fillStyle = tailGrad;
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
-        ctx.lineTo(s.x, s.y);
-        ctx.stroke();
+        ctx.lineTo(m.x + px * halfHead, m.y + py * halfHead);
+        ctx.lineTo(m.x - px * halfHead, m.y - py * halfHead);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer soft aura around meteor head (fast radial arc, zero shadowBlur)
+        ctx.fillStyle = `rgba(${trailRgb}, ${(alpha * 0.28).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.headRadius * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Blazing meteorite core + crisp leading star flare
+        ctx.fillStyle = `rgba(${coreRgb}, ${Math.min(1, alpha * 1.05).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.headRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        const flareArm = m.headRadius * 4.2 * envelope;
+        ctx.fillStyle = `rgba(${coreRgb}, ${(alpha * 0.65).toFixed(3)})`;
+        ctx.fillRect(m.x - flareArm, m.y - 0.65, flareArm * 2, 1.3);
+        ctx.fillRect(m.x - 0.65, m.y - flareArm, 1.3, flareArm * 2);
+
+        // Emit subtle trailing stardust sparks on medium/high tiers
+        if (profile.meteorSparks && envelope > 0.35 && sparks.length < 28) {
+          m.sparkCooldown -= dtSec;
+          if (m.sparkCooldown <= 0) {
+            m.sparkCooldown = 0.045;
+            sparks.push({
+              x: m.x - ux * (4 + Math.random() * 14) + (Math.random() - 0.5) * 4,
+              y: m.y - uy * (4 + Math.random() * 14) + (Math.random() - 0.5) * 4,
+              vx: -ux * (18 + Math.random() * 35) + (Math.random() - 0.5) * 26,
+              vy: -uy * (18 + Math.random() * 35) + (Math.random() - 0.5) * 26 + 12,
+              life: 0,
+              maxLife: 0.28 + Math.random() * 0.26,
+              size: (0.85 + Math.random() * 0.9) * Math.max(0.8, profile.canvasScale * 0.85),
+              color: m.color,
+            });
+          }
+        }
 
         if (
-          s.life >= s.maxLife ||
-          s.x < -s.length - 160 ||
-          s.x > width + s.length + 160
+          m.age >= m.maxAge ||
+          m.x < -m.tailLength - 120 ||
+          m.x > width + m.tailLength + 120 ||
+          m.y > height + m.tailLength + 120
         ) {
-          streaks.splice(i, 1);
+          meteors.splice(i, 1);
         }
       }
+
+      // 3. Render Fading Meteorite Stardust Sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx * dtSec;
+        sp.y += sp.vy * dtSec;
+        sp.life += dtSec;
+
+        if (sp.life >= sp.maxLife) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        const rem = 1 - sp.life / sp.maxLife;
+        const rgb =
+          sp.color === 'cyan'
+            ? isLightMode
+              ? '2, 132, 199'
+              : '34, 211, 238'
+            : isLightMode
+              ? '225, 29, 72'
+              : '255, 90, 95';
+        ctx.fillStyle = `rgba(${rgb}, ${(rem * (isLightMode ? 0.65 : 0.72)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * (0.4 + 0.6 * rem), 0, Math.PI * 2);
+        ctx.fill();
+      }
     };
+
+    const unsubscribePerf = subscribePerfTier((nextTier) => {
+      activeTier = nextTier;
+      resize();
+    });
 
     const themeObserver = new MutationObserver(() => {
       isLightMode = document.documentElement.classList.contains('light');
@@ -343,6 +516,7 @@ export default function CyberAtmosphere() {
 
     return () => {
       stopLoop();
+      unsubscribePerf();
       clearTimeout(resizeTimer);
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibility);
@@ -365,7 +539,7 @@ export default function CyberAtmosphere() {
         <div ref={gridRef} className="cyber-grid-plane" />
       </div>
 
-      {/* Layer 2: Floating Dust, Digital Particles & Occasional Cyan/Red Light Streaks (strictly behind content!) */}
+      {/* Layer 2: Living Multi-Depth Starfield & Shooting Meteorites (strictly behind content!) */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"

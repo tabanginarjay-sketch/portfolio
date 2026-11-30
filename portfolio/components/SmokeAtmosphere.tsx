@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { getPerfProfile, getPerfTier, subscribePerfTier, type PerfTier } from '../lib/adaptivePerf';
 
 interface SmokeRibbon {
   imgIndex: number;
@@ -31,6 +32,8 @@ export default function SmokeAtmosphere() {
 
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
     let isMobile = window.innerWidth < 768;
+    let activeTier: PerfTier = getPerfTier();
+    let perfProfile = getPerfProfile(activeTier, isMobile);
     let SCALE = isMobile ? 0.42 : 0.5;
     let width = 640;
     let height = 400;
@@ -119,7 +122,8 @@ export default function SmokeAtmosphere() {
       { imgIndex: 1, x: width * 0.94, y: height * 0.56, vx: 0.13, width: 630 * sizeMul, height: 340 * sizeMul, alpha: 0.22, waveSpeed: 0.005, waveAmp: 14, phase: 2.9, mouseSens: 9 },
       { imgIndex: 0, x: width * 0.50, y: height * 0.28, vx: 0.12, width: 660 * sizeMul, height: 350 * sizeMul, alpha: 0.19, waveSpeed: 0.006, waveAmp: 15, phase: 1.8, mouseSens: 8 },
     ];
-    const ribbons = isMobile ? allRibbons.slice(0, 5) : allRibbons;
+    const ribbons = allRibbons;
+    let activeRibbonCount = Math.min(allRibbons.length, perfProfile.smokeRibbons);
 
     let animationFrameId: number | null = null;
     let time = 0;
@@ -140,7 +144,8 @@ export default function SmokeAtmosphere() {
       const activeSet = isLightMode ? lightImages : darkImages;
       const alphaBoost = isLightMode ? 0.88 : 1;
 
-      for (let i = 0; i < ribbons.length; i++) {
+      const drawCount = Math.min(ribbons.length, activeRibbonCount);
+      for (let i = 0; i < drawCount; i++) {
         const r = ribbons[i];
         const img = activeSet[r.imgIndex];
         if (!img.complete || img.naturalWidth === 0) continue;
@@ -189,9 +194,9 @@ export default function SmokeAtmosphere() {
 
       animationFrameId = requestAnimationFrame(render);
 
-      const targetFrameMs = isMobile ? 42 : 33; // ~24fps silky drift on phones, ~30fps on desktop
+      const targetFrameMs = perfProfile.smokeFrameIntervalMs;
       const elapsed = now - lastFrameTime;
-      if (lastFrameTime !== 0 && elapsed < targetFrameMs) {
+      if (lastFrameTime !== 0 && elapsed < targetFrameMs - 1) {
         return;
       }
       const stepScale = lastFrameTime === 0 ? 1 : Math.min(elapsed / 16.67, 3);
@@ -241,6 +246,12 @@ export default function SmokeAtmosphere() {
       attributeFilter: ['class'],
     });
 
+    const unsubscribePerf = subscribePerfTier((nextTier) => {
+      activeTier = nextTier;
+      perfProfile = getPerfProfile(activeTier, isMobile);
+      activeRibbonCount = Math.min(allRibbons.length, perfProfile.smokeRibbons);
+    });
+
     // Pause smoke loop completely when Hero scrolls out of view (0% CPU/GPU below the fold!)
     const observer = new IntersectionObserver(
       (entries) => {
@@ -263,6 +274,8 @@ export default function SmokeAtmosphere() {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         updateDimensions();
+        perfProfile = getPerfProfile(activeTier, isMobile);
+        activeRibbonCount = Math.min(allRibbons.length, perfProfile.smokeRibbons);
         if (reducedMotion) drawFrame(0);
       }, 160);
     };
@@ -277,6 +290,7 @@ export default function SmokeAtmosphere() {
 
     return () => {
       stopLoop();
+      unsubscribePerf();
       observer.disconnect();
       htmlObserver.disconnect();
       clearTimeout(resizeTimer);
