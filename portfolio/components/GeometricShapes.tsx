@@ -39,7 +39,7 @@ const ORB_SPECS: readonly OrbSpec[] = [
     tiltRatio: -0.18,
     stagger: 0.0,
     arcY: -32,
-    arcYMobile: -8,
+    arcYMobile: -10,
     bobSpeedX: 0.9,
     bobSpeedY: 1.15,
     bobAmpX: 5,
@@ -60,7 +60,7 @@ const ORB_SPECS: readonly OrbSpec[] = [
     tiltRatio: 0.22,
     stagger: 0.08,
     arcY: 28,
-    arcYMobile: 10,
+    arcYMobile: 12,
     bobSpeedX: 1.1,
     bobSpeedY: 0.95,
     bobAmpX: 6,
@@ -81,7 +81,7 @@ const ORB_SPECS: readonly OrbSpec[] = [
     tiltRatio: 0.14,
     stagger: 0.15,
     arcY: 40,
-    arcYMobile: 14,
+    arcYMobile: 16,
     bobSpeedX: 1.35,
     bobSpeedY: 1.25,
     bobAmpX: 4,
@@ -156,26 +156,30 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
-    let smoothVh = vh;
+    // Locked mobile viewport height so Chrome/Safari URL bar hide/show NEVER shakes the balls
+    let stableMobileVh = vh;
 
-    const getScrollProgress = () => {
-      const mobile = vw < 768;
-      // Shorter, snappier flight window on mobile so orbs glide cleanly before the compact portrait scrolls out
-      const startY = mobile ? 6 : 8;
-      const spanY = mobile ? 165 : 260;
-      return clamp01((window.scrollY - startY) / spanY);
-    };
+    // Mobile uses a clean hysteresis trigger (>18px fly to margins, <10px fly back to orbit)
+    // decoupled from raw shaky touch scroll pixels & async compositor lag!
+    let mobileTargetDocked = window.scrollY > 18;
+    let mobileFlightP = mobileTargetDocked ? 1 : 0;
 
-    let targetP = getScrollProgress();
-    let smoothP = targetP;
+    // Desktop keeps the exact continuous scroll progress behavior already verified on PC/laptop
+    const getDesktopScrollProgress = () => clamp01((window.scrollY - 8) / 260);
+    let desktopTargetP = getDesktopScrollProgress();
+    let desktopSmoothP = desktopTargetP;
 
-    // Live portrait anchor + resting top-of-page anchor (prevents mobile upward drag/whiplash during flight)
+    // Portrait anchors:
+    // - Desktop tracks live portrait box while in Hero
+    // - Mobile locks resting portrait box when at rest (scrollY <= 4) so async touch scroll NEVER vibrates the orbs!
     let heroCx = vw < 768 ? vw * 0.74 : vw * 0.5;
-    let heroTop = vw < 768 ? 135 : 120;
+    let heroTop = vw < 768 ? 140 : 120;
     let heroH = vw < 768 ? 260 : 520;
-    let restHeroTop = heroTop;
+    let mobileRestCx = heroCx;
+    let mobileRestTop = heroTop;
+    let mobileRestH = heroH;
 
-    const sampleAnchor = () => {
+    const sampleAnchor = (allowMobileUpdate: boolean) => {
       const el = anchorRef.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
@@ -185,9 +189,10 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
           heroTop = r.top;
           heroH = r.height;
         }
-        // Track natural resting top position when at top of page (scrollY <= 12)
-        if (window.scrollY <= 12 && r.top > 20) {
-          restHeroTop = r.top;
+        if (allowMobileUpdate && window.scrollY <= 4 && r.top > 20) {
+          mobileRestCx = r.left + r.width * 0.5;
+          mobileRestTop = r.top;
+          mobileRestH = r.height;
         }
       }
     };
@@ -207,41 +212,60 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
       const isMobile = vw < 768;
       const isThemeFx = document.documentElement.classList.contains('theme-fx-active');
 
-      // Read live scrollY directly each frame so iOS Safari / Android Chrome momentum scroll never lags behind
-      targetP = getScrollProgress();
-
-      // Advance orbital & bobbing clock smoothly unless paused during theme FX or reduced motion
       if (!reducedMotion && !isThemeFx) {
         elapsed += dt;
       }
 
-      // Smoothly absorb mobile browser URL bar show/hide height changes (zero sudden jumps!)
-      if (force || Math.abs(vh - smoothVh) < 0.5) {
-        smoothVh = vh;
-      } else {
-        smoothVh += (vh - smoothVh) * (1 - Math.exp(-7 * dt));
-      }
+      let activeP: number;
 
-      // Smoothly damped physical flight progress (slightly crisper tracking on mobile touch scroll)
-      if (reducedMotion || force) {
-        smoothP = targetP;
-      } else {
-        const rate = isMobile ? 11.5 : 8.5;
-        const damping = 1 - Math.exp(-rate * dt);
-        smoothP += (targetP - smoothP) * damping;
-        if (Math.abs(targetP - smoothP) < 0.0005) {
-          smoothP = targetP;
+      if (isMobile) {
+        const sy = window.scrollY;
+        if (!mobileTargetDocked && sy > 18) {
+          mobileTargetDocked = true;
+        } else if (mobileTargetDocked && sy < 10) {
+          mobileTargetDocked = false;
         }
-      }
 
-      // Only query portrait bounding box while in Hero or mid-flight (zero layout reads while deep-scrolled!)
-      if (smoothP < 0.995 || force) {
-        sampleAnchor();
+        const goal = mobileTargetDocked ? 1 : 0;
+        if (reducedMotion || force) {
+          mobileFlightP = goal;
+        } else if (mobileFlightP !== goal) {
+          // Pure time-based smooth flight (~0.56s) — 100% immune to touch jitter & scroll compositor lag!
+          const step = dt / 0.56;
+          if (goal > mobileFlightP) {
+            mobileFlightP = Math.min(1, mobileFlightP + step);
+          } else {
+            mobileFlightP = Math.max(0, mobileFlightP - step);
+          }
+        }
+        activeP = mobileFlightP;
+
+        // Only sample mobile portrait anchor while cleanly resting at the very top (never mid-scroll!)
+        if (force || (sy <= 4 && mobileFlightP === 0)) {
+          sampleAnchor(true);
+        }
+      } else {
+        desktopTargetP = getDesktopScrollProgress();
+        if (reducedMotion || force) {
+          desktopSmoothP = desktopTargetP;
+        } else {
+          const damping = 1 - Math.exp(-8.5 * dt);
+          desktopSmoothP += (desktopTargetP - desktopSmoothP) * damping;
+          if (Math.abs(desktopTargetP - desktopSmoothP) < 0.0005) {
+            desktopSmoothP = desktopTargetP;
+          }
+        }
+        activeP = desktopSmoothP;
+
+        if (desktopSmoothP < 0.995 || force) {
+          sampleAnchor(false);
+        }
       }
 
       const radii = getOrbitRadii(vw);
       const desktopMarginX = Math.max(30, Math.min(58, vw * 0.032));
       const mobileMarginX = 18;
+      const effectiveVh = isMobile ? stableMobileVh : vh;
 
       for (let i = 0; i < ORB_SPECS.length; i++) {
         const el = orbRefs.current[i];
@@ -251,8 +275,8 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         const [rx, ry] = radii[i];
 
         // Staggered smoothstep flight curve so all 3 peel off orbit organically (never vanishing!)
-        const stagger = isMobile ? spec.stagger * 0.65 : spec.stagger;
-        const u = clamp01((smoothP - stagger) / (1 - stagger));
+        const stagger = isMobile ? spec.stagger * 0.7 : spec.stagger;
+        const u = clamp01((activeP - stagger) / (1 - stagger));
         const e = u * u * (3 - 2 * u);
 
         // 1. Live 3D tilted elliptical planetary orbit around Ar-jay's chest/suit
@@ -260,21 +284,19 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         const cosT = Math.cos(theta);
         const sinT = Math.sin(theta);
 
-        // On mobile: smoothly anchor vertical launch height to resting hero Y as `e` grows (zero upward drag or whiplash!)
-        // On desktop: preserve exact verified behavior
+        const cxBase = isMobile ? mobileRestCx : heroCx;
         let anchorCy: number;
         if (isMobile) {
-          const blendedTop = heroTop * (1 - e) + restHeroTop * e;
-          anchorCy = blendedTop + heroH * spec.anchorY;
+          // Rock-solid constant resting anchor on mobile -> ZERO async scroll vibration!
+          anchorCy = mobileRestTop + mobileRestH * spec.anchorY;
         } else {
           const rawCy = heroTop + heroH * spec.anchorY;
-          anchorCy =
-            e > 0.02 ? Math.max(180, Math.min(smoothVh * 0.68, rawCy)) : rawCy;
+          anchorCy = e > 0.02 ? Math.max(180, Math.min(effectiveVh * 0.68, rawCy)) : rawCy;
         }
 
-        const orbitX = heroCx + cosT * rx;
+        const orbitX = cxBase + cosT * rx;
         const orbitY = anchorCy + sinT * ry + cosT * ry * spec.tiltRatio;
-        const depth01 = (sinT + 1) * 0.5; // 0 = farthest behind shoulders, 1 = closest across suit
+        const depth01 = (sinT + 1) * 0.5;
         const orbitScale = 0.74 + 0.34 * depth01;
         const orbitOpacity = 0.8 + 0.2 * depth01;
         const isFront = sinT >= 0;
@@ -286,14 +308,17 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
               ? mobileMarginX
               : desktopMarginX + (i === 2 ? 6 : 0)
             : vw - (isMobile ? mobileMarginX : desktopMarginX);
-        const baseMarginY = smoothVh * (isMobile ? spec.marginYMobile : spec.marginYDesktop);
+        const baseMarginY = effectiveVh * (isMobile ? spec.marginYMobile : spec.marginYDesktop);
 
+        // Gentle vertical-only drift on mobile (zero horizontal jitter against narrow edges)
         const bobWeight = e;
-        const bobAmpScale = isMobile ? 0.4 : 1;
-        const bobX =
-          Math.sin(elapsed * spec.bobSpeedX + spec.phase) * spec.bobAmpX * bobAmpScale * bobWeight;
+        const bobX = isMobile
+          ? 0
+          : Math.sin(elapsed * spec.bobSpeedX + spec.phase) * spec.bobAmpX * bobWeight;
         const bobY =
-          Math.cos(elapsed * spec.bobSpeedY + spec.phase) * spec.bobAmpY * bobAmpScale * bobWeight;
+          Math.cos(elapsed * spec.bobSpeedY + spec.phase) *
+          (isMobile ? spec.bobAmpY * 0.45 : spec.bobAmpY) *
+          bobWeight;
 
         const marginX = baseMarginX + bobX;
         const marginY = baseMarginY + bobY;
@@ -314,7 +339,7 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
           el.style.zIndex = desiredZ;
         }
 
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) scale(${scale.toFixed(3)})`;
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
       }
 
@@ -328,7 +353,6 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
     };
 
     const onScroll = () => {
-      targetP = getScrollProgress();
       if (reducedMotion) {
         renderFrame(performance.now(), true);
       }
@@ -340,12 +364,11 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
       const widthChanged = Math.abs(nextVw - vw) > 4;
       vw = nextVw;
       vh = nextVh;
-      if (widthChanged) {
-        // Real orientation/viewport resize -> snap smoothly immediately
-        smoothVh = nextVh;
-        sampleAnchor();
+      // Only update locked mobile height on real orientation/width change — ignore URL bar chrome slide!
+      if (widthChanged || nextVw >= 768) {
+        stableMobileVh = nextVh;
+        sampleAnchor(true);
       }
-      targetP = getScrollProgress();
       if (reducedMotion) {
         renderFrame(performance.now(), true);
       }
@@ -399,10 +422,15 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
                 }}
                 aria-hidden="true"
                 data-orb="cyan-ring"
-                style={{ opacity: 0, willChange: 'transform, opacity' }}
-                className="unified-floating-orb fixed top-0 left-0 pointer-events-none select-none"
+                style={{
+                  opacity: 0,
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  transformOrigin: '0 0',
+                }}
+                className="unified-floating-orb fixed top-0 left-0 w-0 h-0 pointer-events-none select-none"
               >
-                <div className="orb-ring-cyan w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 lg:w-14 lg:h-14 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0" />
+                <div className="orb-ring-cyan w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 lg:w-14 lg:h-14 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0 -translate-x-1/2 -translate-y-1/2" />
               </div>
 
               {/* Orb 1: Coral Glass Halo Ring */}
@@ -412,10 +440,15 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
                 }}
                 aria-hidden="true"
                 data-orb="coral-ring"
-                style={{ opacity: 0, willChange: 'transform, opacity' }}
-                className="unified-floating-orb fixed top-0 left-0 pointer-events-none select-none"
+                style={{
+                  opacity: 0,
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  transformOrigin: '0 0',
+                }}
+                className="unified-floating-orb fixed top-0 left-0 w-0 h-0 pointer-events-none select-none"
               >
-                <div className="orb-ring-coral w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0" />
+                <div className="orb-ring-coral w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0 -translate-x-1/2 -translate-y-1/2" />
               </div>
 
               {/* Orb 2: 3D Glossy Cyan Crystal Marble */}
@@ -425,10 +458,15 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
                 }}
                 aria-hidden="true"
                 data-orb="cyan-marble"
-                style={{ opacity: 0, willChange: 'transform, opacity' }}
-                className="unified-floating-orb fixed top-0 left-0 pointer-events-none select-none"
+                style={{
+                  opacity: 0,
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  transformOrigin: '0 0',
+                }}
+                className="unified-floating-orb fixed top-0 left-0 w-0 h-0 pointer-events-none select-none"
               >
-                <div className="orb-marble-cyan w-4 h-4 sm:w-5 sm:h-5 md:w-5.5 md:h-5.5 lg:w-6.5 lg:h-6.5 rounded-full aspect-square relative shrink-0" />
+                <div className="orb-marble-cyan w-4 h-4 sm:w-5 sm:h-5 md:w-5.5 md:h-5.5 lg:w-6.5 lg:h-6.5 rounded-full aspect-square relative shrink-0 -translate-x-1/2 -translate-y-1/2" />
               </div>
             </>,
             portalTarget
