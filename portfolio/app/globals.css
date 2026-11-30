@@ -138,141 +138,312 @@ body {
 }
 
 /* ============================================================================
-   HERO 3D ORBITAL HALO SYSTEM (Pure Continuous 3D GPU Orbit)
-   Sweeps in FRONT of Ar-jay's suit (z-30) and BEHIND his back (z-10)!
-   Zero distortion — 100% Perfect Round Circular Rings & Dot!
+   HERO 3D TILTED PLANETARY ORBIT SYSTEM (True Front z-30 / Back z-10 Depth)
+   Sweeps across Ar-jay's suit in FRONT (z-30, scaled up) and BEHIND shoulders (z-10, scaled down)!
+   Never covers his face, Voice Intro button, or side text columns!
    ============================================================================ */
 
-/* Responsive Orbit Radii via CSS variables (Tight on Mobile so rings never overlap left text!) */
+/* Mathematically bounded responsive elliptical radii (Zero collision on mobile & desktop) */
 :root {
-  --orbit-cyan-r: 64px;
-  --orbit-coral-r: 50px;
-  --orbit-dot-r: 72px;
+  --orbit-cyan-rx: 70px;
+  --orbit-cyan-ry: 20px;
+  --orbit-coral-rx: 56px;
+  --orbit-coral-ry: 16px;
+  --orbit-dot-rx: 78px;
+  --orbit-dot-ry: 22px;
 }
 
 @media (min-width: 640px) {
   :root {
-    --orbit-cyan-r: 120px;
-    --orbit-coral-r: 95px;
-    --orbit-dot-r: 138px;
+    --orbit-cyan-rx: 112px;
+    --orbit-cyan-ry: 32px;
+    --orbit-coral-rx: 90px;
+    --orbit-coral-ry: 26px;
+    --orbit-dot-rx: 124px;
+    --orbit-dot-ry: 36px;
   }
 }
 
 @media (min-width: 768px) {
   :root {
-    --orbit-cyan-r: 145px;
-    --orbit-coral-r: 118px;
-    --orbit-dot-r: 168px;
+    --orbit-cyan-rx: 122px;
+    --orbit-cyan-ry: 34px;
+    --orbit-coral-rx: 98px;
+    --orbit-coral-ry: 28px;
+    --orbit-dot-rx: 136px;
+    --orbit-dot-ry: 38px;
   }
 }
 
 @media (min-width: 1024px) {
   :root {
-    --orbit-cyan-r: 165px;
-    --orbit-coral-r: 135px;
-    --orbit-dot-r: 188px;
+    --orbit-cyan-rx: 164px;
+    --orbit-cyan-ry: 44px;
+    --orbit-coral-rx: 140px;
+    --orbit-coral-ry: 36px;
+    --orbit-dot-rx: 178px;
+    --orbit-dot-ry: 48px;
   }
 }
 
 @media (min-width: 1280px) {
   :root {
-    --orbit-cyan-r: 205px;
-    --orbit-coral-r: 165px;
-    --orbit-dot-r: 235px;
+    --orbit-cyan-rx: 196px;
+    --orbit-cyan-ry: 50px;
+    --orbit-coral-rx: 170px;
+    --orbit-coral-ry: 42px;
+    --orbit-dot-rx: 210px;
+    --orbit-dot-ry: 54px;
   }
 }
 
-/* 1. Cyan Ring 3D Orbit: 0° to 180° sweeps FRONT (z-30), 180° to 360° sweeps BACK (z-10) */
+/* 1. Cyan Glass Ring — Tilted -10deg 3D Planetary Orbit (Front z-30 across suit, Back z-10 behind shoulders) */
 @keyframes orbitSpinCyan3D {
   0% {
-    transform: rotate(0deg) translateX(var(--orbit-cyan-r)) rotate(0deg);
+    transform: translate3d(calc(var(--orbit-cyan-rx) * 1), calc(var(--orbit-cyan-ry) * -0.18), 0) scale(0.92);
     z-index: 30;
   }
-
+  12.5% {
+    transform: translate3d(calc(var(--orbit-cyan-rx) * 0.71), calc(var(--orbit-cyan-ry) * 0.56), 0) scale(1.03);
+    z-index: 30;
+  }
+  25% {
+    transform: translate3d(0px, calc(var(--orbit-cyan-ry) * 0.96), 0) scale(1.08);
+    z-index: 30;
+  }
+  37.5% {
+    transform: translate3d(calc(var(--orbit-cyan-rx) * -0.71), calc(var(--orbit-cyan-ry) * 0.8), 0) scale(1.02);
+    z-index: 30;
+  }
   49.9% {
     z-index: 30;
   }
-
   50% {
-    transform: rotate(180deg) translateX(var(--orbit-cyan-r)) rotate(-180deg);
+    transform: translate3d(calc(var(--orbit-cyan-rx) * -1), calc(var(--orbit-cyan-ry) * 0.18), 0) scale(0.9);
     z-index: 10;
   }
-
+  62.5% {
+    transform: translate3d(calc(var(--orbit-cyan-rx) * -0.71), calc(var(--orbit-cyan-ry) * -0.56), 0) scale(0.79);
+    z-index: 10;
+  }
+  75% {
+    transform: translate3d(0px, calc(var(--orbit-cyan-ry) * -0.96), 0) scale(0.74);
+    z-index: 10;
+  }
+  87.5% {
+    transform: translate3d(calc(var(--orbit-cyan-rx) * 0.71), calc(var(--orbit-cyan-ry) * -0.8), 0) scale(0.8);
+    z-index: 10;
+  }
   99.9% {
     z-index: 10;
   }
-
   100% {
-    transform: rotate(360deg) translateX(var(--orbit-cyan-r)) rotate(-360deg);
+    transform: translate3d(calc(var(--orbit-cyan-rx) * 1), calc(var(--orbit-cyan-ry) * -0.18), 0) scale(0.92);
     z-index: 30;
   }
 }
 
-/* 2. Coral Ring 3D Orbit: Starts at 180°, sweeps FRONT from left to right (z-30), sweeps BACK (z-10) */
+/* 2. Coral Glass Ring — Counter-tilted +12deg 3D Orbit (Starts on left edge sweeping smoothly across front) */
 @keyframes orbitSpinCoral3D {
   0% {
-    transform: rotate(180deg) translateX(var(--orbit-coral-r)) rotate(-180deg);
+    transform: translate3d(calc(var(--orbit-coral-rx) * -1), calc(var(--orbit-coral-ry) * -0.22), 0) scale(0.92);
     z-index: 30;
   }
-
+  12.5% {
+    transform: translate3d(calc(var(--orbit-coral-rx) * -0.71), calc(var(--orbit-coral-ry) * 0.54), 0) scale(1.03);
+    z-index: 30;
+  }
+  25% {
+    transform: translate3d(0px, calc(var(--orbit-coral-ry) * 0.96), 0) scale(1.07);
+    z-index: 30;
+  }
+  37.5% {
+    transform: translate3d(calc(var(--orbit-coral-rx) * 0.71), calc(var(--orbit-coral-ry) * 0.82), 0) scale(1.02);
+    z-index: 30;
+  }
   49.9% {
     z-index: 30;
   }
-
   50% {
-    transform: rotate(360deg) translateX(var(--orbit-coral-r)) rotate(-360deg);
+    transform: translate3d(calc(var(--orbit-coral-rx) * 1), calc(var(--orbit-coral-ry) * 0.22), 0) scale(0.9);
     z-index: 10;
   }
-
+  62.5% {
+    transform: translate3d(calc(var(--orbit-coral-rx) * 0.71), calc(var(--orbit-coral-ry) * -0.54), 0) scale(0.79);
+    z-index: 10;
+  }
+  75% {
+    transform: translate3d(0px, calc(var(--orbit-coral-ry) * -0.96), 0) scale(0.74);
+    z-index: 10;
+  }
+  87.5% {
+    transform: translate3d(calc(var(--orbit-coral-rx) * -0.71), calc(var(--orbit-coral-ry) * -0.82), 0) scale(0.8);
+    z-index: 10;
+  }
   99.9% {
     z-index: 10;
   }
-
   100% {
-    transform: rotate(540deg) translateX(var(--orbit-coral-r)) rotate(-540deg);
+    transform: translate3d(calc(var(--orbit-coral-rx) * -1), calc(var(--orbit-coral-ry) * -0.22), 0) scale(0.92);
     z-index: 30;
   }
 }
 
-/* 3. Solid Cyan Dot 3D Orbit: Fast satellite orbit passing FRONT (z-30) and BACK (z-10) */
+/* 3. 3D Glossy Cyan Crystal Marble — Sleek outer planetary satellite */
 @keyframes orbitSpinDot3D {
   0% {
-    transform: rotate(90deg) translateX(var(--orbit-dot-r)) rotate(-90deg);
+    transform: translate3d(calc(var(--orbit-dot-rx) * 1), calc(var(--orbit-dot-ry) * 0.14), 0) scale(0.92);
     z-index: 30;
   }
-
+  12.5% {
+    transform: translate3d(calc(var(--orbit-dot-rx) * 0.71), calc(var(--orbit-dot-ry) * 0.78), 0) scale(1.04);
+    z-index: 30;
+  }
+  25% {
+    transform: translate3d(0px, calc(var(--orbit-dot-ry) * 0.98), 0) scale(1.1);
+    z-index: 30;
+  }
+  37.5% {
+    transform: translate3d(calc(var(--orbit-dot-rx) * -0.71), calc(var(--orbit-dot-ry) * 0.6), 0) scale(1.02);
+    z-index: 30;
+  }
   49.9% {
     z-index: 30;
   }
-
   50% {
-    transform: rotate(270deg) translateX(var(--orbit-dot-r)) rotate(-270deg);
+    transform: translate3d(calc(var(--orbit-dot-rx) * -1), calc(var(--orbit-dot-ry) * -0.14), 0) scale(0.88);
     z-index: 10;
   }
-
+  62.5% {
+    transform: translate3d(calc(var(--orbit-dot-rx) * -0.71), calc(var(--orbit-dot-ry) * -0.78), 0) scale(0.76);
+    z-index: 10;
+  }
+  75% {
+    transform: translate3d(0px, calc(var(--orbit-dot-ry) * -0.98), 0) scale(0.7);
+    z-index: 10;
+  }
+  87.5% {
+    transform: translate3d(calc(var(--orbit-dot-rx) * 0.71), calc(var(--orbit-dot-ry) * -0.6), 0) scale(0.78);
+    z-index: 10;
+  }
   99.9% {
     z-index: 10;
   }
-
   100% {
-    transform: rotate(450deg) translateX(var(--orbit-dot-r)) rotate(-450deg);
+    transform: translate3d(calc(var(--orbit-dot-rx) * 1), calc(var(--orbit-dot-ry) * 0.14), 0) scale(0.92);
     z-index: 30;
   }
 }
 
 .anim-orbit-cyan {
-  animation: orbitSpinCyan3D 11s linear infinite;
+  animation: orbitSpinCyan3D 11.5s linear infinite;
+  animation-delay: -0.9s;
   will-change: transform, z-index;
 }
 
 .anim-orbit-coral {
-  animation: orbitSpinCoral3D 8s linear infinite;
+  animation: orbitSpinCoral3D 9s linear infinite;
+  animation-delay: -3.2s;
   will-change: transform, z-index;
 }
 
 .anim-orbit-dot {
-  animation: orbitSpinDot3D 5.5s linear infinite;
+  animation: orbitSpinDot3D 7s linear infinite;
+  animation-delay: -5.4s;
   will-change: transform, z-index;
+}
+
+/* 3D Glass Marble & Luminous Halo Surface Materials */
+.orb-ring-cyan {
+  border-color: rgba(34, 211, 238, 0.92);
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(34, 211, 238, 0.14) 42%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.72),
+    inset 0 0 9px rgba(34, 211, 238, 0.36),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.32);
+}
+
+.orb-ring-coral {
+  border-color: rgba(255, 90, 95, 0.92);
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 90, 95, 0.14) 42%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 16px rgba(255, 90, 95, 0.72),
+    inset 0 0 9px rgba(255, 90, 95, 0.36),
+    inset 2px 2px 5px rgba(255, 255, 255, 0.28);
+}
+
+.orb-marble-cyan {
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(165, 243, 252, 0.9) 18%,
+    rgba(34, 211, 238, 0.94) 48%,
+    rgba(8, 145, 178, 0.96) 78%,
+    rgba(12, 74, 110, 0.98) 100%
+  );
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.78),
+    0 4px 12px rgba(0, 0, 0, 0.38),
+    inset -3px -4px 7px rgba(165, 243, 252, 0.55),
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.75);
+}
+
+/* Crisp Crystal Marble & Halo Polish in Light Mode */
+html.light .orb-ring-cyan,
+.light-theme .orb-ring-cyan {
+  border-color: rgba(8, 145, 178, 0.85) !important;
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(6, 182, 212, 0.14) 50%,
+    transparent 76%
+  ) !important;
+  box-shadow:
+    0 6px 18px rgba(8, 145, 178, 0.24),
+    inset 0 0 8px rgba(6, 182, 212, 0.22),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light .orb-ring-coral,
+.light-theme .orb-ring-coral {
+  border-color: rgba(244, 63, 94, 0.85) !important;
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 90, 95, 0.14) 50%,
+    transparent 76%
+  ) !important;
+  box-shadow:
+    0 6px 16px rgba(244, 63, 94, 0.22),
+    inset 0 0 8px rgba(255, 90, 95, 0.2),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light .orb-marble-cyan,
+.light-theme .orb-marble-cyan {
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(103, 232, 249, 0.92) 22%,
+    rgba(6, 182, 212, 0.95) 54%,
+    rgba(14, 116, 144, 0.96) 86%,
+    rgba(21, 94, 117, 0.98) 100%
+  ) !important;
+  box-shadow:
+    0 6px 18px rgba(8, 145, 178, 0.34),
+    0 2px 6px rgba(15, 23, 42, 0.14),
+    inset -2.5px -3.5px 6px rgba(165, 243, 252, 0.65),
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.9) !important;
 }
 
 /* Playful Floating Bobbing Animations when in Display Margin Mode */
