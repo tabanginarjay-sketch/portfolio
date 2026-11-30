@@ -53,6 +53,7 @@ import ThemeTransitionOverlay, {
 import {
   playSmokeWindTransitionSound,
   playThunderTransitionSound,
+  preloadThemeSounds,
 } from '../lib/themeSoundFx';
 import {
   MagneticWrap,
@@ -108,6 +109,7 @@ export default function PortfolioPage() {
       img.decoding = 'async';
       img.src = src;
     }
+    preloadThemeSounds();
 
     return () => {
       if (themeTransitionTimerRef.current !== null) {

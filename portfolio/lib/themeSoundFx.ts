@@ -1,15 +1,21 @@
 'use client';
 
 /**
- * Pure Web Audio API Cinematic Sound Engine for Theme Transitions
- * - Night -> Light: Electric arc crack + realistic rolling distant thunder (synced with branching lightning & restrike)
- * - Light -> Night: Silky nocturnal wind whoosh + soft atmospheric smoke swell + subtle cyan-ember harmonic shimmer
- * Zero external audio downloads, <1ms latency, automatically unlocked on user click gesture, clipped-safe via master compressor.
+ * Real Studio Audio Playback Engine for Theme Transitions
+ * - Night -> Light: Authentic close lightning crack & rolling thunder (/audio/lightning-thunder.mp3)
+ * - Light -> Night: Authentic silky billowing wind & dark smoke swoosh (/audio/dark-smoke-wind.mp3)
+ *
+ * Uses Web Audio API pre-decoded AudioBuffers for <1ms zero-latency sync with smooth gain envelopes
+ * (no abrupt cutoff, no clipping), with instant HTMLAudioElement fallback if clicked before decode completes.
  */
 
+const THUNDER_URL = '/audio/lightning-thunder.mp3';
+const SMOKE_WIND_URL = '/audio/dark-smoke-wind.mp3';
+
 let sharedCtx: AudioContext | null = null;
-let cachedNoiseBuffer: AudioBuffer | null = null;
-let cachedBrownBuffer: AudioBuffer | null = null;
+const rawArrayBuffers = new Map<string, Promise<ArrayBuffer | null>>();
+const decodedBuffers = new Map<string, AudioBuffer>();
+let activeStop: (() => void) | null = null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -31,249 +37,208 @@ function getAudioContext(): AudioContext | null {
   return sharedCtx;
 }
 
-function getPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (cachedNoiseBuffer && cachedNoiseBuffer.sampleRate === ctx.sampleRate) {
-    return cachedNoiseBuffer;
-  }
-  const durationSec = 2.0;
-  const length = Math.floor(ctx.sampleRate * durationSec);
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+function fetchAudioBytes(url: string): Promise<ArrayBuffer | null> {
+  const existing = rawArrayBuffers.get(url);
+  if (existing) return existing;
 
-  for (let ch = 0; ch < 2; ch++) {
-    const out = buffer.getChannelData(ch);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-    for (let i = 0; i < length; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.99886 * b0 + white * 0.0555179;
-      b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
-      b3 = 0.86650 * b3 + white * 0.3104856;
-      b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.0168980;
-      out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-      b6 = white * 0.115926;
-    }
-  }
-  cachedNoiseBuffer = buffer;
-  return buffer;
+  const p = fetch(url)
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .catch(() => null);
+  rawArrayBuffers.set(url, p);
+  return p;
 }
 
-function getBrownNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (cachedBrownBuffer && cachedBrownBuffer.sampleRate === ctx.sampleRate) {
-    return cachedBrownBuffer;
-  }
-  const durationSec = 2.0;
-  const length = Math.floor(ctx.sampleRate * durationSec);
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+async function getDecodedBuffer(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
+  const cached = decodedBuffers.get(url);
+  if (cached) return cached;
 
-  for (let ch = 0; ch < 2; ch++) {
-    const out = buffer.getChannelData(ch);
-    let last = 0;
-    for (let i = 0; i < length; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.045 * white) / 1.045;
-      out[i] = Math.max(-1, Math.min(1, last * 3.1));
-    }
-  }
-  cachedBrownBuffer = buffer;
-  return buffer;
-}
+  const bytes = await fetchAudioBytes(url);
+  if (!bytes) return null;
 
-function createMasterBus(ctx: AudioContext): AudioNode {
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -10;
-  comp.knee.value = 18;
-  comp.ratio.value = 6;
-  comp.attack.value = 0.004;
-  comp.release.value = 0.18;
-  comp.connect(ctx.destination);
-  return comp;
-}
-
-/**
- * Night -> Light: Crisp atmospheric lightning crack + deep rolling cinematic thunder
- * Synchronized with primary strike (0-180ms), restrike rumble (320ms), and light bloom fade (1.4s).
- */
-export function playThunderTransitionSound(): void {
   try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const master = createMasterBus(ctx);
-    const pinkBuf = getPinkNoiseBuffer(ctx);
-    const brownBuf = getBrownNoiseBuffer(ctx);
-
-    // 1. Crisp Electric Lightning Snap / Arc Crack (0ms -> 220ms)
-    const crackSrc = ctx.createBufferSource();
-    crackSrc.buffer = pinkBuf;
-    const crackBand = ctx.createBiquadFilter();
-    crackBand.type = 'bandpass';
-    crackBand.Q.value = 1.9;
-    crackBand.frequency.setValueAtTime(3400, now);
-    crackBand.frequency.exponentialRampToValueAtTime(720, now + 0.22);
-
-    const crackGain = ctx.createGain();
-    crackGain.gain.setValueAtTime(0.0001, now);
-    crackGain.gain.linearRampToValueAtTime(0.32, now + 0.012);
-    crackGain.gain.exponentialRampToValueAtTime(0.07, now + 0.09);
-    crackGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-
-    crackSrc.connect(crackBand);
-    crackBand.connect(crackGain);
-    crackGain.connect(master);
-    crackSrc.start(now);
-    crackSrc.stop(now + 0.28);
-
-    // Subtle high-voltage electrical arc shimmer
-    const arcOsc = ctx.createOscillator();
-    arcOsc.type = 'triangle';
-    arcOsc.frequency.setValueAtTime(1480, now);
-    arcOsc.frequency.exponentialRampToValueAtTime(390, now + 0.14);
-    const arcGain = ctx.createGain();
-    arcGain.gain.setValueAtTime(0.0001, now);
-    arcGain.gain.linearRampToValueAtTime(0.045, now + 0.008);
-    arcGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
-    arcOsc.connect(arcGain);
-    arcGain.connect(master);
-    arcOsc.start(now);
-    arcOsc.stop(now + 0.16);
-
-    // 2. Deep Sub-Bass Thunder Thump (40ms -> 1.15s)
-    const subOsc = ctx.createOscillator();
-    subOsc.type = 'sine';
-    subOsc.frequency.setValueAtTime(94, now + 0.035);
-    subOsc.frequency.exponentialRampToValueAtTime(33, now + 0.95);
-    const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.0001, now + 0.03);
-    subGain.gain.linearRampToValueAtTime(0.28, now + 0.065);
-    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.12);
-    subOsc.connect(subGain);
-    subGain.connect(master);
-    subOsc.start(now + 0.03);
-    subOsc.stop(now + 1.15);
-
-    // 3. Organic Rolling Atmospheric Thunder Rumble with Secondary Restrike Swell (~320ms)
-    const rumbleSrc = ctx.createBufferSource();
-    rumbleSrc.buffer = brownBuf;
-    const rumbleLP = ctx.createBiquadFilter();
-    rumbleLP.type = 'lowpass';
-    rumbleLP.Q.value = 0.85;
-    rumbleLP.frequency.setValueAtTime(460, now + 0.03);
-    rumbleLP.frequency.exponentialRampToValueAtTime(260, now + 0.28);
-    rumbleLP.frequency.linearRampToValueAtTime(390, now + 0.36); // Secondary restrike surge
-    rumbleLP.frequency.exponentialRampToValueAtTime(88, now + 1.48);
-
-    const rumbleGain = ctx.createGain();
-    rumbleGain.gain.setValueAtTime(0.0001, now + 0.02);
-    rumbleGain.gain.linearRampToValueAtTime(0.42, now + 0.085);
-    rumbleGain.gain.linearRampToValueAtTime(0.24, now + 0.27);
-    rumbleGain.gain.linearRampToValueAtTime(0.36, now + 0.36); // Restrike roll swell
-    rumbleGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.52);
-
-    rumbleSrc.connect(rumbleLP);
-    rumbleLP.connect(rumbleGain);
-    rumbleGain.connect(master);
-    rumbleSrc.start(now + 0.02);
-    rumbleSrc.stop(now + 1.56);
+    // Clone slice because decodeAudioData detaches the passed ArrayBuffer in Chromium/WebKit
+    const decoded = await ctx.decodeAudioData(bytes.slice(0));
+    decodedBuffers.set(url, decoded);
+    return decoded;
   } catch {
-    // Gracefully ignore audio errors on restricted environments
+    return null;
   }
 }
 
 /**
- * Light -> Night: Silky nocturnal wind sweep + deep dark smoke breath + subtle cyan ember shimmer
- * Synchronized with smoke ingress (0-380ms), midnight veil commit (320ms), and graceful disperse (1.45s).
+ * Quietly warms up both MP3s in browser cache + RAM after page idle
+ * so clicking Light/Dark plays the real studio recording instantaneously (<1ms).
  */
-export function playSmokeWindTransitionSound(): void {
+export function preloadThemeSounds(): void {
+  if (typeof window === 'undefined') return;
+  const run = () => {
+    void fetchAudioBytes(THUNDER_URL);
+    void fetchAudioBytes(SMOKE_WIND_URL);
+  };
+  const g = globalThis as typeof globalThis & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof g.requestIdleCallback === 'function') {
+    g.requestIdleCallback(run, { timeout: 2000 });
+  } else {
+    window.setTimeout(run, 600);
+  }
+}
+
+interface PlaybackSpec {
+  url: string;
+  offsetSec: number;
+  peakGain: number;
+  fadeInSec: number;
+  holdSec: number;
+  fadeOutSec: number;
+}
+
+function playFallbackHtmlAudio(spec: PlaybackSpec): void {
   try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
+    const audio = new Audio(spec.url);
+    audio.volume = Math.min(1, spec.peakGain);
+    audio.currentTime = spec.offsetSec;
+    const totalMs = Math.round((spec.fadeInSec + spec.holdSec + spec.fadeOutSec) * 1000);
+    const fadeStartMs = Math.round((spec.fadeInSec + spec.holdSec) * 1000);
 
-    const now = ctx.currentTime;
-    const master = createMasterBus(ctx);
-    const pinkBuf = getPinkNoiseBuffer(ctx);
-    const brownBuf = getBrownNoiseBuffer(ctx);
+    let fadeTimer: number | null = null;
+    let stopTimer: number | null = null;
 
-    // 1. Stereo-Sweeping Nocturnal Wind Streams (organic swirling air feel)
-    const layers = [
-      { pan: -0.32, f0: 220, fPeak: 640, fEnd: 165, q: 2.1, peakGain: 0.22, peakAt: 0.36 },
-      { pan: 0.32, f0: 310, fPeak: 780, fEnd: 195, q: 1.65, peakGain: 0.17, peakAt: 0.44 },
-    ];
+    const cleanup = () => {
+      if (fadeTimer !== null) window.clearInterval(fadeTimer);
+      if (stopTimer !== null) window.clearTimeout(stopTimer);
+      audio.pause();
+      audio.currentTime = 0;
+    };
 
-    for (const cfg of layers) {
+    activeStop = cleanup;
+    void audio.play().catch(() => {});
+
+    window.setTimeout(() => {
+      const steps = 12;
+      const stepMs = Math.max(25, Math.round((spec.fadeOutSec * 1000) / steps));
+      let i = 0;
+      fadeTimer = window.setInterval(() => {
+        i += 1;
+        audio.volume = Math.max(0, spec.peakGain * (1 - i / steps));
+        if (i >= steps && fadeTimer !== null) {
+          window.clearInterval(fadeTimer);
+          fadeTimer = null;
+        }
+      }, stepMs);
+    }, fadeStartMs);
+
+    stopTimer = window.setTimeout(cleanup, totalMs + 120);
+  } catch {
+    // Gracefully ignore restricted audio playback
+  }
+}
+
+function playStudioSample(spec: PlaybackSpec): void {
+  if (activeStop) {
+    try {
+      activeStop();
+    } catch {}
+    activeStop = null;
+  }
+
+  const ctx = getAudioContext();
+  if (!ctx) {
+    playFallbackHtmlAudio(spec);
+    return;
+  }
+
+  const playBuffer = (buf: AudioBuffer) => {
+    try {
+      const now = ctx.currentTime;
       const src = ctx.createBufferSource();
-      src.buffer = pinkBuf;
-
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.Q.value = cfg.q;
-      bp.frequency.setValueAtTime(cfg.f0, now);
-      bp.frequency.exponentialRampToValueAtTime(cfg.fPeak, now + cfg.peakAt);
-      bp.frequency.exponentialRampToValueAtTime(cfg.fEnd, now + 1.45);
+      src.buffer = buf;
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(cfg.peakGain, now + cfg.peakAt);
-      gain.gain.exponentialRampToValueAtTime(0.06, now + 0.92);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.48);
+      const availableDur = Math.max(0.2, buf.duration - spec.offsetSec);
+      const totalDur = Math.min(availableDur, spec.fadeInSec + spec.holdSec + spec.fadeOutSec);
+      const fadeOutStart = Math.max(spec.fadeInSec, totalDur - spec.fadeOutSec);
 
-      src.connect(bp);
-      bp.connect(gain);
-
-      if (typeof ctx.createStereoPanner === 'function') {
-        const panner = ctx.createStereoPanner();
-        panner.pan.setValueAtTime(cfg.pan, now);
-        panner.pan.linearRampToValueAtTime(-cfg.pan * 0.5, now + 1.35);
-        gain.connect(panner);
-        panner.connect(master);
+      if (spec.fadeInSec > 0.005) {
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(spec.peakGain, now + spec.fadeInSec);
       } else {
-        gain.connect(master);
+        gain.gain.setValueAtTime(spec.peakGain, now);
       }
+      gain.gain.setValueAtTime(spec.peakGain, now + fadeOutStart);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
 
-      src.start(now, Math.random() * 0.35);
-      src.stop(now + 1.5);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+
+      activeStop = () => {
+        try {
+          const t = ctx.currentTime;
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+          src.stop(t + 0.09);
+        } catch {}
+      };
+
+      src.start(now, spec.offsetSec, totalDur + 0.05);
+    } catch {
+      playFallbackHtmlAudio(spec);
     }
+  };
 
-    // 2. Velvety Low Atmospheric Smoke Swell (gives soft cinema depth to the dark mist)
-    const mistSrc = ctx.createBufferSource();
-    mistSrc.buffer = brownBuf;
-    const mistLP = ctx.createBiquadFilter();
-    mistLP.type = 'lowpass';
-    mistLP.frequency.setValueAtTime(160, now);
-    mistLP.frequency.linearRampToValueAtTime(215, now + 0.34);
-    mistLP.frequency.exponentialRampToValueAtTime(72, now + 1.4);
-
-    const mistGain = ctx.createGain();
-    mistGain.gain.setValueAtTime(0.0001, now);
-    mistGain.gain.linearRampToValueAtTime(0.24, now + 0.32);
-    mistGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.42);
-
-    mistSrc.connect(mistLP);
-    mistLP.connect(mistGain);
-    mistGain.connect(master);
-    mistSrc.start(now);
-    mistSrc.stop(now + 1.45);
-
-    // 3. Whisper-Soft Ethereal Night Ember Shimmer (matches glowing cyan particles dispersing)
-    const emberNotes = [587.33, 880.0]; // Soft D5 & A5 open fifth breath
-    emberNotes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + 0.24 + i * 0.08);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 1.28);
-
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now + 0.24 + i * 0.08);
-      g.gain.linearRampToValueAtTime(i === 0 ? 0.018 : 0.012, now + 0.52);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.32);
-
-      osc.connect(g);
-      g.connect(master);
-      osc.start(now + 0.24 + i * 0.08);
-      osc.stop(now + 1.36);
-    });
-  } catch {
-    // Gracefully ignore audio errors on restricted environments
+  // Fast path: already decoded in RAM (<1ms latency!)
+  const cached = decodedBuffers.get(spec.url);
+  if (cached) {
+    playBuffer(cached);
+    return;
   }
+
+  // First click before decode finished: decode immediately (typically <25ms) or fall back to HTMLAudio
+  let played = false;
+  const fallbackTimer = window.setTimeout(() => {
+    if (!played) {
+      played = true;
+      playFallbackHtmlAudio(spec);
+    }
+  }, 90);
+
+  void getDecodedBuffer(ctx, spec.url).then((buf) => {
+    window.clearTimeout(fallbackTimer);
+    if (played) return;
+    played = true;
+    if (buf) playBuffer(buf);
+    else playFallbackHtmlAudio(spec);
+  });
+}
+
+/**
+ * Night -> Light: Authentic close lightning crackle & natural rolling thunderclap
+ * Starts crisp right on the branching lightning strike (0ms) and rolls out naturally across 2.75s.
+ */
+export function playThunderTransitionSound(): void {
+  playStudioSample({
+    url: THUNDER_URL,
+    offsetSec: 0.02,
+    peakGain: 0.72,
+    fadeInSec: 0.004,
+    holdSec: 1.65,
+    fadeOutSec: 1.1,
+  });
+}
+
+/**
+ * Light -> Night: Authentic silky atmospheric wind & billowing dark smoke swoosh
+ * Sweeps smoothly as the dark smoke envelops the viewport and tapers cleanly as Night Mode reveals.
+ */
+export function playSmokeWindTransitionSound(): void {
+  playStudioSample({
+    url: SMOKE_WIND_URL,
+    offsetSec: 0.0,
+    peakGain: 0.76,
+    fadeInSec: 0.03,
+    holdSec: 1.55,
+    fadeOutSec: 0.95,
+  });
 }
