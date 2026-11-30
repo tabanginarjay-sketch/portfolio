@@ -4,11 +4,11 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  ArrowDown,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   Download,
-  MessageSquare,
   Menu,
   X,
   ExternalLink,
@@ -1460,7 +1460,7 @@ export default function PortfolioPage() {
           </div>
         </div>
 
-        {/* Bottom Quick-Jump Action Bar: View My Work + View My Certificates + Let's Chat */}
+        {/* Bottom Quick-Jump Bar: Unique Section Shortcuts Only (Zero Duplicate Hero CTAs) */}
         <div
           style={{ '--delay': '440ms' } as React.CSSProperties}
           className="hero-anim-up relative z-30 w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 pt-4 sm:pt-5"
@@ -1468,40 +1468,35 @@ export default function PortfolioPage() {
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3">
             <MagneticWrap maxOffset={4}>
               <a
-                href="#projects"
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/70 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
+                href="#certificates"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/65 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#FF5A5F] shrink-0" />
-                <span>View My Work</span>
+                <Award className="w-3.5 h-3.5 text-[#FF5A5F] shrink-0" />
+                <span>Certificates</span>
                 <ArrowRight className="w-3 h-3 text-zinc-400 group-hover:text-[#FF5A5F] group-hover:translate-x-0.5 transition-all shrink-0" />
               </a>
             </MagneticWrap>
 
             <MagneticWrap maxOffset={4}>
               <a
-                href="#certificates"
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#22D3EE]/60 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
+                href="#edits"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#22D3EE]/60 text-[10.5px] min-[390px]:text-[11px] sm:text-xs font-bold text-white transition-all shadow-lg active:scale-95 whitespace-nowrap"
               >
-                <Award className="w-3.5 h-3.5 text-[#FF5A5F] shrink-0" />
-                <span>View My Certificates</span>
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
+                <span>Edit Samples</span>
                 <ArrowRight className="w-3 h-3 text-zinc-400 group-hover:text-[#22D3EE] group-hover:translate-x-0.5 transition-all shrink-0" />
               </a>
             </MagneticWrap>
           </div>
 
-          <MagneticWrap className="self-end sm:self-auto" maxOffset={5}>
-            <button
-              type="button"
-              onClick={() => setIsChatModalOpen(true)}
-              className="group flex items-center gap-2.5 px-4 py-2 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 text-xs font-bold text-white transition-all shadow-lg hover:border-[#FF5A5F]/60 active:scale-95 cursor-pointer shrink-0"
+          <MagneticWrap className="self-end sm:self-auto" maxOffset={4}>
+            <a
+              href="#experience"
+              className="group inline-flex items-center gap-2 px-4 py-2 sm:py-2.5 rounded-full bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/55 text-xs font-semibold text-zinc-300 hover:text-white transition-all shadow-lg active:scale-95 whitespace-nowrap shrink-0"
             >
-              <span>Let&apos;s Chat</span>
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <MessageSquare className="w-4 h-4 text-white group-hover:text-[#FF5A5F] transition-colors" />
-            </button>
+              <span>Experience &amp; Education</span>
+              <ArrowDown className="w-3.5 h-3.5 text-[#FF5A5F] group-hover:translate-y-0.5 transition-transform shrink-0" />
+            </a>
           </MagneticWrap>
         </div>
       </section>
@@ -1512,48 +1507,31 @@ export default function PortfolioPage() {
       <section id="experience" className="cyber-section-charcoal relative z-20 py-16 sm:py-24 lg:py-28 border-t border-zinc-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-14 lg:space-y-16">
           {/* Section Header (Staggered Text Reveal) */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div className="space-y-3">
-              <span
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-                className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F] flex items-center gap-2.5"
-              >
-                <span className="h-[2px] w-6 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
-                <Briefcase className="w-3.5 h-3.5" />
-                Background &amp; Track Record
-              </span>
-              <h2
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
-                className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
-              >
-                Experience, Education &amp; Achievements
-              </h2>
-              <p
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
-                className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7] max-w-2xl"
-              >
-                A proven track record blending freelance visual media production, corporate customer
-                support at Teleperformance &amp; Concentrix, and formal academic training in IT and Architecture.
-              </p>
-            </div>
-
-            <MagneticWrap maxOffset={4} className="self-start sm:self-auto shrink-0">
-              <a
-                data-reveal="right"
-                style={{ '--reveal-delay': '100ms' } as React.CSSProperties}
-                href="/Ar-jay_Tabangin_CV.pdf"
-                download="Ar-jay_Tabangin_CV.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A5F]/50 text-xs font-bold text-white transition-all"
-              >
-                <Download className="w-3.5 h-3.5 text-[#FF5A5F]" />
-                <span>Download Full CV</span>
-              </a>
-            </MagneticWrap>
+          <div className="space-y-3">
+            <span
+              data-reveal="stagger-text"
+              style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
+              className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F] flex items-center gap-2.5"
+            >
+              <span className="h-[2px] w-6 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
+              <Briefcase className="w-3.5 h-3.5" />
+              Background &amp; Track Record
+            </span>
+            <h2
+              data-reveal="stagger-text"
+              style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
+              className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
+            >
+              Experience, Education &amp; Achievements
+            </h2>
+            <p
+              data-reveal="stagger-text"
+              style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
+              className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7] max-w-2xl"
+            >
+              A proven track record blending freelance visual media production, corporate customer
+              support at Teleperformance &amp; Concentrix, and formal academic training in IT and Architecture.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
@@ -2491,7 +2469,7 @@ export default function PortfolioPage() {
               href="#edits"
               className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-zinc-200 border border-zinc-800 hover:border-zinc-700 transition-colors whitespace-nowrap"
             >
-              View Media Showcase ↓
+              View Media Showcase ↑
             </a>
           </div>
         </div>

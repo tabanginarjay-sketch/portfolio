@@ -20,6 +20,14 @@ export const metadata: Metadata = {
   title: "Ar-jay Tabangin | Developer, UI/UX Designer & Photo/Video Editor",
   description: "Personal Portfolio of Ar-jay Tabangin - Developer, UI/UX Designer, Certified Customer Service Professional, and Photo/Video Editor based in the Philippines.",
   keywords: ["Ar-jay Tabangin", "Ar-jay", "Developer", "UI/UX Designer", "Customer Service", "Photo Video Editor", "Portfolio", "Next.js", "React"],
+  icons: {
+    icon: [
+      { url: "/aj-favicon.png?v=3", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=3", sizes: "any" },
+    ],
+    shortcut: ["/aj-favicon.png?v=3"],
+    apple: [{ url: "/aj-favicon.png?v=3", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
