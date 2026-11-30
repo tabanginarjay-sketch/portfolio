@@ -980,10 +980,99 @@ html.light .before-after-pill,
 /* CINEMATIC DEVELOPER x FUTURISTIC HACKER MOTION SYSTEM                     */
 /* ========================================================================= */
 
-/* 1. Hero "Ar-jay" Clean Inline Code Morph (single readable layer, zero duplicate text flicker) */
+/* 1. Hero "Ar-jay" Digital Chromatic Slice Glitch + Clean Inline Code Morph (0 idle duplicate text!) */
 @keyframes cyberCaretBlink {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
+}
+
+@keyframes heroGlitchCoreJitter {
+  0% { transform: translate3d(0, 0, 0) skewX(0deg); }
+  20% { transform: translate3d(-2px, 0, 0) skewX(-6deg); }
+  45% { transform: translate3d(2px, -1px, 0) skewX(5deg); }
+  70% { transform: translate3d(-1.5px, 1px, 0) skewX(-4deg); }
+  100% { transform: translate3d(0, 0, 0) skewX(0deg); }
+}
+
+@keyframes heroGlitchSliceCyan {
+  0% {
+    transform: translate3d(-3px, -1px, 0);
+    clip-path: inset(8% 0 58% 0);
+    opacity: 0.92;
+  }
+  33% {
+    transform: translate3d(3.5px, 1px, 0);
+    clip-path: inset(48% 0 18% 0);
+    opacity: 0.88;
+  }
+  66% {
+    transform: translate3d(-2.5px, 0, 0);
+    clip-path: inset(20% 0 42% 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(2px, -1px, 0);
+    clip-path: inset(64% 0 6% 0);
+    opacity: 0.75;
+  }
+}
+
+@keyframes heroGlitchSliceRed {
+  0% {
+    transform: translate3d(3px, 1px, 0);
+    clip-path: inset(54% 0 12% 0);
+    opacity: 0.9;
+  }
+  33% {
+    transform: translate3d(-3px, -1px, 0);
+    clip-path: inset(12% 0 52% 0);
+    opacity: 0.86;
+  }
+  66% {
+    transform: translate3d(2.5px, 1px, 0);
+    clip-path: inset(38% 0 28% 0);
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(-2px, 0, 0);
+    clip-path: inset(4% 0 68% 0);
+    opacity: 0.72;
+  }
+}
+
+.hero-glitch-core {
+  animation: heroGlitchCoreJitter 220ms steps(2, end) infinite;
+  text-shadow:
+    -2px 0 rgba(34, 211, 238, 0.78),
+    2px 0 rgba(255, 90, 95, 0.72);
+  will-change: transform;
+}
+
+.hero-glitch-slice-cyan {
+  animation: heroGlitchSliceCyan 210ms steps(2, end) infinite;
+  will-change: transform, clip-path;
+}
+
+.hero-glitch-slice-red {
+  animation: heroGlitchSliceRed 210ms steps(2, end) infinite;
+  will-change: transform, clip-path;
+}
+
+html.light .hero-glitch-core,
+.light-theme .hero-glitch-core {
+  text-shadow:
+    -2px 0 rgba(8, 145, 178, 0.72),
+    2px 0 rgba(225, 29, 72, 0.65);
+}
+
+html.light .hero-glitch-slice-cyan,
+.light-theme .hero-glitch-slice-cyan {
+  color: #0891b2 !important;
+}
+
+html.light .hero-glitch-slice-red,
+.light-theme .hero-glitch-slice-red {
+  color: #e11d48 !important;
 }
 
 .hero-inline-code {
@@ -1540,8 +1629,8 @@ html.theme-fx-active .timeline-node-current::after {
 /* ========================================================================= */
 @media (prefers-reduced-motion: reduce) {
   .hero-glitch-core,
-  .hero-glitch-cyan,
-  .hero-glitch-red,
+  .hero-glitch-slice-cyan,
+  .hero-glitch-slice-red,
   .hero-code-caret,
   .skill-icon-box,
   .timeline-node-current,
