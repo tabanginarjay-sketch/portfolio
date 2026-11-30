@@ -42,6 +42,7 @@ import SmokeAtmosphere from '../components/SmokeAtmosphere';
 import GeometricShapes from '../components/GeometricShapes';
 import BeforeAfterEditCard from '../components/BeforeAfterEditCard';
 import BackToTop from '../components/BackToTop';
+import FloatingNavDock from '../components/FloatingNavDock';
 import HeroGlitchName from '../components/HeroGlitchName';
 import CyberAtmosphere from '../components/CyberAtmosphere';
 import CyberCursor from '../components/CyberCursor';
@@ -1030,6 +1031,20 @@ export default function PortfolioPage() {
 
       {/* Top GPU Scroll Progress Bar */}
       <ScrollProgressBar />
+
+      {/* Scroll-Following Compact Quick Dock (Sound, Light/Dark Mode & 3-Lines Drawer) */}
+      <FloatingNavDock
+        theme={theme}
+        soundEnabled={soundEnabled}
+        isMenuOpen={isMenuOpen}
+        isOverlayOpen={
+          isChatModalOpen || Boolean(selectedCertificate) || Boolean(selectedProject)
+        }
+        isThemeBusy={Boolean(activeThemeTransition)}
+        onToggleTheme={toggleTheme}
+        onToggleSound={toggleSound}
+        onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
+      />
 
       {/* Layered Background Motion (Subtle Perspective Grid, Digital Dust, Cyan/Red Light Streaks & Mouse Lighting) */}
       <CyberAtmosphere />

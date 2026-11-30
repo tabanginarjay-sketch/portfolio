@@ -571,6 +571,7 @@ body {
 /* SCOPED THEME TRANSITION (Fast 360ms typography/control fade — GPU bloom/eclipse handles background with 0 root repaint!) */
 /* ========================================================================= */
 html.theme-transitioning header,
+html.theme-transitioning .floating-nav-dock,
 html.theme-transitioning h1,
 html.theme-transitioning h2,
 html.theme-transitioning h3,
@@ -891,6 +892,51 @@ html.light .back-to-top-btn:hover,
 html.light .back-to-top-btn circle.stroke-white\/10,
 .light-theme .back-to-top-btn circle.stroke-white\/10 {
   stroke: rgba(15, 23, 42, 0.12) !important;
+}
+
+/* Scroll-Following Floating Nav Dock in Light Mode */
+html.light .floating-nav-dock,
+.light-theme .floating-nav-dock {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(203, 213, 225, 0.95) !important;
+  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.light .floating-dock-icon-btn,
+html.light .floating-dock-theme-btn,
+.light-theme .floating-dock-icon-btn,
+.light-theme .floating-dock-theme-btn {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .floating-dock-icon-btn:hover,
+html.light .floating-dock-theme-btn:hover,
+.light-theme .floating-dock-icon-btn:hover,
+.light-theme .floating-dock-theme-btn:hover {
+  background-color: #f1f5f9 !important;
+  border-color: rgba(8, 145, 178, 0.55) !important;
+  color: #0f172a !important;
+}
+
+html.light .floating-dock-divider,
+.light-theme .floating-dock-divider {
+  background-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html.light .floating-dock-menu-btn,
+.light-theme .floating-dock-menu-btn {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .floating-dock-menu-btn:hover,
+.light-theme .floating-dock-menu-btn:hover {
+  background-color: rgba(255, 90, 95, 0.1) !important;
+  border-color: rgba(255, 90, 95, 0.65) !important;
+  color: #ff5a5f !important;
 }
 
 /* ========================================================================= */
