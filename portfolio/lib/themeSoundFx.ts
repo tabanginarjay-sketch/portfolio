@@ -10,7 +10,7 @@
  */
 
 const THUNDER_URL = '/audio/lightning-thunder.mp3';
-const SMOKE_WIND_URL = '/audio/dark-smoke-wind.mp3';
+const DARK_WIND_URL = '/audio/dark-wind.mp3';
 
 let sharedCtx: AudioContext | null = null;
 const rawArrayBuffers = new Map<string, Promise<ArrayBuffer | null>>();
@@ -73,7 +73,7 @@ export function preloadThemeSounds(): void {
   if (typeof window === 'undefined') return;
   const run = () => {
     void fetchAudioBytes(THUNDER_URL);
-    void fetchAudioBytes(SMOKE_WIND_URL);
+    void fetchAudioBytes(DARK_WIND_URL);
   };
   const g = globalThis as typeof globalThis & {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -229,16 +229,16 @@ export function playThunderTransitionSound(): void {
 }
 
 /**
- * Light -> Night: Authentic silky atmospheric wind & billowing dark smoke swoosh
- * Sweeps smoothly as the dark smoke envelops the viewport and tapers cleanly as Night Mode reveals.
+ * Light -> Night: Authentic natural rushing night wind gust (/audio/dark-wind.mp3)
+ * Sweeps smoothly as the dark smoke envelops the viewport and tapers cleanly as Night Mode settles.
  */
 export function playSmokeWindTransitionSound(): void {
   playStudioSample({
-    url: SMOKE_WIND_URL,
-    offsetSec: 0.0,
-    peakGain: 0.76,
-    fadeInSec: 0.03,
+    url: DARK_WIND_URL,
+    offsetSec: 0.05,
+    peakGain: 0.72,
+    fadeInSec: 0.08,
     holdSec: 1.55,
-    fadeOutSec: 0.95,
+    fadeOutSec: 1.05,
   });
 }
