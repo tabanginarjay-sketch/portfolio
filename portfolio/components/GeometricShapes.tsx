@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getPerfProfile, getPerfTier, subscribePerfTier } from '../lib/adaptivePerf';
 
 interface GeometricShapesProps {
   children?: React.ReactNode;
@@ -17,6 +16,7 @@ interface OrbSpec {
   tiltRatio: number;
   stagger: number;
   arcY: number;
+  arcYMobile: number;
   bobSpeedX: number;
   bobSpeedY: number;
   bobAmpX: number;
@@ -39,17 +39,18 @@ const ORB_SPECS: readonly OrbSpec[] = [
     tiltRatio: -0.18,
     stagger: 0.0,
     arcY: -32,
+    arcYMobile: -8,
     bobSpeedX: 0.9,
     bobSpeedY: 1.15,
     bobAmpX: 5,
     bobAmpY: 9,
     side: 'left',
     marginYDesktop: 0.32,
-    marginYMobile: 0.28,
+    marginYMobile: 0.3,
     marginScaleDesktop: 0.88,
-    marginScaleMobile: 0.54,
+    marginScaleMobile: 0.72,
     marginOpacityDesktop: 0.78,
-    marginOpacityMobile: 0.48,
+    marginOpacityMobile: 0.58,
   },
   {
     id: 'coral-ring',
@@ -59,17 +60,18 @@ const ORB_SPECS: readonly OrbSpec[] = [
     tiltRatio: 0.22,
     stagger: 0.08,
     arcY: 28,
+    arcYMobile: 10,
     bobSpeedX: 1.1,
     bobSpeedY: 0.95,
     bobAmpX: 6,
     bobAmpY: 8,
     side: 'right',
     marginYDesktop: 0.52,
-    marginYMobile: 0.52,
+    marginYMobile: 0.54,
     marginScaleDesktop: 0.9,
-    marginScaleMobile: 0.56,
+    marginScaleMobile: 0.74,
     marginOpacityDesktop: 0.78,
-    marginOpacityMobile: 0.48,
+    marginOpacityMobile: 0.58,
   },
   {
     id: 'cyan-marble',
@@ -79,6 +81,7 @@ const ORB_SPECS: readonly OrbSpec[] = [
     tiltRatio: 0.14,
     stagger: 0.15,
     arcY: 40,
+    arcYMobile: 14,
     bobSpeedX: 1.35,
     bobSpeedY: 1.25,
     bobAmpX: 4,
@@ -87,9 +90,9 @@ const ORB_SPECS: readonly OrbSpec[] = [
     marginYDesktop: 0.76,
     marginYMobile: 0.76,
     marginScaleDesktop: 0.96,
-    marginScaleMobile: 0.76,
+    marginScaleMobile: 0.84,
     marginOpacityDesktop: 0.88,
-    marginOpacityMobile: 0.56,
+    marginOpacityMobile: 0.66,
   },
 ];
 
@@ -150,41 +153,42 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
     let rafId = 0;
     let lastTs = 0;
     let elapsed = 0;
-    let lastDrawTs = 0;
-    let frameIntervalMs = 0;
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
-
-    const updatePerfCadence = () => {
-      const profile = getPerfProfile(getPerfTier(), vw < 768);
-      // Smooth 60fps on high/medium, ~30fps cadence on low-tier devices
-      frameIntervalMs = profile.tier === 'low' ? 32 : 0;
-    };
-    updatePerfCadence();
-    const unsubPerf = subscribePerfTier(updatePerfCadence);
+    let smoothVh = vh;
 
     const getScrollProgress = () => {
-      // Smooth continuous departure across 8px -> 268px of scroll
-      return clamp01((window.scrollY - 8) / 260);
+      const mobile = vw < 768;
+      // Shorter, snappier flight window on mobile so orbs glide cleanly before the compact portrait scrolls out
+      const startY = mobile ? 6 : 8;
+      const spanY = mobile ? 165 : 260;
+      return clamp01((window.scrollY - startY) / spanY);
     };
 
     let targetP = getScrollProgress();
     let smoothP = targetP;
 
-    // Remember the last visible portrait rect so rapid jumps still launch from Ar-jay's suit cleanly
+    // Live portrait anchor + resting top-of-page anchor (prevents mobile upward drag/whiplash during flight)
     let heroCx = vw < 768 ? vw * 0.74 : vw * 0.5;
-    let heroTop = vw < 768 ? 150 : 120;
+    let heroTop = vw < 768 ? 135 : 120;
     let heroH = vw < 768 ? 260 : 520;
+    let restHeroTop = heroTop;
 
     const sampleAnchor = () => {
       const el = anchorRef.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      if (r.width > 20 && r.height > 20 && r.bottom > 40) {
-        heroCx = r.left + r.width * 0.5;
-        heroTop = r.top;
-        heroH = r.height;
+      if (r.width > 20 && r.height > 20) {
+        if (r.bottom > 40) {
+          heroCx = r.left + r.width * 0.5;
+          heroTop = r.top;
+          heroH = r.height;
+        }
+        // Track natural resting top position when at top of page (scrollY <= 12)
+        if (window.scrollY <= 12 && r.top > 20) {
+          restHeroTop = r.top;
+        }
       }
     };
 
@@ -197,27 +201,33 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         return;
       }
 
-      if (!force && frameIntervalMs > 0 && now - lastDrawTs < frameIntervalMs) {
-        rafId = window.requestAnimationFrame(tick);
-        return;
-      }
-      lastDrawTs = now;
-
       const dt = lastTs > 0 ? Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000)) : 0.016;
       lastTs = now;
 
+      const isMobile = vw < 768;
       const isThemeFx = document.documentElement.classList.contains('theme-fx-active');
+
+      // Read live scrollY directly each frame so iOS Safari / Android Chrome momentum scroll never lags behind
+      targetP = getScrollProgress();
 
       // Advance orbital & bobbing clock smoothly unless paused during theme FX or reduced motion
       if (!reducedMotion && !isThemeFx) {
         elapsed += dt;
       }
 
-      // Exponentially damped physical flight progress (zero teleport, silky momentum!)
+      // Smoothly absorb mobile browser URL bar show/hide height changes (zero sudden jumps!)
+      if (force || Math.abs(vh - smoothVh) < 0.5) {
+        smoothVh = vh;
+      } else {
+        smoothVh += (vh - smoothVh) * (1 - Math.exp(-7 * dt));
+      }
+
+      // Smoothly damped physical flight progress (slightly crisper tracking on mobile touch scroll)
       if (reducedMotion || force) {
         smoothP = targetP;
       } else {
-        const damping = 1 - Math.exp(-8.5 * dt);
+        const rate = isMobile ? 11.5 : 8.5;
+        const damping = 1 - Math.exp(-rate * dt);
         smoothP += (targetP - smoothP) * damping;
         if (Math.abs(targetP - smoothP) < 0.0005) {
           smoothP = targetP;
@@ -229,7 +239,6 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         sampleAnchor();
       }
 
-      const isMobile = vw < 768;
       const radii = getOrbitRadii(vw);
       const desktopMarginX = Math.max(30, Math.min(58, vw * 0.032));
       const mobileMarginX = 18;
@@ -242,7 +251,8 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         const [rx, ry] = radii[i];
 
         // Staggered smoothstep flight curve so all 3 peel off orbit organically (never vanishing!)
-        const u = clamp01((smoothP - spec.stagger) / (1 - spec.stagger));
+        const stagger = isMobile ? spec.stagger * 0.65 : spec.stagger;
+        const u = clamp01((smoothP - stagger) / (1 - stagger));
         const e = u * u * (3 - 2 * u);
 
         // 1. Live 3D tilted elliptical planetary orbit around Ar-jay's chest/suit
@@ -250,15 +260,20 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         const cosT = Math.cos(theta);
         const sinT = Math.sin(theta);
 
-        // Clamp vertical anchor during fast scroll so departure always sweeps visibly across screen
-        const rawCy = heroTop + heroH * spec.anchorY;
-        const clampedCy =
-          e > 0.02
-            ? Math.max(isMobile ? 120 : 180, Math.min(vh * 0.68, rawCy))
-            : rawCy;
+        // On mobile: smoothly anchor vertical launch height to resting hero Y as `e` grows (zero upward drag or whiplash!)
+        // On desktop: preserve exact verified behavior
+        let anchorCy: number;
+        if (isMobile) {
+          const blendedTop = heroTop * (1 - e) + restHeroTop * e;
+          anchorCy = blendedTop + heroH * spec.anchorY;
+        } else {
+          const rawCy = heroTop + heroH * spec.anchorY;
+          anchorCy =
+            e > 0.02 ? Math.max(180, Math.min(smoothVh * 0.68, rawCy)) : rawCy;
+        }
 
         const orbitX = heroCx + cosT * rx;
-        const orbitY = clampedCy + sinT * ry + cosT * ry * spec.tiltRatio;
+        const orbitY = anchorCy + sinT * ry + cosT * ry * spec.tiltRatio;
         const depth01 = (sinT + 1) * 0.5; // 0 = farthest behind shoulders, 1 = closest across suit
         const orbitScale = 0.74 + 0.34 * depth01;
         const orbitOpacity = 0.8 + 0.2 * depth01;
@@ -271,12 +286,14 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
               ? mobileMarginX
               : desktopMarginX + (i === 2 ? 6 : 0)
             : vw - (isMobile ? mobileMarginX : desktopMarginX);
-        const baseMarginY = vh * (isMobile ? spec.marginYMobile : spec.marginYDesktop);
+        const baseMarginY = smoothVh * (isMobile ? spec.marginYMobile : spec.marginYDesktop);
 
         const bobWeight = e;
-        const bobAmpScale = isMobile ? 0.45 : 1;
-        const bobX = Math.sin(elapsed * spec.bobSpeedX + spec.phase) * spec.bobAmpX * bobAmpScale * bobWeight;
-        const bobY = Math.cos(elapsed * spec.bobSpeedY + spec.phase) * spec.bobAmpY * bobAmpScale * bobWeight;
+        const bobAmpScale = isMobile ? 0.4 : 1;
+        const bobX =
+          Math.sin(elapsed * spec.bobSpeedX + spec.phase) * spec.bobAmpX * bobAmpScale * bobWeight;
+        const bobY =
+          Math.cos(elapsed * spec.bobSpeedY + spec.phase) * spec.bobAmpY * bobAmpScale * bobWeight;
 
         const marginX = baseMarginX + bobX;
         const marginY = baseMarginY + bobY;
@@ -284,14 +301,14 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
         const marginOpacity = isMobile ? spec.marginOpacityMobile : spec.marginOpacityDesktop;
 
         // 3. Continuous physical interpolation with graceful curved flight arc — ZERO vanishing!
-        const arcOffsetY = Math.sin(e * Math.PI) * (isMobile ? spec.arcY * 0.55 : spec.arcY);
+        const arcOffsetY = Math.sin(e * Math.PI) * (isMobile ? spec.arcYMobile : spec.arcY);
         const x = orbitX + (marginX - orbitX) * e;
         const y = orbitY + (marginY - orbitY) * e + arcOffsetY;
         const scale = orbitScale + (marginScale - orbitScale) * e;
         const opacity = orbitOpacity + (marginOpacity - orbitOpacity) * e;
 
         // 4. True 3D front/back layering in Hero (25 over z-20 suit / 11 behind), safely behind z-20 cards when scrolled (11)
-        const desiredZ = e < 0.28 && isFront ? '25' : '11';
+        const desiredZ = e < 0.25 && isFront ? '25' : '11';
         if (prevZ[i] !== desiredZ) {
           prevZ[i] = desiredZ;
           el.style.zIndex = desiredZ;
@@ -318,10 +335,17 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
     };
 
     const onResize = () => {
-      vw = window.innerWidth;
-      vh = window.innerHeight;
-      updatePerfCadence();
-      sampleAnchor();
+      const nextVw = window.innerWidth;
+      const nextVh = window.innerHeight;
+      const widthChanged = Math.abs(nextVw - vw) > 4;
+      vw = nextVw;
+      vh = nextVh;
+      if (widthChanged) {
+        // Real orientation/viewport resize -> snap smoothly immediately
+        smoothVh = nextVh;
+        sampleAnchor();
+      }
+      targetP = getScrollProgress();
       if (reducedMotion) {
         renderFrame(performance.now(), true);
       }
@@ -345,7 +369,6 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      unsubPerf();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
