@@ -1,191 +1,414 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getPerfProfile, getPerfTier, subscribePerfTier } from '../lib/adaptivePerf';
 
 interface GeometricShapesProps {
   children?: React.ReactNode;
   className?: string;
 }
 
-const SCROLL_SWITCH_Y = 80;
+interface OrbSpec {
+  id: string;
+  anchorY: number;
+  speedRad: number;
+  phase: number;
+  tiltRatio: number;
+  stagger: number;
+  arcY: number;
+  bobSpeedX: number;
+  bobSpeedY: number;
+  bobAmpX: number;
+  bobAmpY: number;
+  side: 'left' | 'right';
+  marginYDesktop: number;
+  marginYMobile: number;
+  marginScaleDesktop: number;
+  marginScaleMobile: number;
+  marginOpacityDesktop: number;
+  marginOpacityMobile: number;
+}
+
+const ORB_SPECS: readonly OrbSpec[] = [
+  {
+    id: 'cyan-ring',
+    anchorY: 0.56,
+    speedRad: 0.56, // ~11.2s smooth planetary orbit
+    phase: 0.55,
+    tiltRatio: -0.18,
+    stagger: 0.0,
+    arcY: -32,
+    bobSpeedX: 0.9,
+    bobSpeedY: 1.15,
+    bobAmpX: 5,
+    bobAmpY: 9,
+    side: 'left',
+    marginYDesktop: 0.32,
+    marginYMobile: 0.28,
+    marginScaleDesktop: 0.88,
+    marginScaleMobile: 0.54,
+    marginOpacityDesktop: 0.78,
+    marginOpacityMobile: 0.48,
+  },
+  {
+    id: 'coral-ring',
+    anchorY: 0.54,
+    speedRad: -0.7, // ~9.0s counter-orbit
+    phase: 2.35,
+    tiltRatio: 0.22,
+    stagger: 0.08,
+    arcY: 28,
+    bobSpeedX: 1.1,
+    bobSpeedY: 0.95,
+    bobAmpX: 6,
+    bobAmpY: 8,
+    side: 'right',
+    marginYDesktop: 0.52,
+    marginYMobile: 0.52,
+    marginScaleDesktop: 0.9,
+    marginScaleMobile: 0.56,
+    marginOpacityDesktop: 0.78,
+    marginOpacityMobile: 0.48,
+  },
+  {
+    id: 'cyan-marble',
+    anchorY: 0.6,
+    speedRad: 0.9, // ~7.0s outer satellite marble
+    phase: 4.05,
+    tiltRatio: 0.14,
+    stagger: 0.15,
+    arcY: 40,
+    bobSpeedX: 1.35,
+    bobSpeedY: 1.25,
+    bobAmpX: 4,
+    bobAmpY: 8,
+    side: 'left',
+    marginYDesktop: 0.76,
+    marginYMobile: 0.76,
+    marginScaleDesktop: 0.96,
+    marginScaleMobile: 0.76,
+    marginOpacityDesktop: 0.88,
+    marginOpacityMobile: 0.56,
+  },
+];
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function getOrbitRadii(vw: number): readonly [readonly [number, number], readonly [number, number], readonly [number, number]] {
+  if (vw >= 1280) {
+    return [
+      [196, 50],
+      [170, 42],
+      [210, 54],
+    ];
+  }
+  if (vw >= 1024) {
+    return [
+      [164, 44],
+      [140, 36],
+      [178, 48],
+    ];
+  }
+  if (vw >= 768) {
+    return [
+      [124, 34],
+      [100, 28],
+      [138, 38],
+    ];
+  }
+  if (vw >= 640) {
+    return [
+      [112, 32],
+      [90, 26],
+      [124, 36],
+    ];
+  }
+  return [
+    [70, 20],
+    [56, 16],
+    [78, 22],
+  ];
+}
 
 export default function GeometricShapes({ children, className = '' }: GeometricShapesProps) {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const orbRefs = useRef<(HTMLDivElement | null)[]>([null, null, null]);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    setMounted(true);
+    if (!children) return;
+    setPortalTarget(document.getElementById('portfolio-stage') || document.body);
+  }, [children]);
 
-    let lastMobile = window.innerWidth < 768;
-    setIsMobile(lastMobile);
+  useEffect(() => {
+    if (!children || !portalTarget) return;
 
-    const checkMobile = () => {
-      const next = window.innerWidth < 768;
-      if (next !== lastMobile) {
-        lastMobile = next;
-        setIsMobile(next);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafId = 0;
+    let lastTs = 0;
+    let elapsed = 0;
+    let lastDrawTs = 0;
+    let frameIntervalMs = 0;
+
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+
+    const updatePerfCadence = () => {
+      const profile = getPerfProfile(getPerfTier(), vw < 768);
+      // Smooth 60fps on high/medium, ~30fps cadence on low-tier devices
+      frameIntervalMs = profile.tier === 'low' ? 32 : 0;
+    };
+    updatePerfCadence();
+    const unsubPerf = subscribePerfTier(updatePerfCadence);
+
+    const getScrollProgress = () => {
+      // Smooth continuous departure across 8px -> 268px of scroll
+      return clamp01((window.scrollY - 8) / 260);
+    };
+
+    let targetP = getScrollProgress();
+    let smoothP = targetP;
+
+    // Remember the last visible portrait rect so rapid jumps still launch from Ar-jay's suit cleanly
+    let heroCx = vw < 768 ? vw * 0.74 : vw * 0.5;
+    let heroTop = vw < 768 ? 150 : 120;
+    let heroH = vw < 768 ? 260 : 520;
+
+    const sampleAnchor = () => {
+      const el = anchorRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 20 && r.height > 20 && r.bottom > 40) {
+        heroCx = r.left + r.width * 0.5;
+        heroTop = r.top;
+        heroH = r.height;
       }
     };
 
-    let lastScrolled = window.scrollY > SCROLL_SWITCH_Y;
-    setIsScrolled(lastScrolled);
+    const prevZ: string[] = ['', '', ''];
 
-    const handleScroll = () => {
-      const nextScrolled = window.scrollY > SCROLL_SWITCH_Y;
-      if (nextScrolled !== lastScrolled) {
-        lastScrolled = nextScrolled;
-        setIsScrolled(nextScrolled);
+    const renderFrame = (now: number, force = false) => {
+      if (!force && document.hidden) {
+        lastTs = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      if (!force && frameIntervalMs > 0 && now - lastDrawTs < frameIntervalMs) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastDrawTs = now;
+
+      const dt = lastTs > 0 ? Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000)) : 0.016;
+      lastTs = now;
+
+      const isThemeFx = document.documentElement.classList.contains('theme-fx-active');
+
+      // Advance orbital & bobbing clock smoothly unless paused during theme FX or reduced motion
+      if (!reducedMotion && !isThemeFx) {
+        elapsed += dt;
+      }
+
+      // Exponentially damped physical flight progress (zero teleport, silky momentum!)
+      if (reducedMotion || force) {
+        smoothP = targetP;
+      } else {
+        const damping = 1 - Math.exp(-8.5 * dt);
+        smoothP += (targetP - smoothP) * damping;
+        if (Math.abs(targetP - smoothP) < 0.0005) {
+          smoothP = targetP;
+        }
+      }
+
+      // Only query portrait bounding box while in Hero or mid-flight (zero layout reads while deep-scrolled!)
+      if (smoothP < 0.995 || force) {
+        sampleAnchor();
+      }
+
+      const isMobile = vw < 768;
+      const radii = getOrbitRadii(vw);
+      const desktopMarginX = Math.max(30, Math.min(58, vw * 0.032));
+      const mobileMarginX = 18;
+
+      for (let i = 0; i < ORB_SPECS.length; i++) {
+        const el = orbRefs.current[i];
+        if (!el) continue;
+
+        const spec = ORB_SPECS[i];
+        const [rx, ry] = radii[i];
+
+        // Staggered smoothstep flight curve so all 3 peel off orbit organically (never vanishing!)
+        const u = clamp01((smoothP - spec.stagger) / (1 - spec.stagger));
+        const e = u * u * (3 - 2 * u);
+
+        // 1. Live 3D tilted elliptical planetary orbit around Ar-jay's chest/suit
+        const theta = spec.phase + elapsed * spec.speedRad;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+
+        // Clamp vertical anchor during fast scroll so departure always sweeps visibly across screen
+        const rawCy = heroTop + heroH * spec.anchorY;
+        const clampedCy =
+          e > 0.02
+            ? Math.max(isMobile ? 120 : 180, Math.min(vh * 0.68, rawCy))
+            : rawCy;
+
+        const orbitX = heroCx + cosT * rx;
+        const orbitY = clampedCy + sinT * ry + cosT * ry * spec.tiltRatio;
+        const depth01 = (sinT + 1) * 0.5; // 0 = farthest behind shoulders, 1 = closest across suit
+        const orbitScale = 0.74 + 0.34 * depth01;
+        const orbitOpacity = 0.8 + 0.2 * depth01;
+        const isFront = sinT >= 0;
+
+        // 2. Living floating side-margin destination (balanced around FloatingNavDock & BackToTop)
+        const baseMarginX =
+          spec.side === 'left'
+            ? isMobile
+              ? mobileMarginX
+              : desktopMarginX + (i === 2 ? 6 : 0)
+            : vw - (isMobile ? mobileMarginX : desktopMarginX);
+        const baseMarginY = vh * (isMobile ? spec.marginYMobile : spec.marginYDesktop);
+
+        const bobWeight = e;
+        const bobAmpScale = isMobile ? 0.45 : 1;
+        const bobX = Math.sin(elapsed * spec.bobSpeedX + spec.phase) * spec.bobAmpX * bobAmpScale * bobWeight;
+        const bobY = Math.cos(elapsed * spec.bobSpeedY + spec.phase) * spec.bobAmpY * bobAmpScale * bobWeight;
+
+        const marginX = baseMarginX + bobX;
+        const marginY = baseMarginY + bobY;
+        const marginScale = isMobile ? spec.marginScaleMobile : spec.marginScaleDesktop;
+        const marginOpacity = isMobile ? spec.marginOpacityMobile : spec.marginOpacityDesktop;
+
+        // 3. Continuous physical interpolation with graceful curved flight arc — ZERO vanishing!
+        const arcOffsetY = Math.sin(e * Math.PI) * (isMobile ? spec.arcY * 0.55 : spec.arcY);
+        const x = orbitX + (marginX - orbitX) * e;
+        const y = orbitY + (marginY - orbitY) * e + arcOffsetY;
+        const scale = orbitScale + (marginScale - orbitScale) * e;
+        const opacity = orbitOpacity + (marginOpacity - orbitOpacity) * e;
+
+        // 4. True 3D front/back layering in Hero (25 over z-20 suit / 11 behind), safely behind z-20 cards when scrolled (11)
+        const desiredZ = e < 0.28 && isFront ? '25' : '11';
+        if (prevZ[i] !== desiredZ) {
+          prevZ[i] = desiredZ;
+          el.style.zIndex = desiredZ;
+        }
+
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) scale(${scale.toFixed(3)})`;
+        el.style.opacity = opacity.toFixed(3);
+      }
+
+      if (!force) {
+        rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', checkMobile, { passive: true });
+    const tick = (now: number) => {
+      renderFrame(now, false);
+    };
+
+    const onScroll = () => {
+      targetP = getScrollProgress();
+      if (reducedMotion) {
+        renderFrame(performance.now(), true);
+      }
+    };
+
+    const onResize = () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      updatePerfCadence();
+      sampleAnchor();
+      if (reducedMotion) {
+        renderFrame(performance.now(), true);
+      }
+    };
+
+    const onVisibility = () => {
+      if (!document.hidden) {
+        lastTs = performance.now();
+      }
+    };
+
+    // Paint initial frame synchronously so orbs appear immediately in true orbit with zero flash from (0,0)
+    renderFrame(performance.now(), true);
+    if (!reducedMotion) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', checkMobile);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      unsubPerf();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [children, portalTarget]);
 
   if (children) {
     return (
-      <div className={`relative flex items-center justify-center select-none ${className}`}>
-        {/* 1. True 3D Planetary Orbiters — Direct siblings of portrait (z-20) with NO trapping opacity/transform parent,
-            so z-30 genuinely sweeps IN FRONT of Ar-jay's suit and z-10 loops smoothly BEHIND his shoulders! */}
-
-        {/* A. Cyan Glass Halo Ring */}
-        <div
-          aria-hidden="true"
-          className="hero-orb-anchor absolute top-[56%] left-1/2 w-0 h-0 pointer-events-none anim-orbit-cyan"
-          style={{
-            animationPlayState: isScrolled ? 'paused' : 'running',
-          }}
-        >
-          <div
-            className={`transition-[opacity,transform] duration-300 ease-out ${
-              isScrolled ? 'opacity-0 scale-75' : 'opacity-100 scale-100'
-            }`}
-          >
-            <div className="orb-ring-cyan w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 lg:w-14 lg:h-14 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0 -translate-x-1/2 -translate-y-1/2" />
-          </div>
-        </div>
-
-        {/* B. Coral Glass Halo Ring */}
-        <div
-          aria-hidden="true"
-          className="hero-orb-anchor absolute top-[54%] left-1/2 w-0 h-0 pointer-events-none anim-orbit-coral"
-          style={{
-            animationPlayState: isScrolled ? 'paused' : 'running',
-          }}
-        >
-          <div
-            className={`transition-[opacity,transform] duration-300 ease-out ${
-              isScrolled ? 'opacity-0 scale-75' : 'opacity-100 scale-100'
-            }`}
-            style={{ transitionDelay: isScrolled ? '40ms' : '40ms' }}
-          >
-            <div className="orb-ring-coral w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0 -translate-x-1/2 -translate-y-1/2" />
-          </div>
-        </div>
-
-        {/* C. 3D Glossy Cyan Crystal Marble */}
-        <div
-          aria-hidden="true"
-          className="hero-orb-anchor absolute top-[60%] left-1/2 w-0 h-0 pointer-events-none anim-orbit-dot"
-          style={{
-            animationPlayState: isScrolled ? 'paused' : 'running',
-          }}
-        >
-          <div
-            className={`transition-[opacity,transform] duration-300 ease-out ${
-              isScrolled ? 'opacity-0 scale-75' : 'opacity-100 scale-100'
-            }`}
-            style={{ transitionDelay: isScrolled ? '80ms' : '80ms' }}
-          >
-            <div className="orb-marble-cyan w-4 h-4 sm:w-5 sm:h-5 md:w-5.5 md:h-5.5 lg:w-6.5 lg:h-6.5 rounded-full aspect-square relative shrink-0 -translate-x-1/2 -translate-y-1/2" />
-          </div>
-        </div>
-
-        {/* 2. Ar-jay's Cutout Portrait (Foreground layer at z-20 — cleanly sandwiched between z-10 back & z-30 front!) */}
+      <div
+        ref={anchorRef}
+        className={`relative flex items-center justify-center select-none ${className}`}
+      >
+        {/* Ar-jay's Cutout Portrait (Foreground layer at z-20 inside #hero's z-20 grid) */}
         <div className="relative z-20 flex items-center justify-center pointer-events-auto">
           {children}
         </div>
 
-        {/* 3. Scrolled Ambient Margin Orbs — Portaled into #portfolio-stage at z-[4] (strictly behind z-20 cards),
-            animated exclusively with pure-GPU transform + opacity (zero teleport, zero layout thrash) and
-            balanced cleanly away from FloatingNavDock (top-right) & BackToTop (bottom-right). */}
-        {mounted &&
+        {/* Single Unified Set of 3 Physical Orbs — Portaled directly into #portfolio-stage (NO wrapper z-index trap!)
+            so the EXACT SAME 3 balls orbit in 3D around Ar-jay's suit (z-25 front / z-11 back) and physically
+            glide across the screen to the left & right edges on scroll without ever vanishing! */}
+        {portalTarget &&
           createPortal(
-            <div
-              aria-hidden="true"
-              className="floating-orbs-layer fixed inset-0 pointer-events-none z-[4]"
-            >
-              {/* Orb 1: Upper-Left Cyan Glass Ring */}
+            <>
+              {/* Orb 0: Cyan Glass Halo Ring */}
               <div
-                className="absolute pointer-events-none transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform"
-                style={{
-                  left: isMobile ? '10px' : 'clamp(14px, 2.5vw, 42px)',
-                  top: isMobile ? '28%' : '32%',
-                  transform: isScrolled
-                    ? 'translate3d(0, -50%, 0) scale(1)'
-                    : 'translate3d(-18px, -50%, 0) scale(0.65)',
-                  opacity: isScrolled ? (isMobile ? 0.42 : 0.76) : 0,
-                  transitionDelay: isScrolled ? '40ms' : '0ms',
+                ref={(el) => {
+                  orbRefs.current[0] = el;
                 }}
+                aria-hidden="true"
+                data-orb="cyan-ring"
+                style={{ opacity: 0, willChange: 'transform, opacity' }}
+                className="unified-floating-orb fixed top-0 left-0 pointer-events-none select-none"
               >
-                <div
-                  className="anim-playful-bob-1"
-                  style={{ animationPlayState: isScrolled ? 'running' : 'paused' }}
-                >
-                  <div className="orb-ring-cyan w-5 h-5 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0" />
-                </div>
+                <div className="orb-ring-cyan w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 lg:w-14 lg:h-14 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0" />
               </div>
 
-              {/* Orb 2: Mid-Right Coral Glass Ring (cleanly centered between FloatingNavDock & BackToTop) */}
+              {/* Orb 1: Coral Glass Halo Ring */}
               <div
-                className="absolute pointer-events-none transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform"
-                style={{
-                  right: isMobile ? '10px' : 'clamp(14px, 2.5vw, 42px)',
-                  top: '52%',
-                  transform: isScrolled
-                    ? 'translate3d(0, -50%, 0) scale(1)'
-                    : 'translate3d(18px, -50%, 0) scale(0.65)',
-                  opacity: isScrolled ? (isMobile ? 0.42 : 0.76) : 0,
-                  transitionDelay: isScrolled ? '90ms' : '0ms',
+                ref={(el) => {
+                  orbRefs.current[1] = el;
                 }}
+                aria-hidden="true"
+                data-orb="coral-ring"
+                style={{ opacity: 0, willChange: 'transform, opacity' }}
+                className="unified-floating-orb fixed top-0 left-0 pointer-events-none select-none"
               >
-                <div
-                  className="anim-playful-bob-2"
-                  style={{ animationPlayState: isScrolled ? 'running' : 'paused' }}
-                >
-                  <div className="orb-ring-coral w-4 h-4 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0" />
-                </div>
+                <div className="orb-ring-coral w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full aspect-square border-[2px] sm:border-[2.5px] relative shrink-0" />
               </div>
 
-              {/* Orb 3: Lower-Left 3D Cyan Crystal Marble (balances BackToTop on bottom-right) */}
+              {/* Orb 2: 3D Glossy Cyan Crystal Marble */}
               <div
-                className="absolute pointer-events-none transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform"
-                style={{
-                  left: isMobile ? '10px' : 'clamp(20px, 3.2vw, 52px)',
-                  top: '76%',
-                  transform: isScrolled
-                    ? 'translate3d(0, -50%, 0) scale(1)'
-                    : 'translate3d(-16px, -50%, 0) scale(0.65)',
-                  opacity: isScrolled ? (isMobile ? 0.46 : 0.86) : 0,
-                  transitionDelay: isScrolled ? '140ms' : '0ms',
+                ref={(el) => {
+                  orbRefs.current[2] = el;
                 }}
+                aria-hidden="true"
+                data-orb="cyan-marble"
+                style={{ opacity: 0, willChange: 'transform, opacity' }}
+                className="unified-floating-orb fixed top-0 left-0 pointer-events-none select-none"
               >
-                <div
-                  className="anim-playful-bob-3"
-                  style={{ animationPlayState: isScrolled ? 'running' : 'paused' }}
-                >
-                  <div className="orb-marble-cyan w-3.5 h-3.5 sm:w-5.5 sm:h-5.5 lg:w-6.5 lg:h-6.5 rounded-full aspect-square relative shrink-0" />
-                </div>
+                <div className="orb-marble-cyan w-4 h-4 sm:w-5 sm:h-5 md:w-5.5 md:h-5.5 lg:w-6.5 lg:h-6.5 rounded-full aspect-square relative shrink-0" />
               </div>
-            </div>,
-            document.getElementById('portfolio-stage') || document.body
+            </>,
+            portalTarget
           )}
       </div>
     );
