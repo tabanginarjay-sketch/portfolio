@@ -197,16 +197,17 @@ export default function BeforeAfterEditCard({
           priority={priority}
         />
 
-        {/* Top Clipped Layer: BEFORE Image (GPU-promoted clip-path) */}
+        {/* Top Clipped Layer: BEFORE Image (GPU-promoted only while visible/dragging) */}
         <div
-          className={`absolute inset-0 overflow-hidden pointer-events-none will-change-[clip-path] ${
+          className={`absolute inset-0 overflow-hidden pointer-events-none ${
+            isVisible || isDragging ? 'will-change-[clip-path]' : ''
+          } ${
             isDragging
               ? ''
               : 'transition-[clip-path] duration-[1600ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
           }`}
           style={{
             clipPath: `inset(0 ${100 - sliderPos}% 0 0)`,
-            transform: 'translateZ(0)',
           }}
         >
           <Image
@@ -228,7 +229,9 @@ export default function BeforeAfterEditCard({
           aria-valuemax={100}
           aria-valuenow={Math.round(sliderPos)}
           onKeyDown={handleKeyDown}
-          className={`absolute inset-0 z-10 pointer-events-none will-change-transform ${
+          className={`absolute inset-0 z-10 pointer-events-none ${
+            isVisible || isDragging ? 'will-change-transform' : ''
+          } ${
             isDragging
               ? ''
               : 'transition-transform duration-[1600ms] ease-[cubic-bezier(0.4,0,0.2,1)]'

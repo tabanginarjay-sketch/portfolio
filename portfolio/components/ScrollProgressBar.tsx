@@ -11,16 +11,25 @@ export default function ScrollProgressBar() {
     const track = trackRef.current;
     if (!bar || !track) return;
 
+    let docHeight = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    let trackShown = false;
     let rafId = 0;
+
+    const recalcHeight = () => {
+      docHeight = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
 
     const update = () => {
       rafId = 0;
       const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
 
       bar.style.transform = `scaleX(${progress.toFixed(4)})`;
-      track.style.opacity = scrollTop > 6 ? '1' : '0';
+      const show = scrollTop > 6;
+      if (show !== trackShown) {
+        trackShown = show;
+        track.style.opacity = show ? '1' : '0';
+      }
     };
 
     const scheduleUpdate = () => {
@@ -29,14 +38,26 @@ export default function ScrollProgressBar() {
       }
     };
 
+    const onResize = () => {
+      recalcHeight();
+      scheduleUpdate();
+    };
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(recalcHeight);
+      ro.observe(document.documentElement);
+    }
+
     update();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
       window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 

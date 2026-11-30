@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 /**
  * MagneticWrap
  * Subtle cursor-following pull for primary CTA buttons (desktop fine-pointer only).
- * Automatically disabled on touch devices and prefers-reduced-motion.
+ * Caches bounding rect on mouseenter and throttles via rAF for zero layout thrashing.
  */
 export function MagneticWrap({
   children,
@@ -20,25 +20,48 @@ export function MagneticWrap({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const canAnimateRef = useRef<boolean>(false);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef<number>(0);
 
   useEffect(() => {
     canAnimateRef.current =
       window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return () => {
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
   }, []);
+
+  const handleMouseEnter = () => {
+    const el = ref.current;
+    if (!el || !canAnimateRef.current) return;
+    rectRef.current = el.getBoundingClientRect();
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (!el || !canAnimateRef.current) return;
-    const rect = el.getBoundingClientRect();
-    const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
-    const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
-    const clampedX = Math.max(-maxOffset, Math.min(maxOffset, dx));
-    const clampedY = Math.max(-maxOffset, Math.min(maxOffset, dy));
-    el.style.transform = `translate3d(${clampedX.toFixed(2)}px, ${clampedY.toFixed(2)}px, 0)`;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (rafRef.current) return;
+
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const rect = rectRef.current || el.getBoundingClientRect();
+      const dx = (clientX - (rect.left + rect.width / 2)) * strength;
+      const dy = (clientY - (rect.top + rect.height / 2)) * strength;
+      const clampedX = Math.max(-maxOffset, Math.min(maxOffset, dx));
+      const clampedY = Math.max(-maxOffset, Math.min(maxOffset, dy));
+      el.style.transform = `translate3d(${clampedX.toFixed(2)}px, ${clampedY.toFixed(2)}px, 0)`;
+    });
   };
 
   const handleMouseLeave = () => {
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    rectRef.current = null;
     const el = ref.current;
     if (!el) return;
     el.style.transform = 'translate3d(0, 0, 0)';
@@ -47,9 +70,10 @@ export function MagneticWrap({
   return (
     <div
       ref={ref}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className={`inline-block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${className}`}
+      className={`inline-block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${className}`}
     >
       {children}
     </div>
@@ -59,7 +83,7 @@ export function MagneticWrap({
 /**
  * TiltCard
  * Subtle 3D perspective tilt + cursor-reactive cyan/red ambient sheen for project cards.
- * Zero React state updates on mousemove; disabled on touch devices & reduced motion.
+ * Caches rect on enter + rAF-throttled pointer updates -> zero layout thrashing!
  */
 export function TiltCard({
   children,
@@ -76,33 +100,55 @@ export function TiltCard({
 }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const canAnimateRef = useRef<boolean>(false);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef<number>(0);
 
   useEffect(() => {
     canAnimateRef.current =
       window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return () => {
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
   }, []);
+
+  const handleMouseEnter = () => {
+    const el = cardRef.current;
+    if (!el || !canAnimateRef.current) return;
+    rectRef.current = el.getBoundingClientRect();
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = cardRef.current;
     if (!el || !canAnimateRef.current) return;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (rafRef.current) return;
 
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const px = x / rect.width - 0.5; // -0.5 .. 0.5
-    const py = y / rect.height - 0.5;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const rect = rectRef.current || el.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const px = x / rect.width - 0.5;
+      const py = y / rect.height - 0.5;
 
-    const rotY = (px * maxTilt * 2).toFixed(2);
-    const rotX = (-py * maxTilt * 2).toFixed(2);
+      const rotY = (px * maxTilt * 2).toFixed(2);
+      const rotX = (-py * maxTilt * 2).toFixed(2);
 
-    el.style.setProperty('--mx', `${x.toFixed(0)}px`);
-    el.style.setProperty('--my', `${y.toFixed(0)}px`);
-    el.style.setProperty('--tilt-active', '1');
-    el.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) translate3d(0, -5px, 0)`;
+      el.style.setProperty('--mx', `${x.toFixed(0)}px`);
+      el.style.setProperty('--my', `${y.toFixed(0)}px`);
+      el.style.setProperty('--tilt-active', '1');
+      el.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) translate3d(0, -5px, 0)`;
+    });
   };
 
   const handleMouseLeave = () => {
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    rectRef.current = null;
     const el = cardRef.current;
     if (!el) return;
     el.style.setProperty('--tilt-active', '0');
@@ -117,9 +163,10 @@ export function TiltCard({
     >
       <div
         ref={cardRef}
+        onMouseEnter={handleMouseEnter}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        className={`tilt-card-surface relative h-full transition-[transform,border-color,box-shadow] duration-300 ease-out will-change-transform ${className}`}
+        className={`tilt-card-surface relative h-full transition-[transform,border-color,box-shadow] duration-300 ease-out ${className}`}
       >
         {/* Interactive subtle cyan/red radial light sheen on desktop hover */}
         <div
@@ -134,8 +181,8 @@ export function TiltCard({
 
 /**
  * AnimatedTimeline
- * Wraps the Work Experience timeline with a scroll-linked glowing red-to-cyan progress beam
- * and a luminous pulse dot riding the active scroll edge.
+ * Wraps the Work Experience timeline with a scroll-linked glowing red-to-cyan progress beam.
+ * Viewport-gated via IntersectionObserver so 0 scroll layout reads occur when off-screen!
  */
 export function AnimatedTimeline({
   children,
@@ -162,6 +209,7 @@ export function AnimatedTimeline({
     }
 
     let rafId = 0;
+    let isNearViewport = false;
 
     const update = () => {
       rafId = 0;
@@ -178,10 +226,18 @@ export function AnimatedTimeline({
     };
 
     const scheduleUpdate = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(update);
-      }
+      if (!isNearViewport || rafId) return;
+      rafId = window.requestAnimationFrame(update);
     };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isNearViewport = entries[0]?.isIntersecting ?? false;
+        if (isNearViewport) scheduleUpdate();
+      },
+      { rootMargin: '250px 0px' }
+    );
+    observer.observe(container);
 
     update();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
@@ -189,6 +245,7 @@ export function AnimatedTimeline({
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
     };
@@ -302,7 +359,7 @@ export function SkillMeterBar({
             transform: `scaleX(${filled ? percentage / 100 : 0})`,
             transitionDelay: `${delayMs}ms`,
           }}
-          className={`h-full w-full origin-left rounded-full bg-gradient-to-r ${palette.bar} ${palette.glow} transition-transform duration-900 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform`}
+          className={`h-full w-full origin-left rounded-full bg-gradient-to-r ${palette.bar} ${palette.glow} transition-transform duration-900 ease-[cubic-bezier(0.22,1,0.36,1)]`}
         />
       </div>
     </div>
@@ -311,8 +368,8 @@ export function SkillMeterBar({
 
 /**
  * HeroParallaxLayer
- * Subtle multi-layer scroll + pointer parallax wrapper for Hero columns.
- * Strictly disabled on touch devices, small screens, and prefers-reduced-motion.
+ * Demand-driven scroll + pointer parallax wrapper for Hero columns (desktop only).
+ * Automatically sleeps when motion settles -> ZERO idle 60fps CPU/GPU usage!
  */
 export function HeroParallaxLayer({
   children,
@@ -337,48 +394,71 @@ export function HeroParallaxLayer({
 
     let targetMX = 0;
     let targetMY = 0;
+    let targetScroll = Math.min(window.scrollY, 640) * scrollSpeed;
     let curMX = 0;
     let curMY = 0;
-    let curScroll = 0;
-    let rafId = 0;
+    let curScroll = targetScroll;
+    let rafId: number | null = null;
+
+    const wake = () => {
+      if (rafId === null && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const tick = () => {
+      rafId = null;
+      if (document.hidden || window.scrollY > window.innerHeight * 1.25) return;
+
+      const dS = targetScroll - curScroll;
+      const dX = targetMX - curMX;
+      const dY = targetMY - curMY;
+
+      curScroll += dS * 0.14;
+      curMX += dX * 0.1;
+      curMY += dY * 0.1;
+
+      el.style.transform = `translate3d(${curMX.toFixed(2)}px, ${(curMY - curScroll).toFixed(2)}px, 0)`;
+
+      if (Math.abs(dS) > 0.06 || Math.abs(dX) > 0.06 || Math.abs(dY) > 0.06) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
 
     const handleMouse = (e: MouseEvent) => {
       if (window.scrollY > window.innerHeight * 1.1) return;
       targetMX = (e.clientX / window.innerWidth - 0.5) * 2 * mouseDepth;
       targetMY = (e.clientY / window.innerHeight - 0.5) * 2 * (mouseDepth * 0.65);
+      wake();
+    };
+
+    const handleScroll = () => {
+      if (window.scrollY > window.innerHeight * 1.25) return;
+      targetScroll = Math.min(window.scrollY, 640) * scrollSpeed;
+      wake();
     };
 
     const handleLeave = () => {
       targetMX = 0;
       targetMY = 0;
-    };
-
-    const tick = () => {
-      rafId = window.requestAnimationFrame(tick);
-      if (document.hidden) return;
-      const scrollY = Math.min(window.scrollY, 640);
-      curScroll += (scrollY * scrollSpeed - curScroll) * 0.14;
-      curMX += (targetMX - curMX) * 0.08;
-      curMY += (targetMY - curMY) * 0.08;
-
-      if (window.scrollY > window.innerHeight * 1.25) return;
-      el.style.transform = `translate3d(${curMX.toFixed(2)}px, ${(curMY - curScroll).toFixed(2)}px, 0)`;
+      wake();
     };
 
     window.addEventListener('mousemove', handleMouse, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
     document.documentElement.addEventListener('mouseleave', handleLeave);
-    rafId = window.requestAnimationFrame(tick);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('mousemove', handleMouse);
+      window.removeEventListener('scroll', handleScroll);
       document.documentElement.removeEventListener('mouseleave', handleLeave);
       el.style.transform = '';
     };
   }, [scrollSpeed, mouseDepth]);
 
   return (
-    <div ref={ref} className={`will-change-transform ${className}`}>
+    <div ref={ref} className={className}>
       {children}
     </div>
   );

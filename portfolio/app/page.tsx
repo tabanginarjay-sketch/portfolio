@@ -136,7 +136,7 @@ export default function PortfolioPage() {
       themeTransitionTimerRef.current = window.setTimeout(() => {
         root.classList.remove('theme-transitioning');
         themeTransitionTimerRef.current = null;
-      }, 860);
+      }, 520);
     }
   }, []);
 
@@ -1090,9 +1090,11 @@ export default function PortfolioPage() {
         }`}
         aria-hidden={!isMenuOpen}
       >
-        {/* Dark Frosted Glass Backdrop */}
+        {/* Dark Frosted Glass Backdrop (only apply GPU backdrop-blur while drawer is actually open!) */}
         <div
-          className="absolute inset-0 bg-black/80 backdrop-blur-xl transition-opacity duration-300"
+          className={`absolute inset-0 bg-black/80 transition-opacity duration-300 ${
+            isMenuOpen ? 'backdrop-blur-md' : ''
+          }`}
           onClick={() => setIsMenuOpen(false)}
         />
 
@@ -2242,7 +2244,7 @@ export default function PortfolioPage() {
                     editNotes={sample.editNotes}
                     techniques={sample.techniques}
                     delayOffsetMs={(idx % 4) * 450}
-                    priority={idx < 2}
+                    priority={false}
                   />
                 </div>
               );

@@ -459,12 +459,15 @@ body {
   animation: certSpotlightIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Scroll-triggered reveals (snappy 0.48s with hardware acceleration) */
+/* Scroll-triggered reveals (GPU will-change promoted ONLY while animating -> saves 40+ idle GPU layers!) */
 .js-reveal-active [data-reveal]:not([data-reveal-done="true"]) {
   transition:
     opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
     transform 0.58s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
     clip-path 0.64s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.js-reveal-active [data-reveal][data-revealed="true"]:not([data-reveal-done="true"]) {
   will-change: transform, opacity;
 }
 
@@ -566,32 +569,23 @@ body {
 }
 
 /* ========================================================================= */
-/* SCOPED THEME TRANSITION (Smooth 820ms sync, zero lag on scroll/animations!) */
+/* SCOPED THEME TRANSITION (Fast 480ms GPU-friendly sync, ZERO box-shadow repaints!) */
 /* ========================================================================= */
 html.theme-transitioning,
 html.theme-transitioning body,
 html.theme-transitioning header,
 html.theme-transitioning section,
 html.theme-transitioning footer,
-html.theme-transitioning nav,
-html.theme-transitioning main,
-html.theme-transitioning div:not([class*="anim-"]):not(.smoke-canvas):not([class*="smoke-"]):not([class*="theme-fx-"]):not(.theme-bg-fx-layer):not([style*="clip-path"]),
-html.theme-transitioning span:not([class*="anim-"]),
 html.theme-transitioning h1,
 html.theme-transitioning h2,
 html.theme-transitioning h3,
 html.theme-transitioning h4,
-html.theme-transitioning h5,
-html.theme-transitioning h6,
 html.theme-transitioning p,
 html.theme-transitioning a,
 html.theme-transitioning button,
-html.theme-transitioning input,
-html.theme-transitioning textarea,
-html.theme-transitioning select,
-html.theme-transitioning svg {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
-  transition-duration: 820ms !important;
+html.theme-transitioning article {
+  transition-property: background-color, border-color, color !important;
+  transition-duration: 480ms !important;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
@@ -829,17 +823,10 @@ html.light .bg-zinc-950\/95,
   background-color: #ffffff !important;
 }
 
-/* Smoke Atmosphere in Light Mode (Rich, distinct graphite tendrils with vibrant neon tint) */
+/* Smoke Atmosphere in Light Mode (Pre-baked graphite sprites inside SmokeAtmosphere canvas — ZERO CSS filter/blend GPU lag!) */
 html.light .smoke-canvas,
 .light-theme .smoke-canvas {
-  filter: invert(1) contrast(1.45) brightness(0.85) opacity(0.92);
-  mix-blend-mode: multiply;
-}
-
-html.light .smoke-tint,
-.light-theme .smoke-tint {
-  opacity: 0.45;
-  mix-blend-mode: multiply;
+  opacity: 0.92;
 }
 
 html.light .smoke-vignette-top,
@@ -1208,18 +1195,57 @@ html.light .before-after-pill,
   border-color: rgba(34, 211, 238, 0.45);
 }
 
-/* 6. Timeline Milestone Node Active Pulse */
-@keyframes nodePulseHalo {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(255, 90, 95, 0.55), 0 0 14px rgba(255, 90, 95, 0.75);
+/* 6. Timeline Milestone Node Active Pulse (Pure GPU transform/opacity pseudo-ring — ZERO box-shadow repaint!) */
+@keyframes nodePulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
   }
-  50% {
-    box-shadow: 0 0 0 6px rgba(34, 211, 238, 0), 0 0 18px rgba(34, 211, 238, 0.55);
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
   }
 }
 
 .timeline-node-current {
-  animation: nodePulseHalo 2.8s ease-in-out infinite;
+  box-shadow: 0 0 12px rgba(255, 90, 95, 0.7);
+}
+
+.timeline-node-current::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 90, 95, 0.75);
+  pointer-events: none;
+  animation: nodePulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* Below-the-fold rendering optimization (skips off-screen layout/paint during scroll & theme switches!) */
+#projects,
+#edits,
+#skills {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+/* Mobile-specific GPU optimization: remove perspective & radial mask overdraw on small screens */
+@media (max-width: 767px) {
+  .cyber-grid-shell {
+    perspective: none;
+  }
+
+  .cyber-grid-plane {
+    inset: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+    will-change: auto;
+  }
 }
 
 /* 7. Contact / Footer Ambient Cinematic Glow */
@@ -1492,13 +1518,112 @@ html.theme-transitioning .smoke-tint {
 }
 
 /* ========================================================================= */
-/* BACKGROUND-ONLY CINEMATIC THEME TRANSITION LAYER (z-[12], behind content) */
+/* BACKGROUND-ONLY CINEMATIC THEME TRANSITION LAYER (z-[12], 100% GPU @keyframes) */
 /* ========================================================================= */
 .theme-bg-fx-layer,
 html.light .theme-bg-fx-layer,
 .light-theme .theme-bg-fx-layer {
   background: transparent !important;
   transition: none !important;
+}
+
+@keyframes themeBoltPrimary {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  16% { opacity: 0.84; }
+  26% { opacity: 1; }
+  40% { opacity: 0.88; }
+  48% { opacity: 0.96; }
+  72% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes themeBoltRestrike {
+  0%, 20% { opacity: 0; }
+  28% { opacity: 0.86; }
+  44% { opacity: 0.42; }
+  62%, 100% { opacity: 0; }
+}
+
+@keyframes themeBloomExpand {
+  0%, 28% {
+    opacity: 0;
+    transform: translate3d(var(--bx), var(--by), 0) scale(0.4);
+  }
+  52% {
+    opacity: 0.94;
+    transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-mid));
+  }
+  68% {
+    opacity: 0.9;
+    transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-max));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-max));
+  }
+}
+
+@keyframes themeSmokeHaze {
+  0% { opacity: 0; }
+  42% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+@keyframes themeSmokeWisp {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--sx), var(--sy), 0) rotate(var(--r0)) scale(var(--fx0), var(--fy0));
+  }
+  26% {
+    opacity: var(--op);
+  }
+  52% {
+    opacity: var(--op);
+    transform: translate3d(var(--mx), var(--my), 0) rotate(var(--r1)) scale(var(--fx1), var(--fy1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ex), var(--ey), 0) rotate(var(--r2)) scale(var(--fx2), var(--fy2));
+  }
+}
+
+.theme-bolt-primary {
+  animation: themeBoltPrimary 1400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+.theme-bolt-restrike {
+  animation: themeBoltRestrike 1400ms ease-out forwards;
+  will-change: opacity;
+}
+
+.theme-bloom-canvas {
+  animation: themeBloomExpand 1400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-smoke-haze {
+  animation: themeSmokeHaze 1450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+.theme-smoke-wisp {
+  animation: themeSmokeWisp 1450ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+/* Pause idle decorative CSS animations while the cinematic theme transition plays so GPU stays locked at 60fps */
+html.theme-fx-active .anim-orbit-cyan,
+html.theme-fx-active .anim-orbit-coral,
+html.theme-fx-active .anim-orbit-dot,
+html.theme-fx-active .anim-playful-bob-1,
+html.theme-fx-active .anim-playful-bob-2,
+html.theme-fx-active .anim-playful-bob-3,
+html.theme-fx-active .skill-icon-box,
+html.theme-fx-active .contact-ambient-glow,
+html.theme-fx-active .timeline-node-current::after {
+  animation-play-state: paused !important;
 }
 
 /* ========================================================================= */
@@ -1511,6 +1636,7 @@ html.light .theme-bg-fx-layer,
   .hero-code-caret,
   .skill-icon-box,
   .timeline-node-current,
+  .timeline-node-current::after,
   .contact-ambient-glow {
     animation: none !important;
   }

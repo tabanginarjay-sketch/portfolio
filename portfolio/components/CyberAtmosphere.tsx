@@ -21,7 +21,6 @@ interface LightStreak {
   vx: number;
   vy: number;
   length: number;
-  alpha: number;
   maxAlpha: number;
   life: number;
   maxLife: number;
@@ -45,32 +44,27 @@ export default function CyberAtmosphere() {
     if (!ctx) return;
 
     let isLightMode = document.documentElement.classList.contains('light');
-    const themeObserver = new MutationObserver(() => {
-      isLightMode = document.documentElement.classList.contains('light');
-    });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
+    let isThemeFxPaused = document.documentElement.classList.contains('theme-fx-active');
+    let isPageHidden = document.hidden;
 
-    // Low-resolution internal canvas (0.75x) for silky ~30fps particle motion with minimal GPU load
-    const SCALE = 0.75;
-    let width = Math.round(window.innerWidth * SCALE);
-    let height = Math.round(window.innerHeight * SCALE);
     let isMobile = window.innerWidth < 768;
+    let scale = isMobile ? 0.5 : 0.68;
+    let width = Math.max(Math.round(window.innerWidth * scale), 200);
+    let height = Math.max(Math.round(window.innerHeight * scale), 280);
 
     const resize = () => {
       isMobile = window.innerWidth < 768;
-      width = Math.max(Math.round(window.innerWidth * SCALE), 240);
-      height = Math.max(Math.round(window.innerHeight * SCALE), 320);
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
+      scale = isMobile ? 0.5 : 0.68;
+      const nextW = Math.max(Math.round(window.innerWidth * scale), 200);
+      const nextH = Math.max(Math.round(window.innerHeight * scale), 280);
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        width = canvas.width = nextW;
+        height = canvas.height = nextH;
       }
     };
     resize();
 
-    const particleCount = isMobile ? 15 : 28;
+    const particleCount = isMobile ? 10 : 22;
     const particles: DustParticle[] = Array.from({ length: particleCount }, (_, i) => {
       const colorRoll = i % 5;
       const color: DustParticle['color'] =
@@ -78,60 +72,63 @@ export default function CyberAtmosphere() {
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: -0.08 - Math.random() * 0.24,
-        size: 0.9 + Math.random() * 1.4,
-        alpha: 0.14 + Math.random() * 0.26,
+        vx: (Math.random() - 0.5) * 0.2,
+        vy: -0.07 - Math.random() * 0.2,
+        size: 0.95 + Math.random() * 1.3,
+        alpha: 0.14 + Math.random() * 0.25,
         phase: Math.random() * Math.PI * 2,
-        twinkleSpeed: 0.015 + Math.random() * 0.02,
+        twinkleSpeed: 0.015 + Math.random() * 0.018,
         color,
-        shape: i % 6 === 0 ? 'bit' : 'dot',
+        shape: i % 5 === 0 ? 'bit' : 'dot',
       };
     });
 
     const streaks: LightStreak[] = [];
-    let nextStreakIn = 900 + Math.random() * 1400;
+    let nextStreakIn = 1200 + Math.random() * 1600;
 
     const spawnStreak = () => {
-      if (streaks.length >= 2) return;
+      if (streaks.length >= (isMobile ? 1 : 2)) return;
       const fromLeft = Math.random() > 0.45;
       const color: 'cyan' | 'red' = Math.random() > 0.46 ? 'cyan' : 'red';
-      const speed = (isMobile ? 2.4 : 3.4) + Math.random() * 2.2;
+      const speed = (isMobile ? 2.2 : 3.2) + Math.random() * 2.0;
       const angle = fromLeft
         ? (Math.random() - 0.5) * 0.22
         : Math.PI + (Math.random() - 0.5) * 0.22;
 
       streaks.push({
-        x: fromLeft ? -140 : width + 140,
+        x: fromLeft ? -120 : width + 120,
         y: height * (0.12 + Math.random() * 0.76),
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        length: (isMobile ? 95 : 170) + Math.random() * 120,
-        alpha: 0,
-        maxAlpha: color === 'cyan' ? 0.24 : 0.22,
+        length: (isMobile ? 80 : 155) + Math.random() * 100,
+        maxAlpha: color === 'cyan' ? 0.23 : 0.21,
         life: 0,
-        maxLife: 110 + Math.random() * 70,
+        maxLife: 105 + Math.random() * 65,
         color,
       });
     };
 
-    // Multi-layer scroll parallax + mouse ambient spotlight (desktop fine-pointer only)
-    let scrollParallaxY = 0;
-    let targetScrollY = 0;
+    // Scroll parallax & mouse spotlight (mutated ONLY when moving, never idle!)
+    let scrollParallaxY = window.scrollY;
+    let targetScrollY = window.scrollY;
     let mouseX = window.innerWidth * 0.5;
     let mouseY = window.innerHeight * 0.35;
     let spotX = mouseX;
     let spotY = mouseY;
     let pointerActive = false;
+    let gridDirty = false;
+    let spotDirty = false;
 
     const handleScroll = () => {
       targetScrollY = window.scrollY;
+      gridDirty = true;
     };
 
     const handleMouseMove = (e: MouseEvent) => {
-      if (!isFinePointer) return;
+      if (!isFinePointer || isThemeFxPaused) return;
       mouseX = e.clientX;
       mouseY = e.clientY;
+      spotDirty = true;
       if (!pointerActive && spotlightRef.current) {
         pointerActive = true;
         spotlightRef.current.style.opacity = '1';
@@ -140,56 +137,67 @@ export default function CyberAtmosphere() {
 
     const handleMouseLeave = () => {
       pointerActive = false;
+      spotDirty = false;
       if (spotlightRef.current) {
         spotlightRef.current.style.opacity = '0';
       }
     };
 
-    let isPageHidden = document.hidden;
-    const handleVisibility = () => {
-      isPageHidden = document.hidden;
+    let rafId: number | null = null;
+    let lastDrawTime = 0;
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
     };
 
-    window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    document.addEventListener('visibilitychange', handleVisibility);
-    if (isFinePointer) {
-      window.addEventListener('mousemove', handleMouseMove, { passive: true });
-      document.documentElement.addEventListener('mouseleave', handleMouseLeave);
-    }
-
-    let rafId = 0;
-    let lastDrawTime = 0;
-    const FRAME_INTERVAL = 33; // ~30fps cap for background particles
+    const startLoop = () => {
+      if (!isPageHidden && !isThemeFxPaused && rafId === null) {
+        lastDrawTime = 0;
+        rafId = window.requestAnimationFrame(animate);
+      }
+    };
 
     const animate = (now: number) => {
+      if (isPageHidden || isThemeFxPaused) {
+        rafId = null;
+        return;
+      }
       rafId = window.requestAnimationFrame(animate);
-      if (isPageHidden) return;
 
-      // Smooth 60fps mouse ambient light & subtle grid scroll parallax (GPU transform only)
-      scrollParallaxY += (targetScrollY - scrollParallaxY) * 0.1;
-      if (gridRef.current && isFinePointer) {
+      // Update grid & mouse spotlight ONLY when actually converging (0 idle style writes!)
+      if (gridDirty && gridRef.current && isFinePointer) {
+        const diff = targetScrollY - scrollParallaxY;
+        if (Math.abs(diff) < 0.25) {
+          scrollParallaxY = targetScrollY;
+          gridDirty = false;
+        } else {
+          scrollParallaxY += diff * 0.12;
+        }
         const offsetY = -(scrollParallaxY * 0.045) % 64;
         gridRef.current.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0)`;
       }
 
-      if (isFinePointer && spotlightRef.current && pointerActive) {
-        spotX += (mouseX - spotX) * 0.1;
-        spotY += (mouseY - spotY) * 0.1;
+      if (spotDirty && isFinePointer && spotlightRef.current && pointerActive) {
+        const dx = mouseX - spotX;
+        const dy = mouseY - spotY;
+        if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
+          spotX = mouseX;
+          spotY = mouseY;
+          spotDirty = false;
+        } else {
+          spotX += dx * 0.12;
+          spotY += dy * 0.12;
+        }
         spotlightRef.current.style.transform = `translate3d(${(spotX - 240).toFixed(1)}px, ${(spotY - 240).toFixed(1)}px, 0)`;
       }
 
-      const elapsed = now - lastDrawTime;
-      if (elapsed < FRAME_INTERVAL) return;
+      const frameInterval = isMobile ? 46 : 34; // ~22fps mobile, ~29fps desktop
+      const elapsed = lastDrawTime === 0 ? frameInterval : now - lastDrawTime;
+      if (lastDrawTime !== 0 && elapsed < frameInterval) return;
       lastDrawTime = now;
-
-      // Keep internal resolution synced even if viewport resized right after hydration
-      const targetW = Math.max(Math.round(window.innerWidth * SCALE), 240);
-      const targetH = Math.max(Math.round(window.innerHeight * SCALE), 320);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        width = canvas.width = targetW;
-        height = canvas.height = targetH;
-      }
 
       ctx.clearRect(0, 0, width, height);
 
@@ -200,12 +208,12 @@ export default function CyberAtmosphere() {
         p.y += p.vy;
         p.phase += p.twinkleSpeed;
 
-        if (p.y < -12) {
-          p.y = height + 12;
+        if (p.y < -10) {
+          p.y = height + 10;
           p.x = Math.random() * width;
         }
-        if (p.x < -12) p.x = width + 12;
-        if (p.x > width + 12) p.x = -12;
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
 
         const twinkle = 0.55 + 0.45 * Math.sin(p.phase);
         const alpha = p.alpha * twinkle * (isLightMode ? 0.88 : 1);
@@ -224,20 +232,16 @@ export default function CyberAtmosphere() {
             : `rgba(226, 232, 240, ${(alpha * 0.75).toFixed(3)})`;
         }
 
-        if (p.shape === 'bit') {
-          ctx.fillRect(p.x, p.y, p.size * 1.5, p.size * 1.5);
-        } else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        // Fast fillRect for crisp tiny dots/bits (avoids 28 path allocations per frame on mobile)
+        const s = p.shape === 'bit' ? p.size * 1.6 : p.size * 1.35;
+        ctx.fillRect(p.x, p.y, s, s);
       }
 
       // 2. Occasional Sleek Cyan & Coral-Red Light Streaks
       nextStreakIn -= elapsed;
       if (nextStreakIn <= 0) {
         spawnStreak();
-        nextStreakIn = (isMobile ? 4200 : 2800) + Math.random() * 2600;
+        nextStreakIn = (isMobile ? 4800 : 3000) + Math.random() * 2600;
       }
 
       for (let i = streaks.length - 1; i >= 0; i--) {
@@ -274,7 +278,7 @@ export default function CyberAtmosphere() {
         grad.addColorStop(1, `rgba(${rgb}, ${currentAlpha.toFixed(3)})`);
 
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
         ctx.lineTo(s.x, s.y);
@@ -282,22 +286,54 @@ export default function CyberAtmosphere() {
 
         if (
           s.life >= s.maxLife ||
-          s.x < -s.length - 180 ||
-          s.x > width + s.length + 180
+          s.x < -s.length - 160 ||
+          s.x > width + s.length + 160
         ) {
           streaks.splice(i, 1);
         }
       }
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    const themeObserver = new MutationObserver(() => {
+      isLightMode = document.documentElement.classList.contains('light');
+      isThemeFxPaused = document.documentElement.classList.contains('theme-fx-active');
+      if (isThemeFxPaused) stopLoop();
+      else startLoop();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
+    const handleVisibility = () => {
+      isPageHidden = document.hidden;
+      if (isPageHidden) stopLoop();
+      else startLoop();
+    };
+
+    let resizeTimer: ReturnType<typeof setTimeout>;
+    const handleResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 160);
+    };
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    if (isFinePointer) {
+      window.addEventListener('scroll', handleScroll, { passive: true });
+      window.addEventListener('mousemove', handleMouseMove, { passive: true });
+      document.documentElement.addEventListener('mouseleave', handleMouseLeave);
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    startLoop();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', handleScroll);
+      stopLoop();
+      clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibility);
       if (isFinePointer) {
+        window.removeEventListener('scroll', handleScroll);
         window.removeEventListener('mousemove', handleMouseMove);
         document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       }
