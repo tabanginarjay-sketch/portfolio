@@ -66,8 +66,8 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
 
     return (
       <div className={`relative flex items-center justify-center select-none ${className}`}>
-        {/* 1. Hero 3D Continuous Orbital Halo System — pauses automatically when scrolled out of Hero! */}
-        <div className="absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-0 h-0 pointer-events-none">
+        {/* 1. Hero 3D Continuous Orbital Halo System — refined subtlety, pauses automatically when scrolled! */}
+        <div className="hero-orbit-group absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-0 h-0 pointer-events-none opacity-80">
           {/* A. Hero Cyan Glowing Ring */}
           <div
             className={`absolute w-0 h-0 anim-orbit-cyan pointer-events-none transition-[opacity,transform] duration-220 ease-out ${
@@ -132,12 +132,12 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
           {children}
         </div>
 
-        {/* 3. Global Playful Display Margin Floating Shapes — animations pause when hidden at top! */}
+        {/* 3. Subtle Outer-Margin Accents on Wide Desktop Only (hidden on mobile/laptop so they NEVER overlap buttons or cards!) */}
         {mounted &&
           createPortal(
             <div
               aria-hidden="true"
-              className="fixed inset-0 pointer-events-none z-40"
+              className="fixed inset-0 pointer-events-none z-[14] hidden 2xl:block"
             >
               {/* Ball 1: Cyan Circular Ring */}
               <div
@@ -149,10 +149,10 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
                   transitionDelay: isScrolled ? '0ms' : '80ms',
                   ...(isScrolled
                     ? {
-                        left: isMobile ? '4px' : 'clamp(16px, 3.5vw, 48px)',
+                        left: isMobile ? '4px' : 'clamp(16px, 2.5vw, 40px)',
                         top: isMobile ? '32%' : '38%',
                         transform: 'translate3d(0, -50%, 0) scale(1)',
-                        opacity: 0.95,
+                        opacity: 0.45,
                       }
                     : {
                         left: startLeft,
@@ -189,10 +189,10 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
                   transitionDelay: isScrolled ? '50ms' : '40ms',
                   ...(isScrolled
                     ? {
-                        right: isMobile ? '4px' : 'clamp(16px, 3.5vw, 48px)',
+                        right: isMobile ? '4px' : 'clamp(16px, 2.5vw, 40px)',
                         top: isMobile ? '74%' : '64%',
                         transform: 'translate3d(0, -50%, 0) scale(1)',
-                        opacity: 0.95,
+                        opacity: 0.45,
                       }
                     : {
                         right: isMobile ? 'calc(100% - 72%)' : '50%',
@@ -229,10 +229,10 @@ export default function GeometricShapes({ children, className = '' }: GeometricS
                   transitionDelay: isScrolled ? '100ms' : '0ms',
                   ...(isScrolled
                     ? {
-                        right: isMobile ? '6px' : 'clamp(20px, 4.5vw, 64px)',
+                        right: isMobile ? '6px' : 'clamp(20px, 3.2vw, 48px)',
                         top: isMobile ? '12%' : '20%',
                         transform: 'translate3d(0, -50%, 0) scale(1)',
-                        opacity: 1,
+                        opacity: 0.5,
                       }
                     : {
                         right: isMobile ? 'calc(100% - 72%)' : '50%',

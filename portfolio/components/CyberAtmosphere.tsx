@@ -237,11 +237,11 @@ export default function CyberAtmosphere() {
         ctx.fillRect(p.x, p.y, s, s);
       }
 
-      // 2. Occasional Sleek Cyan & Coral-Red Light Streaks
+      // 2. Occasional subtle Cyan & Coral-Red Light Streaks (calm cadence so they never compete with content)
       nextStreakIn -= elapsed;
       if (nextStreakIn <= 0) {
         spawnStreak();
-        nextStreakIn = (isMobile ? 4800 : 3000) + Math.random() * 2600;
+        nextStreakIn = (isMobile ? 6500 : 4800) + Math.random() * 3200;
       }
 
       for (let i = streaks.length - 1; i >= 0; i--) {

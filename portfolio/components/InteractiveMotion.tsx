@@ -88,8 +88,8 @@ export function MagneticWrap({
 export function TiltCard({
   children,
   className = '',
-  maxTilt = 4.2,
-  reveal = 'zoom',
+  maxTilt = 1.8,
+  reveal = 'up',
   revealDelayMs = 0,
 }: {
   children: React.ReactNode;
@@ -139,7 +139,7 @@ export function TiltCard({
       el.style.setProperty('--mx', `${x.toFixed(0)}px`);
       el.style.setProperty('--my', `${y.toFixed(0)}px`);
       el.style.setProperty('--tilt-active', '1');
-      el.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) translate3d(0, -5px, 0)`;
+      el.style.transform = `perspective(1200px) rotateX(${rotX}deg) rotateY(${rotY}deg) translate3d(0, -4px, 0)`;
     });
   };
 

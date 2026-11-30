@@ -7,25 +7,15 @@ interface CodeSnippet {
   tokens: Array<{ text: string; tone: 'keyword' | 'accent' | 'ink' | 'muted' }>;
 }
 
+// Curated, compact developer expressions that fit cleanly inside the exact inline "Ar-jay" space
 const CODE_SNIPPETS: CodeSnippet[] = [
   {
-    raw: 'const arjay = developer;',
+    raw: 'const arjay = dev;',
     tokens: [
       { text: 'const ', tone: 'keyword' },
       { text: 'arjay', tone: 'accent' },
       { text: ' = ', tone: 'muted' },
-      { text: 'developer', tone: 'ink' },
-      { text: ';', tone: 'keyword' },
-    ],
-  },
-  {
-    raw: 'function build() => ui;',
-    tokens: [
-      { text: 'function ', tone: 'keyword' },
-      { text: 'build', tone: 'accent' },
-      { text: '() ', tone: 'muted' },
-      { text: '=> ', tone: 'keyword' },
-      { text: 'ui', tone: 'ink' },
+      { text: 'dev', tone: 'ink' },
       { text: ';', tone: 'keyword' },
     ],
   },
@@ -40,30 +30,39 @@ const CODE_SNIPPETS: CodeSnippet[] = [
     ],
   },
   {
-    raw: 'export default creator;',
+    raw: 'build(web, mobile);',
+    tokens: [
+      { text: 'build', tone: 'accent' },
+      { text: '(', tone: 'keyword' },
+      { text: 'web', tone: 'ink' },
+      { text: ', ', tone: 'muted' },
+      { text: 'mobile', tone: 'ink' },
+      { text: ');', tone: 'keyword' },
+    ],
+  },
+  {
+    raw: 'export default dev;',
     tokens: [
       { text: 'export default ', tone: 'keyword' },
-      { text: 'creator', tone: 'accent' },
+      { text: 'dev', tone: 'accent' },
       { text: ';', tone: 'keyword' },
     ],
   },
 ];
 
 const TARGET_NAME = 'Ar-jay';
-const GLYPHS = '01<>/{}[]$#=;:*_+-~%&';
+const DECODE_CHARS = 'abcdefghijklmnopqrstuvwxyz<>/=();';
 
-type Phase = 'idle' | 'glitch-out' | 'scramble-in' | 'code' | 'reconstruct';
+type Phase = 'name' | 'morph-to-code' | 'code' | 'morph-to-name';
 
-function randomGlyph(): string {
-  return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+function deterministicGlyph(seed: number): string {
+  return DECODE_CHARS[Math.abs(seed) % DECODE_CHARS.length];
 }
 
 export default function HeroGlitchName() {
   const wrapperRef = useRef<HTMLSpanElement | null>(null);
-  const [phase, setPhase] = useState<Phase>('idle');
-  // Keep serif text (max 6 chars) strictly separate from inline code text so serif never overflows!
-  const [serifText, setSerifText] = useState<string>(TARGET_NAME);
-  const [codeText, setCodeText] = useState<string>(CODE_SNIPPETS[0].raw);
+  const [phase, setPhase] = useState<Phase>('name');
+  const [displayText, setDisplayText] = useState<string>(TARGET_NAME);
   const [snippetIdx, setSnippetIdx] = useState<number>(0);
   const isVisibleRef = useRef<boolean>(true);
   const triggerCycleRef = useRef<(() => void) | null>(null);
@@ -104,7 +103,7 @@ export default function HeroGlitchName() {
       schedule(() => {
         if (cancelled) return;
         if (!isVisibleRef.current || document.hidden) {
-          scheduleNextCycle(1800);
+          scheduleNextCycle(2000);
           return;
         }
         runCycle();
@@ -119,87 +118,76 @@ export default function HeroGlitchName() {
       setSnippetIdx(currentIndex);
       currentIndex = (currentIndex + 1) % CODE_SNIPPETS.length;
 
-      // Phase 1: Brief RGB chromatic glitch on "Ar-jay" (240ms)
-      setSerifText(TARGET_NAME);
-      setPhase('glitch-out');
+      // Phase 1: Calm, single-layer progressive decode from "Ar-jay" -> code snippet (~360ms)
+      const target = snippet.raw;
+      const steps = 8;
+      let step = 0;
+      setPhase('morph-to-code');
 
-      schedule(() => {
+      const tickToCode = () => {
         if (cancelled) return;
-        // Phase 2: Rapid scramble decode into code snippet inside the compact monospace pill (400ms)
-        const target = snippet.raw;
-        const steps = 10;
-        let step = 0;
-
-        const tickScrambleIn = () => {
-          if (cancelled) return;
-          step += 1;
-          const progress = step / steps;
-          const lockedCount = Math.floor(progress * target.length);
-          let nextStr = '';
-          for (let i = 0; i < target.length; i++) {
-            if (target[i] === ' ') {
-              nextStr += ' ';
-            } else if (i < lockedCount) {
-              nextStr += target[i];
-            } else {
-              nextStr += randomGlyph();
-            }
-          }
-          setCodeText(nextStr);
-          if (step === 1) {
-            setPhase('scramble-in');
-          }
-
-          if (step < steps) {
-            schedule(tickScrambleIn, 38);
+        step += 1;
+        const locked = Math.floor((step / steps) * target.length);
+        let out = '';
+        for (let i = 0; i < target.length; i++) {
+          if (target[i] === ' ') {
+            out += ' ';
+          } else if (i < locked) {
+            out += target[i];
+          } else if (i < locked + 2) {
+            out += deterministicGlyph(i * 7 + step * 13);
           } else {
-            // Phase 3: Crisp syntax-highlighted code hold (1650ms)
-            setCodeText(target);
-            setPhase('code');
-
-            schedule(() => {
-              if (cancelled) return;
-              // Phase 4: Reconstruct smoothly back into "Ar-jay" (400ms)
-              const reconSteps = 10;
-              let rStep = 0;
-
-              const tickReconstruct = () => {
-                if (cancelled) return;
-                rStep += 1;
-                const rProgress = rStep / reconSteps;
-                const locked = Math.floor(rProgress * TARGET_NAME.length);
-                let out = '';
-                for (let i = 0; i < TARGET_NAME.length; i++) {
-                  if (i < locked) {
-                    out += TARGET_NAME[i];
-                  } else {
-                    out += randomGlyph();
-                  }
-                }
-                setSerifText(out);
-                if (rStep === 1) {
-                  setPhase('reconstruct');
-                }
-
-                if (rStep < reconSteps) {
-                  schedule(tickReconstruct, 38);
-                } else {
-                  setSerifText(TARGET_NAME);
-                  setPhase('idle');
-                  cycleRunning = false;
-                  // Repeat every 5.6 - 6.4 seconds
-                  const nextDelay = 5600 + Math.floor(Math.random() * 800);
-                  scheduleNextCycle(nextDelay);
-                }
-              };
-
-              tickReconstruct();
-            }, 1650);
+            out += ' ';
           }
-        };
+        }
+        setDisplayText(out.trimEnd());
 
-        tickScrambleIn();
-      }, 240);
+        if (step < steps) {
+          schedule(tickToCode, 42);
+        } else {
+          // Phase 2: Clean syntax-highlighted inline code hold (2200ms)
+          setDisplayText(target);
+          setPhase('code');
+
+          schedule(() => {
+            if (cancelled) return;
+            // Phase 3: Smooth single-layer resolve back into serif "Ar-jay" (~320ms)
+            const backSteps = 7;
+            let bStep = 0;
+            setPhase('morph-to-name');
+
+            const tickToName = () => {
+              if (cancelled) return;
+              bStep += 1;
+              const lockedName = Math.floor((bStep / backSteps) * TARGET_NAME.length);
+              let outName = '';
+              for (let i = 0; i < TARGET_NAME.length; i++) {
+                if (i < lockedName) {
+                  outName += TARGET_NAME[i];
+                } else {
+                  outName += deterministicGlyph(i * 11 + bStep * 5);
+                }
+              }
+              setDisplayText(outName);
+
+              if (bStep < backSteps) {
+                schedule(tickToName, 42);
+              } else {
+                setDisplayText(TARGET_NAME);
+                setPhase('name');
+                cycleRunning = false;
+                // Calm 6.0 - 6.8s breathing interval between cycles
+                const nextDelay = 6000 + Math.floor(Math.random() * 800);
+                scheduleNextCycle(nextDelay);
+              }
+            };
+
+            tickToName();
+          }, 2200);
+        }
+      };
+
+      tickToCode();
     };
 
     triggerCycleRef.current = () => {
@@ -209,8 +197,8 @@ export default function HeroGlitchName() {
       }
     };
 
-    // Initial cycle fires gently 3.2s after load so visitors clearly see "Ar-jay" first
-    scheduleNextCycle(3200);
+    // Hold pure "Ar-jay" for 4.2s on initial visit so the user always sees the clean name first
+    scheduleNextCycle(4200);
 
     return () => {
       cancelled = true;
@@ -221,86 +209,58 @@ export default function HeroGlitchName() {
   }, []);
 
   const currentSnippet = CODE_SNIPPETS[snippetIdx];
-  const isCodePhase = phase === 'scramble-in' || phase === 'code';
-  const isGlitching = phase === 'glitch-out' || phase === 'reconstruct';
+  const isCodeVisual = phase === 'morph-to-code' || phase === 'code';
 
   return (
     <span
       ref={wrapperRef}
       onMouseEnter={() => {
-        if (phase === 'idle' && triggerCycleRef.current) {
+        if (phase === 'name' && triggerCycleRef.current) {
           triggerCycleRef.current();
         }
       }}
       data-hero-glitch-phase={phase}
       className="hero-glitch-root relative inline-block align-baseline text-[#FF5A5F]"
     >
-      {/* Screen-reader accessible canonical name */}
+      {/* Screen-reader canonical text (visually hidden) */}
       <span className="sr-only">{TARGET_NAME}</span>
 
-      {/* Invisible layout anchor — strictly preserves exact line-height & width (0 CLS) */}
+      {/* Invisible layout anchor strictly reserves exact serif width & baseline (0 CLS) */}
       <span aria-hidden="true" className="invisible select-none">
         {TARGET_NAME}
       </span>
 
-      {/* Serif "Ar-jay" layer + Cyan/Red Chromatic Split echoes (NEVER receives 24-char code text) */}
+      {/* SINGLE visually readable active text layer — ZERO duplicate ghost copies, ZERO floating box clutter */}
       <span
         aria-hidden="true"
-        className={`absolute inset-0 inline-flex items-baseline whitespace-nowrap transition-opacity duration-75 ${
-          isCodePhase ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
+        className="absolute inset-0 inline-flex items-baseline whitespace-nowrap"
       >
-        <span className={`relative inline-block ${isGlitching ? 'hero-glitch-core' : ''}`}>
-          {serifText}
-        </span>
-
-        {isGlitching && (
-          <>
-            <span
-              className="hero-glitch-cyan pointer-events-none absolute inset-0 text-[#22D3EE] select-none"
-              aria-hidden="true"
-            >
-              {serifText}
-            </span>
-            <span
-              className="hero-glitch-red pointer-events-none absolute inset-0 text-[#FF5A5F] select-none"
-              aria-hidden="true"
-            >
-              {serifText}
-            </span>
-          </>
-        )}
-      </span>
-
-      {/* Inline Futuristic Hacker Code Layer (zero layout shift, exact monospace spacing via whitespace-pre) */}
-      <span
-        aria-hidden="true"
-        className={`hero-code-pill pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-40 inline-flex items-center whitespace-pre rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1.5 font-mono font-semibold tracking-[-0.02em] text-[9.5px] min-[390px]:text-[10.5px] sm:text-[14.5px] md:text-[12px] lg:text-[15.5px] xl:text-[20px] leading-none transition-[opacity,transform] duration-150 ${
-          isCodePhase ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-        }`}
-      >
-        {phase === 'code' ? (
-          <span className="inline-flex items-center whitespace-pre">
-            {currentSnippet.tokens.map((tok, i) => (
-              <span
-                key={i}
-                className={`whitespace-pre ${
-                  tok.tone === 'keyword'
-                    ? 'hero-code-keyword text-[#22D3EE] drop-shadow-[0_0_8px_rgba(34,211,238,0.45)]'
-                    : tok.tone === 'accent'
-                      ? 'text-[#FF5A5F] drop-shadow-[0_0_8px_rgba(255,90,95,0.45)]'
-                      : tok.tone === 'muted'
-                        ? 'hero-code-muted text-zinc-400'
-                        : 'hero-code-ink text-white'
-                }`}
-              >
-                {tok.text}
-              </span>
-            ))}
-            <span className="hero-code-caret ml-1 inline-block h-[1em] w-[0.45em] bg-[#22D3EE] align-middle" />
+        {isCodeVisual ? (
+          <span className="hero-inline-code inline-flex items-baseline self-center whitespace-pre border-b border-[#22D3EE]/35 pb-0.5 font-mono font-medium tracking-[-0.02em] text-[11px] min-[390px]:text-[12px] sm:text-[15.5px] md:text-[12px] lg:text-[15.5px] xl:text-[19px] leading-none transition-opacity duration-200">
+            {phase === 'code' ? (
+              currentSnippet.tokens.map((tok, i) => (
+                <span
+                  key={i}
+                  className={
+                    tok.tone === 'keyword'
+                      ? 'hero-code-keyword text-[#22D3EE]'
+                      : tok.tone === 'accent'
+                        ? 'text-[#FF5A5F]'
+                        : tok.tone === 'muted'
+                          ? 'hero-code-muted text-zinc-400'
+                          : 'hero-code-ink text-white'
+                  }
+                >
+                  {tok.text}
+                </span>
+              ))
+            ) : (
+              <span className="hero-code-scramble text-[#22D3EE]/85">{displayText}</span>
+            )}
+            <span className="hero-code-caret ml-1 inline-block h-[0.95em] w-[2px] rounded-full bg-[#22D3EE] align-baseline" />
           </span>
         ) : (
-          <span className="hero-code-scramble whitespace-pre text-[#22D3EE]/90">{codeText}</span>
+          <span className="inline-block transition-opacity duration-200">{displayText}</span>
         )}
       </span>
     </span>

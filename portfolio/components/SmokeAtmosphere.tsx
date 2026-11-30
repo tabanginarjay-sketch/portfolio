@@ -138,7 +138,7 @@ export default function SmokeAtmosphere() {
       // Dark mode: pure photographic screen blend; Light mode: pre-baked alpha graphite source-over (ZERO CSS filter!)
       ctx.globalCompositeOperation = isLightMode ? 'source-over' : 'screen';
       const activeSet = isLightMode ? lightImages : darkImages;
-      const alphaBoost = isLightMode ? 1.35 : 1;
+      const alphaBoost = isLightMode ? 0.88 : 1;
 
       for (let i = 0; i < ribbons.length; i++) {
         const r = ribbons[i];

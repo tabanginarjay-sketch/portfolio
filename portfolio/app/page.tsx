@@ -1392,31 +1392,29 @@ export default function PortfolioPage() {
                   <span>Available for IT Internship &amp; Junior Dev Roles</span>
                 </div>
 
-                <div>
+                <div className="space-y-1.5">
                   <span
                     style={{ '--delay': '240ms' } as React.CSSProperties}
-                    className="hero-anim-right text-[#FF5A5F] text-[11px] sm:text-xs font-bold uppercase tracking-wider block"
+                    className="hero-anim-right inline-flex items-center gap-2 text-[#FF5A5F] text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em]"
                   >
+                    <span className="h-[2px] w-4 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
                     Profile &amp; Vision
                   </span>
 
                   <h2
                     style={{ '--delay': '295ms' } as React.CSSProperties}
-                    className="hero-anim-right text-[15px] sm:text-lg md:text-base lg:text-xl xl:text-2xl font-bold text-white leading-snug pr-20 md:pr-0"
+                    className="hero-anim-right font-serif text-lg sm:text-xl md:text-lg lg:text-2xl xl:text-[26px] font-bold tracking-[-0.015em] text-white leading-[1.22] pr-12 md:pr-0"
                   >
-                    Full-Stack Web Engineering <br className="hidden md:block" />
-                    &amp; User-Centered Design <br className="hidden md:block" />
-                    <span className="text-zinc-400 font-medium text-xs sm:text-sm md:text-xs lg:text-sm block pt-1">
-                      Freelance Photo &amp; Video Editor &bull; Customer Service Professional
-                    </span>
+                    Engineering Functional, <br className="hidden md:block" />
+                    User-Centered Products
                   </h2>
                 </div>
 
                 <p
                   style={{ '--delay': '355ms' } as React.CSSProperties}
-                  className="hero-anim-right text-zinc-300 text-xs sm:text-sm md:text-xs lg:text-sm leading-relaxed max-w-sm pt-0.5 lg:pt-1"
+                  className="hero-anim-right text-zinc-300/90 text-xs sm:text-sm md:text-[13px] lg:text-sm leading-[1.7] max-w-sm pt-0.5"
                 >
-                  Building functional digital experiences through technology, creative storytelling, and proven corporate customer support experience.
+                  Blending full-stack web &amp; mobile engineering, visual storytelling, and proven corporate customer support into clear, dependable digital experiences.
                 </p>
               </div>
 
@@ -1511,30 +1509,31 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       {/* 3. BACKGROUND & TRACK RECORD (EXPERIENCE, EDUCATION & ACHIEVEMENTS)       */}
       {/* ========================================================================= */}
-      <section id="experience" className="cyber-section-charcoal relative z-20 py-12 sm:py-16 lg:py-24 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-8 sm:space-y-12 lg:space-y-14">
+      <section id="experience" className="cyber-section-charcoal relative z-20 py-16 sm:py-24 lg:py-28 border-t border-zinc-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-14 lg:space-y-16">
           {/* Section Header (Staggered Text Reveal) */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <span
                 data-reveal="stagger-text"
                 style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-                className="text-xs font-bold uppercase tracking-widest text-[#FF5A5F] flex items-center gap-2"
+                className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F] flex items-center gap-2.5"
               >
+                <span className="h-[2px] w-6 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
                 <Briefcase className="w-3.5 h-3.5" />
                 Background &amp; Track Record
               </span>
               <h2
                 data-reveal="stagger-text"
                 style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
-                className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white"
+                className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
               >
                 Experience, Education &amp; Achievements
               </h2>
               <p
                 data-reveal="stagger-text"
                 style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
-                className="text-sm text-zinc-400 max-w-2xl"
+                className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7] max-w-2xl"
               >
                 A proven track record blending freelance visual media production, corporate customer
                 support at Teleperformance &amp; Concentrix, and formal academic training in IT and Architecture.
@@ -1715,18 +1714,19 @@ export default function PortfolioPage() {
         id="certificates"
         ref={certSectionRef}
         onContextMenu={(e) => e.preventDefault()}
-        className="cert-protected cyber-section-black relative z-20 py-12 sm:py-16 lg:py-24 border-t border-zinc-900"
+        className="cert-protected cyber-section-black relative z-20 py-16 sm:py-24 lg:py-28 border-t border-zinc-900"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-6 sm:space-y-9 lg:space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-12 lg:space-y-14">
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div
-                data-reveal="stagger-text"
+                data-reveal="subtle"
                 style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
                 className="flex flex-wrap items-center gap-2.5"
               >
-                <span className="text-xs font-bold uppercase tracking-widest text-[#FF5A5F] flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F] flex items-center gap-2.5">
+                  <span className="h-[2px] w-6 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
                   <Award className="w-3.5 h-3.5" />
                   Verified Credentials
                 </span>
@@ -1736,16 +1736,16 @@ export default function PortfolioPage() {
                 </span>
               </div>
               <h2
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
-                className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white"
+                data-reveal="subtle"
+                style={{ '--reveal-delay': '60ms' } as React.CSSProperties}
+                className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
               >
-                Certificates & Accreditations
+                Certificates &amp; Accreditations
               </h2>
               <p
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
-                className="text-sm text-zinc-400 max-w-xl"
+                data-reveal="subtle"
+                style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
+                className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7] max-w-2xl"
               >
                 Official certifications, coursework achievements, and verified credentials in
                 Cybersecurity, AI-Driven Development, and Professional Career Leadership.
@@ -1778,10 +1778,10 @@ export default function PortfolioPage() {
             Protected Credentials — Ar-jay Tabangin&apos;s certificates are restricted from printing and screenshot exports.
           </div>
 
-          {/* Horizontal Swipeable / Slideable Certificates Track */}
+          {/* Horizontal Swipeable / Slideable Certificates Track (Subtle entrance hierarchy) */}
           <div
-            data-reveal="zoom"
-            style={{ '--reveal-delay': '120ms' } as React.CSSProperties}
+            data-reveal="subtle"
+            style={{ '--reveal-delay': '90ms' } as React.CSSProperties}
             className="cert-no-print relative space-y-5"
           >
             {/* Anti-Screenshot / Capture Pure-Black Privacy Shield Overlay */}
@@ -1829,8 +1829,8 @@ export default function PortfolioPage() {
               {certificates.map((cert, idx) => (
                 <div
                   key={cert.id}
-                  data-reveal="flip-3d"
-                  style={{ '--reveal-delay': `${idx < 3 ? idx * 90 : 0}ms` } as React.CSSProperties}
+                  data-reveal="subtle"
+                  style={{ '--reveal-delay': `${idx < 3 ? idx * 70 : 0}ms` } as React.CSSProperties}
                   ref={(el) => {
                     certCardRefs.current[idx] = el;
                   }}
@@ -1840,7 +1840,7 @@ export default function PortfolioPage() {
                     clearCertHover();
                     setSelectedCertificate(cert);
                   }}
-                  className="group relative snap-start shrink-0 w-[82vw] max-w-[345px] sm:w-[70vw] sm:max-w-[420px] md:w-[calc(54%-0.75rem)] lg:w-[calc(46%-0.75rem)] xl:w-[calc(42%-0.75rem)] 2xl:w-[calc(38%-0.75rem)] p-4 sm:p-5 rounded-3xl bg-zinc-950/80 hover:bg-zinc-900/90 border border-zinc-850 hover:border-[#FF5A5F]/75 hover:-translate-y-1.5 transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out cursor-pointer shadow-lg hover:shadow-[0_22px_54px_-18px_rgba(255,90,95,0.3),0_0_24px_-12px_rgba(34,211,238,0.22)] flex flex-col justify-between space-y-4"
+                  className="group relative snap-start shrink-0 w-[82vw] max-w-[345px] sm:w-[70vw] sm:max-w-[420px] md:w-[calc(54%-0.75rem)] lg:w-[calc(46%-0.75rem)] xl:w-[calc(42%-0.75rem)] 2xl:w-[calc(38%-0.75rem)] p-4 sm:p-5 rounded-3xl bg-zinc-950/80 hover:bg-zinc-900/90 border border-zinc-850 hover:border-[#FF5A5F]/65 hover:-translate-y-1 transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out cursor-pointer shadow-lg hover:shadow-[0_18px_42px_-18px_rgba(255,90,95,0.22)] flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-4">
                     {/* Certificate Thumbnail Preview (Watermarked + Capture-Blackout Protected) */}
@@ -1970,39 +1970,40 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       {/* 5. FEATURED WEBSITES & PROJECTS SECTION ("yung ibang nagawa naming website")*/}
       {/* ========================================================================= */}
-      <section id="projects" className="cyber-section-charcoal relative z-20 py-12 sm:py-16 lg:py-24 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-8 sm:space-y-11 lg:space-y-12">
+      <section id="projects" className="cyber-section-charcoal relative z-20 py-16 sm:py-24 lg:py-28 border-t border-zinc-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-14 lg:space-y-16">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <span
                 data-reveal="stagger-text"
                 style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-                className="text-xs font-bold uppercase tracking-widest text-[#FF5A5F] flex items-center gap-2"
+                className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F] flex items-center gap-2.5"
               >
+                <span className="h-[2px] w-6 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
                 <Sparkles className="w-3.5 h-3.5" />
                 Featured Portfolio
               </span>
               <h2
                 data-reveal="stagger-text"
                 style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
-                className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white"
+                className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
               >
-                Websites & Applications We&apos;ve Built
+                Websites &amp; Applications Built
               </h2>
               <p
                 data-reveal="stagger-text"
                 style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
-                className="text-sm text-zinc-400 max-w-xl"
+                className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7] max-w-2xl"
               >
-                Real-world full-stack web apps, e-commerce &amp; delivery platforms, and Progressive Web
-                Apps crafted with Next.js, Python (FastAPI), TypeScript, OAuth APIs, and live cloud databases.
+                Production full-stack web apps, delivery platforms, and Progressive Web Apps built with
+                Next.js, Python (FastAPI), TypeScript, OAuth APIs, and cloud databases.
               </p>
             </div>
 
             {/* Category Filter Tabs */}
             <div
-              data-reveal="right"
+              data-reveal="subtle"
               style={{ '--reveal-delay': '100ms' } as React.CSSProperties}
               className="flex items-center gap-1.5 p-1 rounded-2xl bg-zinc-900/90 border border-zinc-800 self-start sm:self-auto max-w-full overflow-x-auto no-scrollbar"
             >
@@ -2010,7 +2011,7 @@ export default function PortfolioPage() {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${activeTab === tab
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${activeTab === tab
                     ? 'bg-[#FF5A5F] text-white shadow-xs'
                     : 'text-zinc-400 hover:text-white'
                     }`}
@@ -2025,65 +2026,68 @@ export default function PortfolioPage() {
             </div>
           </div>
 
-          {/* Projects Grid (Staggered Entrance + Subtle 3D Tilt + Interactive Sheen) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+          {/* Projects Grid (Consistent Card Heights, Controlled Hover & Reveal) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-7 lg:gap-8 items-stretch">
             {filteredProjects.map((project, idx) => {
               const isOddLastCard =
                 filteredProjects.length % 2 === 1 && idx === filteredProjects.length - 1;
+              const visibleTags = project.tags.slice(0, 5);
+              const extraTagCount = Math.max(0, project.tags.length - visibleTags.length);
               return (
               <div
                 key={project.id}
                 className={
                   isOddLastCard
-                    ? 'md:col-span-2 md:max-w-[calc(50%-0.875rem)] md:mx-auto md:w-full'
-                    : ''
+                    ? 'md:col-span-2 md:max-w-[calc(50%-1rem)] md:mx-auto md:w-full h-full'
+                    : 'h-full'
                 }
               >
               <TiltCard
-                reveal="zoom"
-                revealDelayMs={(idx % 2) * 110}
-                className="group rounded-3xl bg-zinc-950/75 border border-zinc-850 hover:border-[#FF5A5F]/65 overflow-hidden hover:shadow-[0_24px_56px_-22px_rgba(255,90,95,0.28),0_0_26px_-14px_rgba(34,211,238,0.24)] flex flex-col"
+                maxTilt={1.8}
+                reveal="up"
+                revealDelayMs={(idx % 2) * 90}
+                className="group rounded-3xl bg-zinc-950/85 border border-zinc-850 hover:border-[#FF5A5F]/55 overflow-hidden hover:shadow-[0_22px_48px_-22px_rgba(255,90,95,0.22),0_0_20px_-14px_rgba(34,211,238,0.18)] flex flex-col"
               >
-                {/* Project Screenshot / Thumbnail */}
-                <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+                {/* Uniform Aspect 16/10 Project Thumbnail */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-900 shrink-0">
                   <Image
                     src={project.image}
                     alt={project.title}
                     fill
-                    className="object-cover group-hover:scale-[1.07] transition-transform duration-700 ease-out"
+                    className="object-cover group-hover:scale-[1.04] transition-transform duration-600 ease-out"
                   />
-                  <div className="project-thumb-gradient absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-zinc-950/80 via-zinc-950/20 to-transparent pointer-events-none" />
-                  <div className="absolute top-4 left-4">
-                    <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/90 text-emerald-400 border border-emerald-500/30 backdrop-blur-xs">
+                  <div className="project-thumb-gradient absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-zinc-950/80 via-zinc-950/20 to-transparent pointer-events-none" />
+                  <div className="absolute top-3.5 left-3.5">
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/85 text-emerald-400 border border-emerald-500/30">
                       {project.status}
                     </span>
                   </div>
                 </div>
 
-                {/* Project Info */}
-                <div className="relative z-20 p-6 sm:p-7 flex-1 flex flex-col justify-between space-y-4">
+                {/* Consistent Card Body with Aligned Footer */}
+                <div className="relative z-20 p-6 sm:p-7 flex-1 flex flex-col gap-4">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-mono font-bold text-[#FF5A5F]">
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#FF5A5F]">
                         {project.type}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-zinc-900 text-zinc-300 border border-zinc-800">
                         {project.role}
                       </span>
                     </div>
 
-                    <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-[#FF5A5F] transition-colors">
+                    <h3 className="text-xl sm:text-[22px] font-bold tracking-[-0.015em] leading-snug text-white group-hover:text-[#FF5A5F] transition-colors">
                       {project.title}
                     </h3>
 
-                    <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                    <p className="text-xs sm:text-[13.5px] text-zinc-300/85 leading-[1.68] line-clamp-3">
                       {project.description}
                     </p>
 
-                    {/* Key Capabilities Bullet List for Hiring Managers */}
-                    <ul className="space-y-1.5 pt-1 border-t border-zinc-900/80">
-                      {project.highlights?.map((h: string, i: number) => (
-                        <li key={i} className="flex items-start gap-2 text-xs text-zinc-300">
+                    {/* Key Capabilities */}
+                    <ul className="space-y-2 pt-3 border-t border-zinc-900/90">
+                      {project.highlights?.slice(0, 3).map((h: string, i: number) => (
+                        <li key={i} className="flex items-start gap-2.5 text-xs text-zinc-300 leading-relaxed">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#FF5A5F] shrink-0 mt-0.5" />
                           <span>{h}</span>
                         </li>
@@ -2091,10 +2095,10 @@ export default function PortfolioPage() {
                     </ul>
                   </div>
 
-                  {/* Tech Stack Tags & Actions */}
-                  <div className="pt-3 border-t border-zinc-900 flex flex-col space-y-3">
+                  {/* Pinned Tech Stack & Action Row (Aligned Across Every Card) */}
+                  <div className="mt-auto pt-4 border-t border-zinc-900 flex flex-col gap-3.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {project.tags.map((tag) => (
+                      {visibleTags.map((tag) => (
                         <span
                           key={tag}
                           className="skill-chip px-2.5 py-0.5 rounded-lg bg-zinc-900 text-[11px] font-medium text-zinc-300 border border-zinc-800"
@@ -2102,13 +2106,18 @@ export default function PortfolioPage() {
                           {tag}
                         </span>
                       ))}
+                      {extraTagCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-lg bg-zinc-900/70 text-[10.5px] font-mono font-medium text-zinc-400 border border-zinc-800/80">
+                          +{extraTagCount}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                      <MagneticWrap maxOffset={4}>
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <MagneticWrap maxOffset={3}>
                         <Link
                           href={project.caseStudyUrl}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#FF5A5F] to-[#FA5252] text-white text-xs font-bold transition-all shadow-md shadow-rose-950/30 hover:shadow-[0_8px_22px_-6px_rgba(255,90,95,0.55)] hover:scale-105 active:scale-95"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#FF5A5F] to-[#FA5252] text-white text-xs font-bold transition-all shadow-md shadow-rose-950/30 hover:shadow-[0_8px_20px_-6px_rgba(255,90,95,0.5)] hover:scale-[1.03] active:scale-95"
                         >
                           <span>Case Study</span>
                           <ArrowRight className="w-3 h-3" />
@@ -2121,7 +2130,7 @@ export default function PortfolioPage() {
                             href={project.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 hover:border-[#22D3EE]/50 text-xs font-bold transition-all"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 hover:border-[#22D3EE]/45 text-xs font-semibold transition-all"
                           >
                             <span>Live Demo</span>
                             <ExternalLink className="w-3 h-3 text-[#FF5A5F]" />
@@ -2144,56 +2153,55 @@ export default function PortfolioPage() {
             })}
           </div>
 
-          {/* Featured Projects Note */}
-          <div
-            data-reveal="up"
-            className="p-5 rounded-2xl bg-zinc-950/60 border border-dashed border-zinc-800 text-center"
+          {/* Clean Subtle Portfolio Index Footnote */}
+          <p
+            data-reveal="minimal"
+            className="text-xs text-zinc-400 text-center max-w-2xl mx-auto leading-relaxed pt-2"
           >
-            <p className="text-xs text-zinc-400">
-              💡 <strong>Featured Work:</strong> Featuring Ar-jay&apos;s real platforms and applications, including <strong>Jhe&apos;s Cafe&apos; Full-Stack Cafe, Delivery &amp; Driver Portal</strong>, <strong>EduScholar Student Mobile App</strong> on Vercel, <strong>Kusina Ordering App</strong> on Render, <strong>Sole Surgeon Atelier</strong> PWA, and the <strong>EduScholar Scholarship System</strong> on Railway.
-            </p>
-          </div>
+            All featured applications are live production deployments across Vercel, Render, and Railway — click <strong className="text-zinc-200">Case Study</strong> or <strong className="text-zinc-200">Quick Preview</strong> on any card to inspect architecture details.
+          </p>
         </div>
       </section>
 
       {/* ========================================================================= */}
       {/* 6. PHOTO EDITING & BEFORE/AFTER RETOUCHING SAMPLES                        */}
       {/* ========================================================================= */}
-      <section id="edits" className="cyber-section-black relative z-20 py-12 sm:py-16 lg:py-24 border-t border-zinc-900 overflow-hidden">
+      <section id="edits" className="cyber-section-black relative z-20 py-16 sm:py-24 lg:py-28 border-t border-zinc-900 overflow-hidden">
         {/* Subtle studio radial ambient (zero blur filter cost) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 w-[820px] h-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,90,95,0.06)_0%,transparent_70%)]"
+          className="pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 w-[820px] h-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,90,95,0.05)_0%,transparent_70%)]"
         />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-8 sm:space-y-11 lg:space-y-12">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-14 lg:space-y-16">
           {/* Section Header */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <span
-                data-reveal="stagger-text"
+                data-reveal="subtle"
                 style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-                className="text-xs font-bold uppercase tracking-widest text-[#FF5A5F] flex items-center gap-2"
+                className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F] flex items-center gap-2.5"
               >
+                <span className="h-[2px] w-6 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 Photo Editing &amp; Retouching Showcase
               </span>
               <h2
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
-                className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white"
+                data-reveal="subtle"
+                style={{ '--reveal-delay': '60ms' } as React.CSSProperties}
+                className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
               >
                 Before &amp; After Edit Samples
               </h2>
               <p
-                data-reveal="stagger-text"
-                style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
-                className="text-sm text-zinc-400 max-w-xl"
+                data-reveal="subtle"
+                style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
+                className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7] max-w-2xl"
               >
                 Interactive product retouching &amp; restoration comparisons from the{' '}
-                <strong className="text-zinc-200">Sole Surgeon Atelier</strong> archive. Watch the smooth
-                auto-sweep transition, drag the divider, or toggle <strong className="text-zinc-200">Before / After</strong>{' '}
-                to inspect every pixel.
+                <strong className="text-zinc-100">Sole Surgeon Atelier</strong> archive. Watch the smooth
+                auto-sweep transition, drag the divider, or toggle <strong className="text-zinc-100">Before / After</strong>{' '}
+                to inspect every detail.
               </p>
             </div>
 
@@ -2256,44 +2264,46 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       {/* 5. SKILLS & TECHNICAL ARSENAL                                             */}
       {/* ========================================================================= */}
-      <section id="skills" className="cyber-section-charcoal relative z-20 py-12 sm:py-16 lg:py-24 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-8 sm:space-y-11 lg:space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
+      <section id="skills" className="cyber-section-charcoal relative z-20 py-16 sm:py-24 lg:py-28 border-t border-zinc-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 space-y-10 sm:space-y-14 lg:space-y-16">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
             <span
-              data-reveal="stagger-text"
+              data-reveal="subtle"
               style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-              className="inline-block text-xs font-bold uppercase tracking-widest text-[#FF5A5F]"
+              className="inline-flex items-center justify-center gap-2.5 text-xs font-bold uppercase tracking-[0.16em] text-[#FF5A5F]"
             >
+              <span className="h-[2px] w-5 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
               Technical Proficiencies
+              <span className="h-[2px] w-5 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
             </span>
             <h2
-              data-reveal="stagger-text"
-              style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
-              className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white"
+              data-reveal="subtle"
+              style={{ '--reveal-delay': '60ms' } as React.CSSProperties}
+              className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white"
             >
               Skills &amp; Engineering Stack
             </h2>
             <p
-              data-reveal="stagger-text"
-              style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
-              className="text-sm text-zinc-400"
+              data-reveal="subtle"
+              style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
+              className="text-sm sm:text-[15px] text-zinc-300/85 leading-[1.7]"
             >
               Technologies and developer tools used to engineer responsive full-stack applications, manage databases, and design intuitive user interfaces.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* 1. Frontend Development */}
             <div
-              data-reveal="up"
+              data-reveal="subtle"
               style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-              className="group p-6 rounded-3xl bg-zinc-950/80 border border-zinc-850 space-y-4 hover:border-[#FF5A5F]/45 hover:-translate-y-1.5 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_18px_40px_-20px_rgba(255,90,95,0.22)]"
+              className="group p-6 sm:p-7 rounded-3xl bg-zinc-950/85 border border-zinc-850 space-y-4 hover:border-[#FF5A5F]/45 hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_16px_36px_-20px_rgba(255,90,95,0.2)]"
             >
-              <div className="skill-icon-box w-12 h-12 rounded-2xl bg-rose-500/10 text-[#FF5A5F] flex items-center justify-center border border-rose-500/20">
-                <Code2 className="w-6 h-6" />
+              <div className="skill-icon-box w-11 h-11 rounded-2xl bg-rose-500/10 text-[#FF5A5F] flex items-center justify-center border border-rose-500/20">
+                <Code2 className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-white">Frontend Development</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-zinc-300/85 leading-[1.68]">
                 Building accessible, high-performance web applications using modern component-driven architectures and strict TypeScript typing.
               </p>
               <SkillMeterBar label="UI Engineering Proficiency" percentage={95} accent="rose" delayMs={80} />
@@ -2320,15 +2330,15 @@ export default function PortfolioPage() {
 
             {/* 2. Backend Development */}
             <div
-              data-reveal="up"
-              style={{ '--reveal-delay': '80ms' } as React.CSSProperties}
-              className="group p-6 rounded-3xl bg-zinc-950/80 border border-zinc-850 space-y-4 hover:border-amber-400/45 hover:-translate-y-1.5 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_18px_40px_-20px_rgba(251,191,36,0.2)]"
+              data-reveal="subtle"
+              style={{ '--reveal-delay': '70ms' } as React.CSSProperties}
+              className="group p-6 sm:p-7 rounded-3xl bg-zinc-950/85 border border-zinc-850 space-y-4 hover:border-amber-400/45 hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_16px_36px_-20px_rgba(251,191,36,0.18)]"
             >
-              <div className="skill-icon-box w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
-                <Terminal className="w-6 h-6" />
+              <div className="skill-icon-box w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
+                <Terminal className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-white">Backend, Python &amp; API Integrations</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-zinc-300/85 leading-[1.68]">
                 Designing secure RESTful endpoints, OAuth 2.0 identity flows, role-based access control (RBAC), server-side validation, and webhook verification.
               </p>
               <SkillMeterBar label="APIs, Auth & Architecture" percentage={90} accent="amber" delayMs={140} />
@@ -2360,15 +2370,15 @@ export default function PortfolioPage() {
 
             {/* 3. Database Management */}
             <div
-              data-reveal="up"
-              style={{ '--reveal-delay': '160ms' } as React.CSSProperties}
-              className="group p-6 rounded-3xl bg-zinc-950/80 border border-zinc-850 space-y-4 hover:border-emerald-400/45 hover:-translate-y-1.5 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_18px_40px_-20px_rgba(52,211,153,0.2)]"
+              data-reveal="subtle"
+              style={{ '--reveal-delay': '140ms' } as React.CSSProperties}
+              className="group p-6 sm:p-7 rounded-3xl bg-zinc-950/85 border border-zinc-850 space-y-4 hover:border-emerald-400/45 hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_16px_36px_-20px_rgba(52,211,153,0.18)]"
             >
-              <div className="skill-icon-box w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-                <Database className="w-6 h-6" />
+              <div className="skill-icon-box w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+                <Database className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-white">Database Management</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-zinc-300/85 leading-[1.68]">
                 Structuring relational schemas, automated data queries, state persistence, and cloud synchronization.
               </p>
               <SkillMeterBar label="Schema & Persistence" percentage={88} accent="emerald" delayMs={200} />
@@ -2393,15 +2403,15 @@ export default function PortfolioPage() {
 
             {/* 4. UI/UX Design */}
             <div
-              data-reveal="up"
-              style={{ '--reveal-delay': '220ms' } as React.CSSProperties}
-              className="group p-6 rounded-3xl bg-zinc-950/80 border border-zinc-850 space-y-4 hover:border-[#22D3EE]/50 hover:-translate-y-1.5 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_18px_40px_-20px_rgba(34,211,238,0.22)]"
+              data-reveal="subtle"
+              style={{ '--reveal-delay': '180ms' } as React.CSSProperties}
+              className="group p-6 sm:p-7 rounded-3xl bg-zinc-950/85 border border-zinc-850 space-y-4 hover:border-[#22D3EE]/50 hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_16px_36px_-20px_rgba(34,211,238,0.2)]"
             >
-              <div className="skill-icon-box w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center border border-cyan-500/20">
-                <Palette className="w-6 h-6" />
+              <div className="skill-icon-box w-11 h-11 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center border border-cyan-500/20">
+                <Palette className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-white">UI/UX Design</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-zinc-300/85 leading-[1.68]">
                 Crafting user flows, wireframes, and scalable design systems with dark/light theme consistency and accessibility.
               </p>
               <SkillMeterBar label="Design Systems & UX" percentage={92} accent="cyan" delayMs={240} />
@@ -2427,15 +2437,15 @@ export default function PortfolioPage() {
 
             {/* 5. Development Tools */}
             <div
-              data-reveal="up"
-              style={{ '--reveal-delay': '280ms' } as React.CSSProperties}
-              className="group p-6 rounded-3xl bg-zinc-950/80 border border-zinc-850 space-y-4 hover:border-purple-400/45 hover:-translate-y-1.5 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_18px_40px_-20px_rgba(192,132,252,0.2)] md:col-span-2 lg:col-span-2"
+              data-reveal="subtle"
+              style={{ '--reveal-delay': '240ms' } as React.CSSProperties}
+              className="group p-6 sm:p-7 rounded-3xl bg-zinc-950/85 border border-zinc-850 space-y-4 hover:border-purple-400/45 hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_16px_36px_-20px_rgba(192,132,252,0.18)] md:col-span-2 lg:col-span-2"
             >
-              <div className="skill-icon-box w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20">
-                <Briefcase className="w-6 h-6" />
+              <div className="skill-icon-box w-11 h-11 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20">
+                <Briefcase className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-white">Development Tools &amp; Cloud Deployment</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-zinc-300/85 leading-[1.68]">
                 Version control, modern build tooling, continuous deployment, and testing workflows across production environments.
               </p>
               <SkillMeterBar label="Cloud Delivery & Tooling" percentage={90} accent="purple" delayMs={280} />
@@ -2490,20 +2500,20 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       {/* 6. CALL TO ACTION & FOOTER (CONTACT SECTION WITH AMBIENT GLOW)            */}
       {/* ========================================================================= */}
-      <footer id="contact" className="cyber-section-black relative z-20 pt-14 sm:pt-16 pb-[max(3.5rem,calc(2.5rem+env(safe-area-inset-bottom)))] border-t border-zinc-900 overflow-hidden">
-        {/* Top subtle cyan-to-red hairline glow accent */}
+      <footer id="contact" className="cyber-section-black relative z-20 pt-16 sm:pt-20 pb-[max(4rem,calc(3rem+env(safe-area-inset-bottom)))] border-t border-zinc-900 overflow-hidden">
+        {/* Top subtle hairline accent */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/45 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#22D3EE]/35 to-transparent"
         />
-        {/* Ambient cinematic radial aura */}
+        {/* Calm static footer ambient glow */}
         <div
           aria-hidden="true"
-          className="contact-ambient-glow pointer-events-none absolute -bottom-24 left-1/2 h-[320px] w-[760px] max-w-[120vw] rounded-full"
+          className="contact-ambient-glow pointer-events-none absolute -bottom-24 left-1/2 h-[300px] w-[720px] max-w-[120vw] rounded-full"
         />
 
         <div
-          data-reveal="glow-in"
+          data-reveal="minimal"
           className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left"
         >
           <div className="space-y-1.5">
