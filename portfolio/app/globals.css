@@ -568,23 +568,18 @@ body {
 }
 
 /* ========================================================================= */
-/* SCOPED THEME TRANSITION (Fast 480ms GPU-friendly sync, ZERO box-shadow repaints!) */
+/* SCOPED THEME TRANSITION (Fast 360ms typography/control fade — GPU bloom/eclipse handles background with 0 root repaint!) */
 /* ========================================================================= */
-html.theme-transitioning,
-html.theme-transitioning body,
 html.theme-transitioning header,
-html.theme-transitioning section,
-html.theme-transitioning footer,
 html.theme-transitioning h1,
 html.theme-transitioning h2,
 html.theme-transitioning h3,
 html.theme-transitioning h4,
 html.theme-transitioning p,
 html.theme-transitioning a,
-html.theme-transitioning button,
-html.theme-transitioning article {
+html.theme-transitioning button {
   transition-property: background-color, border-color, color !important;
-  transition-duration: 480ms !important;
+  transition-duration: 360ms !important;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
@@ -1493,15 +1488,17 @@ html.light .edit-category-badge,
   color: #ff6b70 !important;
 }
 
-/* Smoothly fade hero smoke edge vignettes & color tint before theme tokens swap so CSS gradients never snap into a white rectangular frame */
+/* Smoothly fade hero smoke & edge vignettes before theme tokens swap so there is never an inner rectangular frame seam */
+.smoke-canvas,
 .smoke-vignette-top,
 .smoke-vignette-bottom,
 .smoke-vignette-left,
 .smoke-vignette-right,
 .smoke-tint {
-  transition: opacity 240ms ease;
+  transition: opacity 280ms ease;
 }
 
+html.theme-fx-active .smoke-canvas,
 html.theme-fx-active .smoke-vignette-top,
 html.theme-fx-active .smoke-vignette-bottom,
 html.theme-fx-active .smoke-vignette-left,
@@ -1564,8 +1561,29 @@ html.light .theme-bg-fx-layer,
 
 @keyframes themeSmokeHaze {
   0% { opacity: 0; }
-  42% { opacity: 0.92; }
+  22% { opacity: 0.78; }
+  36% { opacity: 0.98; }
+  54% { opacity: 0.92; }
   100% { opacity: 0; }
+}
+
+@keyframes themeEclipseExpand {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--bx), var(--by), 0) scale(0.35);
+  }
+  32% {
+    opacity: 0.98;
+    transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-max));
+  }
+  58% {
+    opacity: 0.96;
+    transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-max));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-max));
+  }
 }
 
 @keyframes themeSmokeWisp {
@@ -1580,9 +1598,30 @@ html.light .theme-bg-fx-layer,
     opacity: var(--op);
     transform: translate3d(var(--mx), var(--my), 0) rotate(var(--r1)) scale(var(--fx1), var(--fy1));
   }
+  78% {
+    opacity: calc(var(--op) * 0.42);
+  }
   100% {
     opacity: 0;
     transform: translate3d(var(--ex), var(--ey), 0) rotate(var(--r2)) scale(var(--fx2), var(--fy2));
+  }
+}
+
+@keyframes themeSmokeEmbers {
+  0%, 18% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  48% {
+    opacity: 0.85;
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  78% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(1.03);
   }
 }
 
@@ -1602,12 +1641,22 @@ html.light .theme-bg-fx-layer,
 }
 
 .theme-smoke-haze {
-  animation: themeSmokeHaze 1450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: themeSmokeHaze 1440ms cubic-bezier(0.32, 0.04, 0.22, 1) forwards;
   will-change: opacity;
 }
 
+.theme-eclipse-canvas {
+  animation: themeEclipseExpand 1460ms cubic-bezier(0.32, 0.04, 0.22, 1) forwards;
+  will-change: transform, opacity;
+}
+
 .theme-smoke-wisp {
-  animation: themeSmokeWisp 1450ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+  animation: themeSmokeWisp 1440ms cubic-bezier(0.32, 0.04, 0.22, 1) var(--delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-smoke-embers {
+  animation: themeSmokeEmbers 1460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 

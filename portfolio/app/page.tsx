@@ -136,7 +136,7 @@ export default function PortfolioPage() {
       themeTransitionTimerRef.current = window.setTimeout(() => {
         root.classList.remove('theme-transitioning');
         themeTransitionTimerRef.current = null;
-      }, 520);
+      }, 420);
     }
   }, []);
 

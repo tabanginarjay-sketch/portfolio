@@ -37,15 +37,28 @@ interface SmokeWispLayer {
   style: React.CSSProperties;
 }
 
-const SMOKE_BASE_W = 240;
-const SMOKE_BASE_H = 135;
+const SMOKE_BASE_W = 320;
+const SMOKE_BASE_H = 180;
 const BLOOM_BITMAP_SIZE = 128;
 
+const PREBAKED_SMOKE_HAZE = [
+  '/images/smoke-vol-haze-1.webp?v=3',
+  '/images/smoke-vol-haze-2.webp?v=3',
+];
+const PREBAKED_SMOKE_DETAIL = [
+  '/images/smoke-vol-detail-1.webp?v=3',
+  '/images/smoke-vol-detail-2.webp?v=3',
+];
 const PREBAKED_SMOKE_SPRITES = [
-  '/images/smoke-vol-detail-1.webp',
-  '/images/smoke-vol-haze-1.webp',
-  '/images/smoke-vol-detail-2.webp',
-  '/images/smoke-vol-haze-2.webp',
+  ...PREBAKED_SMOKE_HAZE,
+  ...PREBAKED_SMOKE_DETAIL,
+];
+const THEME_SWAP_ASSETS = [
+  ...PREBAKED_SMOKE_SPRITES,
+  '/images/arjay-portrait-hero-light.png',
+  '/images/arjay-portrait-hero.png?v=6',
+  '/images/arjay-logo.png',
+  '/images/arjay-logo-dark.png',
 ];
 
 function clamp01(v: number): number {
@@ -272,6 +285,42 @@ function paintBloomBitmapOnce(canvas: HTMLCanvasElement) {
   ctx.fillRect(0, 0, BLOOM_BITMAP_SIZE, BLOOM_BITMAP_SIZE);
 }
 
+/**
+ * Paints delicate cyan & pale-ice ember motes ONCE onto a lightweight canvas
+ * so they drift gently inside the dispersing dark smoke purely on the GPU!
+ */
+function paintSmokeEmbersOnce(canvas: HTMLCanvasElement, W: number, H: number, isMobile: boolean) {
+  const scale = isMobile ? 0.42 : 0.55;
+  const cw = Math.max(200, Math.round(W * scale));
+  const ch = Math.max(280, Math.round(H * scale));
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) return;
+  ctx.clearRect(0, 0, cw, ch);
+
+  const count = isMobile ? 14 : 24;
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * cw;
+    const y = Math.random() * ch;
+    const r = (1.1 + Math.random() * 1.9) * scale;
+    const isCyan = i % 3 !== 0;
+    const rgb = isCyan ? '34, 211, 238' : '224, 242, 254';
+    const alpha = 0.28 + Math.random() * 0.45;
+
+    // Soft outer glow circle (zero shadowBlur)
+    ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.28).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export default function ThemeTransitionOverlay({
   transition,
   onCommitTheme,
@@ -280,22 +329,23 @@ export default function ThemeTransitionOverlay({
   const primaryBoltRef = useRef<HTMLCanvasElement | null>(null);
   const restrikeBoltRef = useRef<HTMLCanvasElement | null>(null);
   const bloomCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const embersCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const commitRef = useRef(onCommitTheme);
   const completeRef = useRef(onComplete);
 
   commitRef.current = onCommitTheme;
   completeRef.current = onComplete;
 
-  // Warm up browser cache for tiny pre-baked WebP volumetric dark smoke textures
+  // Warm up browser cache for pre-baked smoke sprites & light/dark portraits so theme switches have 0 decode stall
   useEffect(() => {
-    PREBAKED_SMOKE_SPRITES.forEach((src) => {
+    THEME_SWAP_ASSETS.forEach((src) => {
       const img = new Image();
       img.decoding = 'async';
       img.src = src;
     });
   }, []);
 
-  // Precompute CSS custom properties for pure compositor-thread Light -> Night dark smoke
+  // Precompute fluid, continuous compositor-thread Light -> Night volumetric smoke layers
   const smokeLayers = useMemo<SmokeWispLayer[]>(() => {
     if (!transition || transition.direction !== 'to-dark' || typeof window === 'undefined') {
       return [];
@@ -303,13 +353,17 @@ export default function ThemeTransitionOverlay({
     const W = window.innerWidth;
     const H = window.innerHeight;
     const isMobile = W < 768;
-    const count = isMobile ? 8 : 10;
+    // Balanced 5 (mobile) / 6 (desktop) silky photographic layers -> lush coverage at locked 60fps!
+    const hazeCount = 2;
+    const detailCount = isMobile ? 3 : 4;
+    const total = hazeCount + detailCount;
     const baseScale = Math.max(W, H);
 
-    return Array.from({ length: count }, (_, i) => {
+    return Array.from({ length: total }, (_, i) => {
+      const isHaze = i < hazeCount;
       const side = i % 4;
-      const spanW = baseScale * (isMobile ? 1.06 : 0.88) * (0.86 + Math.random() * 0.34);
-      const spanH = spanW * (0.56 + Math.random() * 0.16);
+      const spanW = baseScale * (isHaze ? (isMobile ? 1.25 : 1.05) : (isMobile ? 1.02 : 0.86)) * (0.88 + Math.random() * 0.24);
+      const spanH = spanW * (0.56 + Math.random() * 0.12);
 
       let startX = 0;
       let startY = 0;
@@ -318,47 +372,49 @@ export default function ThemeTransitionOverlay({
       let endX = 0;
       let endY = 0;
 
+      // Single continuous graceful flow inward + rising upward as the mist evaporates (NO harsh reversal!)
       if (side === 0) {
-        startX = -spanW * 0.34;
-        startY = H * (0.08 + Math.random() * 0.84);
-        midX = W * (0.2 + Math.random() * 0.38);
-        midY = startY + (Math.random() - 0.5) * 110;
-        endX = midX + W * 0.26;
-        endY = midY - 45 + (Math.random() - 0.5) * 70;
+        startX = -spanW * 0.22;
+        startY = H * (0.14 + Math.random() * 0.72);
+        midX = W * (0.24 + Math.random() * 0.26);
+        midY = startY - 18 + (Math.random() - 0.5) * 44;
+        endX = midX + W * 0.2;
+        endY = midY - 68;
       } else if (side === 1) {
-        startX = W + spanW * 0.34;
-        startY = H * (0.08 + Math.random() * 0.84);
-        midX = W * (0.42 + Math.random() * 0.38);
-        midY = startY + (Math.random() - 0.5) * 110;
-        endX = midX - W * 0.26;
-        endY = midY - 45 + (Math.random() - 0.5) * 70;
+        startX = W + spanW * 0.22;
+        startY = H * (0.14 + Math.random() * 0.72);
+        midX = W * (0.5 + Math.random() * 0.26);
+        midY = startY - 18 + (Math.random() - 0.5) * 44;
+        endX = midX - W * 0.2;
+        endY = midY - 68;
       } else if (side === 2) {
-        startX = W * (0.1 + Math.random() * 0.8);
-        startY = -spanH * 0.4;
-        midX = startX + (Math.random() - 0.5) * 140;
-        midY = H * (0.18 + Math.random() * 0.34);
-        endX = midX + (Math.random() - 0.5) * 120;
-        endY = midY + H * 0.26;
+        startX = W * (0.16 + Math.random() * 0.68);
+        startY = -spanH * 0.26;
+        midX = startX + (Math.random() - 0.5) * 70;
+        midY = H * (0.28 + Math.random() * 0.22);
+        endX = midX + (Math.random() - 0.5) * 60;
+        endY = midY + H * 0.14;
       } else {
-        startX = W * (0.1 + Math.random() * 0.8);
-        startY = H + spanH * 0.4;
-        midX = startX + (Math.random() - 0.5) * 140;
-        midY = H * (0.48 + Math.random() * 0.32);
-        endX = midX + (Math.random() - 0.5) * 120;
-        endY = midY - H * 0.28;
+        startX = W * (0.16 + Math.random() * 0.68);
+        startY = H + spanH * 0.26;
+        midX = startX + (Math.random() - 0.5) * 70;
+        midY = H * (0.5 + Math.random() * 0.24);
+        endX = midX + (Math.random() - 0.5) * 60;
+        endY = midY - H * 0.2;
       }
 
       const tx = spanW / SMOKE_BASE_W;
       const ty = spanH / SMOKE_BASE_H;
       const flipX = i % 2 === 0 ? 1 : -1;
       const flipY = i % 3 === 0 ? -1 : 1;
-      const rot0 = (Math.random() - 0.5) * 44;
-      const drift = (Math.random() - 0.5) * 16;
-      const alpha = (0.44 + Math.random() * 0.24).toFixed(3);
-      const delayMs = (i % 4) * 42;
+      const rot0 = (Math.random() - 0.5) * 28;
+      const drift = (i % 2 === 0 ? 1 : -1) * (8 + Math.random() * 9);
+      const alpha = (isHaze ? 0.68 + Math.random() * 0.16 : 0.58 + Math.random() * 0.22).toFixed(3);
+      const delayMs = isHaze ? (i % 3) * 35 : 55 + (i % 4) * 45;
+      const spriteList = isHaze ? PREBAKED_SMOKE_HAZE : PREBAKED_SMOKE_DETAIL;
 
       return {
-        src: PREBAKED_SMOKE_SPRITES[i % PREBAKED_SMOKE_SPRITES.length],
+        src: spriteList[i % spriteList.length],
         style: {
           position: 'absolute',
           top: 0,
@@ -374,14 +430,14 @@ export default function ThemeTransitionOverlay({
           '--ex': `${Math.round(endX - SMOKE_BASE_W * 0.5)}px`,
           '--ey': `${Math.round(endY - SMOKE_BASE_H * 0.5)}px`,
           '--r0': `${rot0.toFixed(1)}deg`,
-          '--r1': `${(rot0 + drift * 0.5).toFixed(1)}deg`,
+          '--r1': `${(rot0 + drift * 0.55).toFixed(1)}deg`,
           '--r2': `${(rot0 + drift).toFixed(1)}deg`,
-          '--fx0': (flipX * tx * 0.92).toFixed(3),
-          '--fy0': (flipY * ty * 0.92).toFixed(3),
-          '--fx1': (flipX * tx * 1.12).toFixed(3),
-          '--fy1': (flipY * ty * 1.12).toFixed(3),
-          '--fx2': (flipX * tx * 1.32).toFixed(3),
-          '--fy2': (flipY * ty * 1.32).toFixed(3),
+          '--fx0': (flipX * tx * 0.94).toFixed(3),
+          '--fy0': (flipY * ty * 0.94).toFixed(3),
+          '--fx1': (flipX * tx * 1.1).toFixed(3),
+          '--fy1': (flipY * ty * 1.1).toFixed(3),
+          '--fx2': (flipX * tx * 1.24).toFixed(3),
+          '--fy2': (flipY * ty * 1.24).toFixed(3),
           '--op': alpha,
           '--delay': `${delayMs}ms`,
         } as React.CSSProperties,
@@ -389,16 +445,16 @@ export default function ThemeTransitionOverlay({
     });
   }, [transition]);
 
-  // Precompute CSS custom properties for pure compositor-thread Night -> Light bitmap bloom
-  const bloomStyle = useMemo<React.CSSProperties>(() => {
-    if (!transition || transition.direction !== 'to-light' || typeof window === 'undefined') {
+  // Precompute CSS custom properties for pure compositor-thread radial expansion (Bloom for to-light, Eclipse for to-dark)
+  const radialWaveStyle = useMemo<React.CSSProperties>(() => {
+    if (!transition || typeof window === 'undefined') {
       return {};
     }
     const W = window.innerWidth;
     const H = window.innerHeight;
     const ox = Number.isFinite(transition.originX) ? transition.originX : W * 0.84;
     const oy = Number.isFinite(transition.originY) ? transition.originY : 40;
-    const maxRadius = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) * 1.18;
+    const maxRadius = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) * 1.26;
     const maxScale = (maxRadius * 2) / BLOOM_BITMAP_SIZE;
 
     return {
@@ -410,19 +466,20 @@ export default function ThemeTransitionOverlay({
       opacity: 0,
       '--bx': `${Math.round(ox - BLOOM_BITMAP_SIZE * 0.5)}px`,
       '--by': `${Math.round(oy - BLOOM_BITMAP_SIZE * 0.5)}px`,
-      '--bscale-mid': (maxScale * 0.62).toFixed(2),
+      '--bscale-mid': (maxScale * 0.68).toFixed(2),
       '--bscale-max': maxScale.toFixed(2),
     } as React.CSSProperties;
   }, [transition]);
 
-  // One-time synchronous lightning canvas paint + pure timer commit/cleanup (ZERO per-frame JS rAF!)
+  // One-time synchronous canvas paints + pure timer commit/cleanup (ZERO per-frame JS rAF!)
   useEffect(() => {
     if (!transition) return;
 
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const isMobile = W < 768;
+
     if (transition.direction === 'to-light') {
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-      const isMobile = W < 768;
       const ox = Number.isFinite(transition.originX) ? transition.originX : W * 0.84;
       const oy = Number.isFinite(transition.originY) ? transition.originY : 40;
 
@@ -482,9 +539,14 @@ export default function ThemeTransitionOverlay({
       };
     }
 
-    // Light -> Night volumetric dark smoke runs 100% on CSS compositor thread!
-    const commitTimer = window.setTimeout(() => commitRef.current('dark'), 450);
-    const doneTimer = window.setTimeout(() => completeRef.current(), 1560);
+    // Light -> Night: paint delicate cyan ember motes ONCE, then pure compositor-thread opacity/transform CSS animations (0 scale overdraw!)
+    if (embersCanvasRef.current) {
+      paintSmokeEmbersOnce(embersCanvasRef.current, W, H, isMobile);
+    }
+
+    // Commit dark tokens cleanly at 320ms right as the midnight smoke veil crosses twilight -> text glides seamlessly into crisp white!
+    const commitTimer = window.setTimeout(() => commitRef.current('dark'), 320);
+    const doneTimer = window.setTimeout(() => completeRef.current(), 1480);
     return () => {
       window.clearTimeout(commitTimer);
       window.clearTimeout(doneTimer);
@@ -512,19 +574,21 @@ export default function ThemeTransitionOverlay({
           />
           <canvas
             ref={bloomCanvasRef}
-            style={bloomStyle}
+            style={radialWaveStyle}
             className="theme-bloom-canvas block"
           />
         </>
       ) : (
         <>
+          {/* Zero-overdraw 100vw GPU opacity-only velvety midnight veil (no 20x scale rasterization on mobile!) */}
           <div
             style={{
               background:
-                'radial-gradient(ellipse 72% 68% at 50% 50%, rgba(12,16,26,0.16) 0%, rgba(10,14,22,0.42) 64%, rgba(4,6,12,0.68) 100%)',
+                'radial-gradient(ellipse 90% 84% at 50% 45%, rgba(6, 9, 16, 0.94) 0%, rgba(2, 4, 10, 0.98) 100%)',
             }}
             className="theme-smoke-haze absolute inset-0"
           />
+          {/* True photographic silky volumetric smoke billows & curling gossamer wisps */}
           {smokeLayers.map((layer, idx) => (
             <img
               key={`${transition.id}-${idx}`}
@@ -537,6 +601,11 @@ export default function ThemeTransitionOverlay({
               className="theme-smoke-wisp"
             />
           ))}
+          {/* Subtle cyan micro-embers drifting gently inside the dispersing night smoke */}
+          <canvas
+            ref={embersCanvasRef}
+            className="theme-smoke-embers absolute inset-0 block h-full w-full"
+          />
         </>
       )}
     </div>
