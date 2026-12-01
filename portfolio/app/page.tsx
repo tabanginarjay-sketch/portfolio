@@ -2534,6 +2534,65 @@ export default function PortfolioPage() {
             </div>
           </div>
 
+          {/* How I Work — Independent Engineering Mindset & Responsible Tooling */}
+          <div
+            data-reveal="subtle"
+            style={{ '--reveal-delay': '120ms' } as React.CSSProperties}
+            className="relative overflow-hidden p-6 sm:p-8 lg:p-9 rounded-3xl bg-zinc-950/80 border border-zinc-850 hover:border-zinc-700/80 transition-colors duration-300"
+          >
+            {/* Subtle signature red-to-cyan top hairline accent */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#FF5A5F]/65 via-[#22D3EE]/35 to-transparent"
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+              {/* Left Editorial Header & Principle */}
+              <div className="lg:col-span-4 space-y-3">
+                <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF5A5F]">
+                  <span className="h-[2px] w-4 rounded-full bg-[#FF5A5F]" aria-hidden="true" />
+                  How I Work
+                </span>
+
+                <h3 className="font-serif text-xl sm:text-2xl font-bold tracking-[-0.02em] leading-[1.2] text-white">
+                  Independent Craft, Thoughtful Tooling
+                </h3>
+
+                <blockquote className="border-l-2 border-[#22D3EE]/65 pl-3.5 py-0.5 text-xs sm:text-[13px] font-medium text-zinc-200 leading-[1.65]">
+                  &ldquo;AI supports my process. It doesn&apos;t replace my thinking.&rdquo;
+                </blockquote>
+              </div>
+
+              {/* Right Narrative & Disciplined Habits */}
+              <div className="lg:col-span-8 space-y-4">
+                <div className="space-y-3 text-xs sm:text-[14px] text-zinc-300/90 leading-[1.75]">
+                  <p>
+                    I believe in learning by building, experimenting, and solving problems independently.
+                  </p>
+                  <p>
+                    I occasionally use AI tools as a learning and productivity aid when I need guidance, explore possible solutions, or work through unfamiliar challenges. However, I take responsibility for understanding, reviewing, testing, and refining the work I create.
+                  </p>
+                </div>
+
+                {/* Minimal Editorial Process Cues */}
+                <div className="pt-3 border-t border-zinc-900 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] sm:text-xs font-mono text-zinc-400">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="text-[#FF5A5F] font-semibold">01</span>
+                    <span>Build &amp; problem-solve first</span>
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="text-cyan-400 font-semibold">02</span>
+                    <span>Review &amp; understand every line</span>
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="text-[#FF5A5F] font-semibold">03</span>
+                    <span>Test &amp; refine before shipping</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Supporting Multidisciplinary Capabilities */}
           <div
             data-reveal="up"
