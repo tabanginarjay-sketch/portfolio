@@ -263,14 +263,14 @@ export function AnimatedTimeline({
         ref={progressLineRef}
         aria-hidden="true"
         style={{ transform: 'scaleY(0)' }}
-        className="pointer-events-none absolute left-[7px] top-3 bottom-3 w-[2px] origin-top rounded-full bg-gradient-to-b from-[#22D3EE] via-[#FF5A5F] to-[#FA5252] shadow-[0_0_12px_rgba(255,90,95,0.65)] will-change-transform"
+        className="pointer-events-none absolute left-[7px] top-3 bottom-3 w-[2px] origin-top rounded-full bg-gradient-to-b from-[#38BDF8] via-[#6366F1] to-[#A855F7] shadow-[0_0_12px_rgba(99,102,241,0.65)] will-change-transform"
       />
       {/* Leading luminous plasma spark */}
       <div
         ref={headDotRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-[8px] top-3 h-2.5 w-2.5 rounded-full bg-[#22D3EE] shadow-[0_0_12px_rgba(34,211,238,0.95),0_0_20px_rgba(255,90,95,0.6)] transition-opacity duration-200 will-change-transform"
+        className="pointer-events-none absolute left-[8px] top-3 h-2.5 w-2.5 rounded-full bg-[#38BDF8] shadow-[0_0_12px_rgba(56,189,248,0.95),0_0_20px_rgba(139,92,246,0.65)] transition-opacity duration-200 will-change-transform"
       />
       {children}
     </div>

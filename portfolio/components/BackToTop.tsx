@@ -86,7 +86,7 @@ export default function BackToTop() {
         type="button"
         onClick={scrollToTop}
         aria-label="Scroll back to top"
-        className="group relative flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-zinc-950/95 hover:bg-black border border-white/20 hover:border-[#FF5A5F]/80 text-white hover:text-[#FF5A5F] shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:shadow-[0_0_24px_rgba(255,90,95,0.45)] hover:scale-110 active:scale-95 transition-[transform,border-color,color,box-shadow] duration-300 cursor-pointer back-to-top-btn"
+        className="group relative flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-zinc-950/95 hover:bg-[#0D1020] border border-white/20 hover:border-violet-400/80 text-white hover:text-sky-300 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:shadow-[0_0_24px_rgba(139,92,246,0.45)] hover:scale-110 active:scale-95 transition-[transform,border-color,color,box-shadow] duration-300 cursor-pointer back-to-top-btn"
         title="Back to Top"
       >
         {/* SVG Scroll Progress Circle (direct ref strokeDashoffset updates -> 0 React re-renders!) */}
@@ -106,7 +106,7 @@ export default function BackToTop() {
             cx="24"
             cy="24"
             r={RADIUS}
-            className="stroke-[#FF5A5F] fill-none"
+            className="stroke-violet-400 fill-none"
             strokeWidth="2.5"
             strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={CIRCUMFERENCE}

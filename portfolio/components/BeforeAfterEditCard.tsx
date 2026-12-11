@@ -175,7 +175,7 @@ export default function BeforeAfterEditCard({
   return (
     <div
       ref={cardRef}
-      className="group h-full rounded-3xl overflow-hidden flex flex-col transition-[transform,border-color,box-shadow,background-color] duration-300 ease-out bg-zinc-950 text-white border border-zinc-800 hover:border-[#FF5A5F]/55 hover:-translate-y-1.5 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.75)] hover:shadow-[0_24px_56px_-22px_rgba(255,90,95,0.28),0_0_24px_-12px_rgba(34,211,238,0.18)]"
+      className="group h-full rounded-3xl overflow-hidden flex flex-col transition-[transform,border-color,box-shadow,background-color] duration-300 ease-out bg-zinc-950 text-white border border-zinc-800 hover:border-indigo-400/60 hover:-translate-y-1.5 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.75)] hover:shadow-[0_24px_56px_-22px_rgba(99,102,241,0.32),0_0_24px_-12px_rgba(56,189,248,0.2)]"
     >
       {/* Interactive Before & After Split Viewport */}
       <div
@@ -295,7 +295,7 @@ export default function BeforeAfterEditCard({
         </div>
 
         {/* Category Badge */}
-        <span className="edit-category-badge absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 max-w-[46%] truncate rounded-full bg-black/85 border border-zinc-700/80 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#FF5A5F] shadow-xs">
+        <span className="edit-category-badge absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 max-w-[46%] truncate rounded-full bg-black/85 border border-indigo-400/35 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-sky-300 shadow-xs">
           {category}
         </span>
       </div>
@@ -307,13 +307,13 @@ export default function BeforeAfterEditCard({
             <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
               {subject}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider uppercase bg-rose-500/10 text-[#FF5A5F] border border-rose-500/20 shrink-0">
+            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider uppercase bg-indigo-500/12 text-indigo-400 border border-indigo-500/25 shrink-0">
               <Sparkles className="w-2.5 h-2.5" />
               Retouch Sample
             </span>
           </div>
 
-          <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white group-hover:text-[#FF5A5F] transition-colors leading-snug">
+          <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white group-hover:text-indigo-400 transition-colors leading-snug">
             {title}
           </h3>
 

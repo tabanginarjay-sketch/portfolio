@@ -55,8 +55,6 @@ const PREBAKED_SMOKE_SPRITES = [
 ];
 const THEME_SWAP_ASSETS = [
   ...PREBAKED_SMOKE_SPRITES,
-  '/images/arjay-portrait-hero-light.png',
-  '/images/arjay-portrait-hero.png?v=6',
   '/images/arjay-logo.png',
   '/images/arjay-logo-dark.png',
 ];

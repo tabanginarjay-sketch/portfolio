@@ -315,10 +315,10 @@ export default function CyberAtmosphere() {
         let rgb: string;
         let finalAlpha: number;
         if (p.color === 'cyan') {
-          rgb = isLightMode ? '2, 132, 199' : '34, 211, 238';
+          rgb = isLightMode ? '37, 99, 235' : '56, 189, 248';
           finalAlpha = Math.min(0.85, baseAlpha * (isLightMode ? 1.48 : 1.1));
         } else if (p.color === 'red') {
-          rgb = isLightMode ? '225, 29, 72' : '255, 90, 95';
+          rgb = isLightMode ? '124, 58, 237' : '168, 85, 247';
           finalAlpha = Math.min(0.8, baseAlpha * (isLightMode ? 1.4 : 1.06));
         } else {
           rgb = isLightMode ? '51, 65, 85' : '248, 250, 252';
@@ -377,15 +377,15 @@ export default function CyberAtmosphere() {
         const trailRgb =
           m.color === 'cyan'
             ? isLightMode
-              ? '2, 132, 199'
-              : '34, 211, 238'
+              ? '37, 99, 235'
+              : '56, 189, 248'
             : isLightMode
-              ? '225, 29, 72'
-              : '255, 90, 95';
+              ? '124, 58, 237'
+              : '168, 85, 247';
         const coreRgb = isLightMode
           ? m.color === 'cyan'
-            ? '3, 105, 161'
-            : '190, 18, 60'
+            ? '29, 78, 216'
+            : '109, 40, 217'
           : '255, 255, 255';
 
         // Tapered luminous tail wedge (looks like a true streaking meteorite, not a flat line!)
@@ -464,11 +464,11 @@ export default function CyberAtmosphere() {
         const rgb =
           sp.color === 'cyan'
             ? isLightMode
-              ? '2, 132, 199'
-              : '34, 211, 238'
+              ? '37, 99, 235'
+              : '56, 189, 248'
             : isLightMode
-              ? '225, 29, 72'
-              : '255, 90, 95';
+              ? '124, 58, 237'
+              : '168, 85, 247';
         ctx.fillStyle = `rgba(${rgb}, ${(rem * (isLightMode ? 0.65 : 0.72)).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.size * (0.4 + 0.6 * rem), 0, Math.PI * 2);

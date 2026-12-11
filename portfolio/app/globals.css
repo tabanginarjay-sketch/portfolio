@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-serif: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-sans), system-ui, sans-serif;
 }
 
 html {
@@ -800,23 +801,33 @@ html.light section,
 html.light .bg-black,
 html.light .bg-\[\#000000\],
 html.light .bg-\[\#050505\],
+html.light .bg-\[\#06070D\],
 .light-theme .bg-black,
 .light-theme .bg-\[\#000000\],
-.light-theme .bg-\[\#050505\] {
-  background-color: #f8fafc !important;
+.light-theme .bg-\[\#050505\],
+.light-theme .bg-\[\#06070D\] {
+  background-color: #f4f6fb !important;
 }
 
-/* All zinc-950 cards (Clean white surface, subtle gray border, natural shadow — preserves hover glows!) */
+/* All dark cards (Clean white surface, subtle indigo border, soft shadow) */
 html.light [class*="bg-zinc-950"],
-.light-theme [class*="bg-zinc-950"] {
+html.light [class*="bg-\[\#0B0E1A\]"],
+html.light [class*="bg-\[\#0C1020\]"],
+.light-theme [class*="bg-zinc-950"],
+.light-theme [class*="bg-\[\#0B0E1A\]"],
+.light-theme [class*="bg-\[\#0C1020\]"] {
   background-color: #ffffff !important;
-  box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   border-color: #e2e8f0 !important;
 }
 
 html.light [class*="bg-zinc-950"]:hover,
-.light-theme [class*="bg-zinc-950"]:hover {
-  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(255, 90, 95, 0.09);
+html.light [class*="bg-\[\#0B0E1A\]"]:hover,
+html.light [class*="bg-\[\#0C1020\]"]:hover,
+.light-theme [class*="bg-zinc-950"]:hover,
+.light-theme [class*="bg-\[\#0B0E1A\]"]:hover,
+.light-theme [class*="bg-\[\#0C1020\]"]:hover {
+  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.14), 0 4px 14px -2px rgba(99, 102, 241, 0.14);
 }
 
 /* All secondary badges, pills, and small controls */
@@ -1055,9 +1066,9 @@ html.light .back-to-top-btn,
 
 html.light .back-to-top-btn:hover,
 .light-theme .back-to-top-btn:hover {
-  border-color: #FF5A5F !important;
-  color: #FF5A5F !important;
-  box-shadow: 0 12px 30px -3px rgba(255, 90, 95, 0.25) !important;
+  border-color: #6366f1 !important;
+  color: #4f46e5 !important;
+  box-shadow: 0 12px 30px -3px rgba(99, 102, 241, 0.25) !important;
 }
 
 html.light .back-to-top-btn circle.stroke-white\/10,
@@ -1105,9 +1116,9 @@ html.light .floating-dock-menu-btn,
 
 html.light .floating-dock-menu-btn:hover,
 .light-theme .floating-dock-menu-btn:hover {
-  background-color: rgba(255, 90, 95, 0.1) !important;
-  border-color: rgba(255, 90, 95, 0.65) !important;
-  color: #ff5a5f !important;
+  background-color: rgba(99, 102, 241, 0.1) !important;
+  border-color: rgba(99, 102, 241, 0.6) !important;
+  color: #4f46e5 !important;
 }
 
 /* ========================================================================= */
@@ -1304,8 +1315,8 @@ html.light .hero-glitch-slice-red,
   position: absolute;
   inset: -12% -18% -18% -18%;
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 90, 95, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 92, 246, 0.05) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 75% 68% at 50% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 75% 68% at 50% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 100%);
@@ -1315,8 +1326,8 @@ html.light .hero-glitch-slice-red,
 .cyber-mouse-spotlight {
   background: radial-gradient(
     circle at center,
-    rgba(34, 211, 238, 0.068) 0%,
-    rgba(255, 90, 95, 0.036) 36%,
+    rgba(56, 189, 248, 0.07) 0%,
+    rgba(139, 92, 246, 0.045) 36%,
     transparent 70%
   );
   mix-blend-mode: screen;
@@ -1362,14 +1373,14 @@ html.light .hero-glitch-slice-red,
 }
 
 .cyber-cursor-dot {
-  background-color: #FF5A5F;
-  box-shadow: 0 0 8px rgba(255, 90, 95, 0.85);
+  background-color: #8B5CF6;
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.85);
   will-change: transform, opacity;
 }
 
 .cyber-cursor-dot[data-state="interactive"] {
-  background-color: #22D3EE;
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+  background-color: #38BDF8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
 }
 
 /* 4. Interactive Controlled Tilt Card Surface Sheen */
@@ -1384,8 +1395,8 @@ html.light .hero-glitch-slice-red,
   opacity: var(--tilt-active, 0);
   background: radial-gradient(
     320px circle at var(--mx) var(--my),
-    rgba(34, 211, 238, 0.075),
-    rgba(255, 90, 95, 0.04) 44%,
+    rgba(56, 189, 248, 0.09),
+    rgba(139, 92, 246, 0.06) 44%,
     transparent 72%
   );
 }
@@ -1419,7 +1430,7 @@ html.light .hero-glitch-slice-red,
   display: inline-block;
   width: 2px;
   border-radius: 9999px;
-  background: linear-gradient(to top, #FF5A5F, #22D3EE);
+  background: linear-gradient(to top, #8B5CF6, #38BDF8);
   transform-origin: bottom center;
   opacity: 0.72;
   transition: opacity 200ms ease;
@@ -1439,7 +1450,7 @@ html.light .voice-intro-pill,
 
 html.light .voice-intro-pill:hover,
 .light-theme .voice-intro-pill:hover {
-  border-color: rgba(255, 90, 95, 0.55) !important;
+  border-color: rgba(99, 102, 241, 0.55) !important;
 }
 
 html.light .voice-intro-disc,
@@ -1466,7 +1477,7 @@ html.light .voice-intro-disc *,
 }
 
 .timeline-node-current {
-  box-shadow: 0 0 12px rgba(255, 90, 95, 0.7);
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.75);
 }
 
 .timeline-node-current::after {
@@ -1474,7 +1485,7 @@ html.light .voice-intro-disc *,
   position: absolute;
   inset: -2px;
   border-radius: 9999px;
-  border: 2px solid rgba(255, 90, 95, 0.75);
+  border: 2px solid rgba(139, 92, 246, 0.75);
   pointer-events: none;
   animation: nodePulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   will-change: transform, opacity;
@@ -1506,8 +1517,8 @@ html.light .voice-intro-disc *,
 .contact-ambient-glow {
   background: radial-gradient(
     ellipse 58% 54% at 50% 65%,
-    rgba(255, 90, 95, 0.07) 0%,
-    rgba(34, 211, 238, 0.045) 48%,
+    rgba(139, 92, 246, 0.08) 0%,
+    rgba(56, 189, 248, 0.05) 48%,
     transparent 74%
   );
   transform: translate3d(-50%, 0, 0);
@@ -1580,8 +1591,8 @@ html.light .cyber-mouse-spotlight,
 .light-theme .cyber-mouse-spotlight {
   background: radial-gradient(
     circle at center,
-    rgba(8, 145, 178, 0.075) 0%,
-    rgba(255, 90, 95, 0.045) 38%,
+    rgba(59, 130, 246, 0.08) 0%,
+    rgba(139, 92, 246, 0.055) 38%,
     transparent 70%
   );
   mix-blend-mode: normal;
@@ -1634,16 +1645,16 @@ html.light .cyber-cursor-ring,
 
 html.light .cyber-cursor-ring[data-state="interactive"],
 .light-theme .cyber-cursor-ring[data-state="interactive"] {
-  border-color: rgba(255, 90, 95, 0.85);
-  background: rgba(255, 90, 95, 0.06);
+  border-color: rgba(99, 102, 241, 0.85);
+  background: rgba(99, 102, 241, 0.07);
 }
 
 html.light .tilt-card-sheen,
 .light-theme .tilt-card-sheen {
   background: radial-gradient(
     360px circle at var(--mx) var(--my),
-    rgba(8, 145, 178, 0.09),
-    rgba(255, 90, 95, 0.05) 45%,
+    rgba(59, 130, 246, 0.09),
+    rgba(139, 92, 246, 0.06) 45%,
     transparent 72%
   );
 }
@@ -1668,8 +1679,8 @@ html.light .contact-ambient-glow,
 .light-theme .contact-ambient-glow {
   background: radial-gradient(
     ellipse 62% 58% at 50% 62%,
-    rgba(255, 90, 95, 0.09) 0%,
-    rgba(8, 145, 178, 0.07) 48%,
+    rgba(99, 102, 241, 0.09) 0%,
+    rgba(56, 189, 248, 0.07) 48%,
     transparent 76%
   );
 }
@@ -1705,9 +1716,9 @@ html.light .bg-black\/85.text-emerald-400,
 /* High-Contrast Photo & Certificate Overlay Pills in Light Mode */
 html.light .cert-badge-pill,
 .light-theme .cert-badge-pill {
-  background-color: rgba(17, 24, 39, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-  color: #ff6b70 !important;
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #7dd3fc !important;
 }
 
 html.light .cert-live-pill,
@@ -1740,9 +1751,9 @@ html.light .before-after-pill button.text-zinc-950,
 
 html.light .edit-category-badge,
 .light-theme .edit-category-badge {
-  background-color: rgba(17, 24, 39, 0.88) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-  color: #ff6b70 !important;
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #7dd3fc !important;
 }
 
 /* Smoothly fade hero smoke & edge vignettes before theme tokens swap so there is never an inner rectangular frame seam */
@@ -1965,5 +1976,212 @@ html.theme-fx-active .timeline-node-current::after {
   .cyber-mouse-spotlight,
   .tilt-card-sheen {
     display: none !important;
+  }
+}
+
+/* ========================================================================= */
+/* INTERACTIVE PORTFOLIO THEME — ELECTRIC BLUE & VIOLET SYSTEM               */
+/* ========================================================================= */
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
+@keyframes portraitPokeShake {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  20% { transform: translate3d(-5px, 2px, 0) scale(0.985); }
+  45% { transform: translate3d(5px, -2px, 0) scale(1.015); }
+  70% { transform: translate3d(-3px, 1px, 0) scale(0.995); }
+}
+
+.portrait-poke-shake {
+  animation: portraitPokeShake 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes portraitRippleExpand {
+  0% {
+    width: 18px;
+    height: 18px;
+    opacity: 0.95;
+  }
+  100% {
+    width: 240px;
+    height: 240px;
+    opacity: 0;
+  }
+}
+
+.portrait-ripple-ring {
+  animation: portraitRippleExpand 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes portraitToastPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.9);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0px) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.96);
+  }
+}
+
+.portrait-toast-pop {
+  animation: portraitToastPop 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes showcaseMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.showcase-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: showcaseMarquee 36s linear infinite;
+  will-change: transform;
+}
+
+.showcase-marquee-wrap:hover .showcase-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Interactive Portfolio Neon Gradient Text */
+.ip-gradient-text {
+  display: inline-block;
+  background: linear-gradient(110deg, #38BDF8 0%, #6366F1 48%, #D946EF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.ip-number-gradient {
+  display: inline-block;
+  background: linear-gradient(135deg, #2563EB 0%, #7C3AED 55%, #C026D3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Override cursor accent from old coral to electric violet/blue */
+.cyber-cursor-ring[data-state="interactive"],
+.cyber-cursor-ring[data-state="pressed"] {
+  border-color: rgba(139, 92, 246, 0.85) !important;
+  box-shadow: 0 0 18px rgba(99, 102, 241, 0.45) !important;
+}
+
+.cyber-cursor-dot[data-state="interactive"],
+.cyber-cursor-dot[data-state="pressed"] {
+  background-color: #38BDF8 !important;
+}
+
+/* Light-mode refinements for the new Interactive Portfolio surfaces */
+html.light .ip-hero-wordmark {
+  color: rgba(15, 23, 42, 0.92) !important;
+}
+
+html.light .ip-gradient-text,
+html.light .ip-number-gradient,
+.light-theme .ip-gradient-text,
+.light-theme .ip-number-gradient {
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+html.light .ip-glass-card,
+.light-theme .ip-glass-card {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(99, 102, 241, 0.18) !important;
+  box-shadow: 0 14px 36px -18px rgba(30, 41, 59, 0.14) !important;
+}
+
+html.light .ip-glass-card:hover,
+.light-theme .ip-glass-card:hover {
+  border-color: rgba(99, 102, 241, 0.45) !important;
+}
+
+html.light .ip-services-sheet,
+.light-theme .ip-services-sheet {
+  background-color: #ffffff !important;
+  border-color: rgba(99, 102, 241, 0.18) !important;
+  box-shadow: 0 24px 64px -22px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Readable indigo / sky / violet ink on Light Mode surfaces */
+html.light .text-sky-300,
+html.light .text-sky-400,
+.light-theme .text-sky-300,
+.light-theme .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html.light .text-indigo-300,
+html.light .text-indigo-400,
+.light-theme .text-indigo-300,
+.light-theme .text-indigo-400 {
+  color: #4338ca !important;
+}
+
+html.light .text-violet-300,
+html.light .text-violet-400,
+.light-theme .text-violet-300,
+.light-theme .text-violet-400 {
+  color: #6d28d9 !important;
+}
+
+/* Protect white/sky HUD overlays sitting directly over dark photos in Light Mode */
+html.light .ip-portrait-hud,
+html.light .ip-portrait-hud span,
+.light-theme .ip-portrait-hud,
+.light-theme .ip-portrait-hud span {
+  color: #e2e8f0 !important;
+}
+
+html.light .ip-portrait-hud .text-sky-300,
+.light-theme .ip-portrait-hud .text-sky-300 {
+  color: #7dd3fc !important;
+}
+
+html.light .showcase-marquee-wrap a span.text-white,
+.light-theme .showcase-marquee-wrap a span.text-white {
+  color: #ffffff !important;
+}
+
+html.light .showcase-marquee-wrap a span.text-sky-300,
+.light-theme .showcase-marquee-wrap a span.text-sky-300 {
+  color: #7dd3fc !important;
+}
+
+html.light .showcase-marquee-wrap a span.w-6,
+.light-theme .showcase-marquee-wrap a span.w-6 {
+  color: #ffffff !important;
+}
+
+html.light .edit-category-badge,
+.light-theme .edit-category-badge,
+html.light .cert-badge-pill,
+.light-theme .cert-badge-pill {
+  color: #7dd3fc !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-marquee-track,
+  .portrait-poke-shake,
+  .portrait-ripple-ring,
+  .portrait-toast-pop {
+    animation: none !important;
   }
 }

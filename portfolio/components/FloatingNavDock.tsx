@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Menu, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { Menu, Monitor, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 
 interface FloatingNavDockProps {
   theme: 'dark' | 'light';
+  themePreference?: 'dark' | 'light' | 'system';
   soundEnabled: boolean;
   isMenuOpen: boolean;
   isOverlayOpen?: boolean;
@@ -18,6 +19,7 @@ const SHOW_AFTER_SCROLL_Y = 72;
 
 export default function FloatingNavDock({
   theme,
+  themePreference = theme,
   soundEnabled,
   isMenuOpen,
   isOverlayOpen = false,
@@ -75,7 +77,7 @@ export default function FloatingNavDock({
       <div
         role="toolbar"
         aria-label="Quick theme, sound, and navigation controls"
-        className="floating-nav-dock flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-full bg-zinc-950/95 backdrop-blur-md border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.68),0_0_20px_rgba(34,211,238,0.08)]"
+        className="floating-nav-dock flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-full bg-[#090B14]/92 backdrop-blur-md border border-indigo-400/20 shadow-[0_12px_32px_rgba(0,0,0,0.68),0_0_24px_rgba(99,102,241,0.16)]"
       >
         {/* Transition SFX Toggle */}
         <button
@@ -102,14 +104,19 @@ export default function FloatingNavDock({
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Night Mode'}
           className="floating-dock-theme-btn group flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-full border border-zinc-800/90 bg-zinc-900/90 hover:bg-zinc-800 hover:border-[#22D3EE]/50 text-zinc-200 hover:text-white active:scale-95 transition-all duration-200 cursor-pointer text-[11px] sm:text-xs font-semibold"
         >
-          {theme === 'dark' ? (
+          {themePreference === 'system' ? (
+            <>
+              <Monitor className="w-3.5 h-3.5 text-sky-400" />
+              <span>Auto</span>
+            </>
+          ) : theme === 'dark' ? (
             <>
               <Sun className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-45 transition-transform duration-300" />
               <span>Light</span>
             </>
           ) : (
             <>
-              <Moon className="w-3.5 h-3.5 text-indigo-500 group-hover:-rotate-12 transition-transform duration-300" />
+              <Moon className="w-3.5 h-3.5 text-violet-400 group-hover:-rotate-12 transition-transform duration-300" />
               <span>Dark</span>
             </>
           )}
@@ -125,7 +132,7 @@ export default function FloatingNavDock({
           aria-expanded={isMenuOpen}
           aria-label="Open navigation menu"
           title="Open navigation menu"
-          className="floating-dock-menu-btn group flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.06] hover:bg-[#FF5A5F]/15 border border-white/10 hover:border-[#FF5A5F]/60 text-white hover:text-[#FF5A5F] active:scale-95 transition-all duration-200 cursor-pointer"
+          className="floating-dock-menu-btn group flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.06] hover:bg-violet-500/20 border border-white/10 hover:border-violet-400/60 text-white hover:text-sky-300 active:scale-95 transition-all duration-200 cursor-pointer"
         >
           <Menu className="w-4 h-4 sm:w-[18px] sm:h-[18px] stroke-[2.2]" />
         </button>

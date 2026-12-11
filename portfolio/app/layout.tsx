@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { Playfair_Display, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import VisitTracker from "../components/VisitTracker";
 import "./globals.css";
@@ -16,10 +16,28 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Ar-jay Tabangin | Developer, UI/UX Designer & Photo/Video Editor",
-  description: "Personal Portfolio of Ar-jay Tabangin - Developer, UI/UX Designer, Certified Customer Service Professional, and Photo/Video Editor based in the Philippines.",
-  keywords: ["Ar-jay Tabangin", "Ar-jay", "Developer", "UI/UX Designer", "Customer Service", "Photo Video Editor", "Portfolio", "Next.js", "React"],
+  title: "Ar-jay Tabangin | Interactive Developer & UI/UX Portfolio",
+  description:
+    "Interactive Portfolio of Ar-jay Tabangin - Full-Stack Developer, UI/UX Designer, Certified Customer Service Professional, and Photo/Video Editor based in the Philippines.",
+  keywords: [
+    "Ar-jay Tabangin",
+    "Arjay Tabangin",
+    "Interactive Portfolio",
+    "Full-Stack Developer",
+    "UI/UX Designer",
+    "Customer Service",
+    "Photo Video Editor",
+    "Next.js",
+    "React",
+  ],
   icons: {
     icon: [
       { url: "/aj-favicon.png?v=3", type: "image/png", sizes: "192x192" },
@@ -31,7 +49,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#06070D",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -46,16 +64,16 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${playfair.variable} ${plusJakarta.variable} dark antialiased scroll-smooth`}
+      className={`${playfair.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} dark antialiased scroll-smooth`}
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('arjay-portfolio-theme');if(t==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}else if(t==='dark'){document.documentElement.classList.remove('light');document.documentElement.classList.add('dark');}}catch(e){}})();`,
+            __html: `(function(){try{var p=localStorage.getItem('arjay-portfolio-theme');var resolved=p==='light'?'light':p==='dark'?'dark':(p==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):'dark');document.documentElement.classList.remove('dark','light');document.documentElement.classList.add(resolved);}catch(e){}})();`,
           }}
         />
       </head>
-      <body className="min-h-screen font-sans selection:bg-[#FF5A5F]/30 selection:text-[#FF5A5F] overflow-x-clip transition-colors duration-300">
+      <body className="min-h-screen font-sans selection:bg-violet-500/30 selection:text-sky-200 overflow-x-clip transition-colors duration-300">
         {children}
         <VisitTracker />
         <Analytics />

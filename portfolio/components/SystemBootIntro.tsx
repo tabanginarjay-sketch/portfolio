@@ -6,8 +6,8 @@ const STORAGE_KEY = 'arjay_portfolio_boot_seen_v1';
 
 const BOOT_LINES = [
   { cmd: 'sys.init("arjay.dev")', status: 'OK' },
-  { cmd: 'mount smoke_engine & cyber_grid', status: 'OK' },
-  { cmd: 'portfolio.render({ mode: "cinematic" })', status: 'READY' },
+  { cmd: 'mount interactive_portrait & motion_rig', status: 'OK' },
+  { cmd: 'portfolio.render({ theme: "interactive" })', status: 'READY' },
 ];
 
 export default function SystemBootIntro() {
@@ -86,16 +86,16 @@ export default function SystemBootIntro() {
         className="boot-panel relative w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9),0_0_40px_-12px_rgba(34,211,238,0.18)] space-y-4 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top cyan-to-red hairline accent */}
+        {/* Top electric blue-to-violet hairline accent */}
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#22D3EE] via-[#FF5A5F] to-transparent"
+          className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#38BDF8] via-[#6366F1] to-[#D946EF]"
         />
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#FF5A5F] shadow-[0_0_8px_rgba(255,90,95,0.9)]" />
-            <span className="h-2 w-2 rounded-full bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.85)]" />
+            <span className="h-2 w-2 rounded-full bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.9)]" />
+            <span className="h-2 w-2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-300">
               ARJAY.DEV // BOOT
             </span>
@@ -123,7 +123,7 @@ export default function SystemBootIntro() {
               </span>
               <span
                 className={`shrink-0 text-[10px] font-bold ${
-                  line.status === 'READY' ? 'text-[#FF5A5F]' : 'text-emerald-400'
+                  line.status === 'READY' ? 'text-violet-400' : 'text-emerald-400'
                 }`}
               >
                 [{line.status}]
@@ -136,7 +136,7 @@ export default function SystemBootIntro() {
         <div className="space-y-1.5 pt-1">
           <div className="h-1 w-full overflow-hidden rounded-full bg-zinc-900">
             <div
-              className="h-full w-full origin-left bg-gradient-to-r from-[#22D3EE] via-[#FF5A5F] to-[#FA5252] transition-transform duration-300 ease-out"
+              className="h-full w-full origin-left bg-gradient-to-r from-[#38BDF8] via-[#6366F1] to-[#D946EF] transition-transform duration-300 ease-out"
               style={{ transform: `scaleX(${progress / 100})` }}
             />
           </div>

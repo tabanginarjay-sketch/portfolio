@@ -103,13 +103,13 @@ export default function VoiceIntroButton({
         compact ? 'gap-1.5 pl-1 pr-2.5 py-1' : 'gap-2.5 pl-1.5 pr-3.5 py-1.5'
       } ${
         isPlaying
-          ? 'border-[#22D3EE]/65 shadow-[0_8px_28px_-8px_rgba(34,211,238,0.35)]'
-          : 'border-zinc-800 hover:border-[#FF5A5F]/65'
+          ? 'border-sky-400/70 shadow-[0_8px_28px_-8px_rgba(56,189,248,0.4)]'
+          : 'border-white/15 hover:border-violet-400/65'
       } ${className}`}
     >
       {/* Circular Play / Pause Disc */}
       <span
-        className={`voice-intro-disc relative flex shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#FF5A5F] to-[#FA5252] text-white shadow-md shadow-rose-950/40 group-hover:scale-105 transition-transform ${
+        className={`voice-intro-disc relative flex shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#3B82F6] via-[#6366F1] to-[#A855F7] text-white shadow-md shadow-indigo-950/50 group-hover:scale-105 transition-transform ${
           compact ? 'h-6 w-6' : 'h-7 w-7'
         }`}
       >
@@ -154,7 +154,7 @@ export default function VoiceIntroButton({
       {/* Subtle Bottom Progress Hairline */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-[#FF5A5F] to-[#22D3EE] origin-left transition-transform duration-150 ease-linear"
+        className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#D946EF] origin-left transition-transform duration-150 ease-linear"
         style={{
           transform: `scaleX(${isPlaying || progress > 0 ? progress : 0})`,
           opacity: isPlaying || progress > 0 ? 1 : 0,
