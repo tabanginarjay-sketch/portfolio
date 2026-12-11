@@ -973,11 +973,11 @@ export default function PortfolioPage() {
         />
 
         <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex flex-col items-center">
-          {/* GIANT FUTURISTIC DISPLAY WORDMARK + CLASSIC ARJAY GLITCH-TO-CODE EFFECT */}
+          {/* GIANT FUTURISTIC DISPLAY WORDMARK + ASTIG ARJAY HOLOGRAM EFFECT */}
           <h1
             className="ip-hero-wordmark hero-anim-up font-display font-bold uppercase text-center tracking-[-0.04em] leading-[0.94] text-[44px] min-[390px]:text-[52px] sm:text-[72px] md:text-[86px] lg:text-[96px] xl:text-[108px] 2xl:text-[124px] select-none"
           >
-            HI, I&apos;M <HeroGlitchName label="ARJAY" />
+            HI, I&apos;M <HeroGlitchName label="ARJAY" soundEnabled={soundEnabled} />
           </h1>
 
           {/* 3-Column Editorial Hero Stage: Left Intro | Center Interactive Portrait | Right CTAs & Vision */}

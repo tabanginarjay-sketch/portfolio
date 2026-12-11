@@ -1341,6 +1341,154 @@ html.light .hero-code-caret,
   animation: cyberCaretBlink 720ms steps(2, end) infinite;
 }
 
+/* ASTIG Liquid-Plasma Chrome Wordmark + Holographic HUD Code Pill for "ARJAY" */
+@keyframes arjayPlasmaFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes arjayLaserScan {
+  0% {
+    top: 6%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    top: 94%;
+    opacity: 0;
+  }
+}
+
+@keyframes arjayLockFlash {
+  0% {
+    filter: brightness(1.85) drop-shadow(0 0 26px rgba(56, 189, 248, 0.95));
+    transform: scale(1.03);
+  }
+  100% {
+    filter: brightness(1) drop-shadow(0 0 0px transparent);
+    transform: scale(1);
+  }
+}
+
+@keyframes arjayHudSheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.arjay-plasma-text {
+  display: inline-block;
+  background-image: linear-gradient(
+    108deg,
+    #38BDF8 0%,
+    #60A5FA 18%,
+    #818CF8 36%,
+    #C084FC 54%,
+    #F472B6 70%,
+    #60A5FA 86%,
+    #38BDF8 100%
+  );
+  background-size: 260% 260%;
+  animation: arjayPlasmaFlow 5.5s ease-in-out infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(99, 102, 241, 0.38));
+}
+
+html.light .arjay-plasma-text,
+.light-theme .arjay-plasma-text {
+  background-image: linear-gradient(
+    108deg,
+    #0284C7 0%,
+    #2563EB 20%,
+    #4F46E5 40%,
+    #7C3AED 58%,
+    #C026D3 74%,
+    #2563EB 88%,
+    #0284C7 100%
+  );
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  filter: drop-shadow(0 6px 16px rgba(79, 70, 229, 0.24));
+}
+
+.arjay-plasma-aura {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(56, 189, 248, 0.32) 0%,
+    rgba(139, 92, 246, 0.26) 48%,
+    transparent 74%
+  );
+}
+
+html.light .arjay-plasma-aura,
+.light-theme .arjay-plasma-aura {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(59, 130, 246, 0.16) 0%,
+    rgba(139, 92, 246, 0.14) 48%,
+    transparent 74%
+  );
+}
+
+.arjay-hud-pill {
+  background: linear-gradient(135deg, rgba(11, 15, 32, 0.92), rgba(20, 24, 52, 0.88));
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow:
+    0 0 28px -4px rgba(56, 189, 248, 0.45),
+    0 0 18px -4px rgba(168, 85, 247, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+html.light .arjay-hud-pill,
+.light-theme .arjay-hud-pill {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.96)) !important;
+  border-color: rgba(79, 70, 229, 0.45) !important;
+  box-shadow:
+    0 12px 30px -10px rgba(79, 70, 229, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.arjay-hud-scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(56, 189, 248, 0.22),
+    rgba(192, 132, 252, 0.18),
+    transparent
+  );
+  animation: arjayHudSheen 1.65s ease-in-out infinite;
+}
+
+.arjay-laser-beam {
+  animation: arjayLaserScan 260ms linear infinite;
+}
+
+.arjay-lock-flash {
+  animation: arjayLockFlash 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* 2. Subtle Perspective Cyber Grid + Ambient Mouse Spotlight */
 .cyber-grid-shell {
   perspective: 900px;
@@ -2359,7 +2507,11 @@ html.light .ip-curtain-projects [class*="bg-white"],
   .showcase-marquee-track,
   .portrait-poke-shake,
   .portrait-ripple-ring,
-  .portrait-toast-pop {
+  .portrait-toast-pop,
+  .arjay-plasma-text,
+  .arjay-hud-scan::after,
+  .arjay-laser-beam,
+  .arjay-lock-flash {
     animation: none !important;
   }
 }

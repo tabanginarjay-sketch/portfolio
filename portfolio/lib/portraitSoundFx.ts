@@ -1,262 +1,279 @@
 'use client';
 
 /**
- * Lightweight Procedural Web Audio SFX Engine for Interactive Portrait Reactions
- * - Zero external audio files (0 KB network overhead, <1ms instant synthesis)
- * - Cleanly respects the header soundEnabled toggle
- * - Sounds:
- *   1. playPortraitPokeSmileSound()  -> subtle warm bubble-pop chime on click/tap
- *   2. playPortraitStretchSound(t)   -> rising elastic rubber-band stretch creak while dragging
- *   3. playPortraitSnapHurtSound()   -> elastic rubber-band twang + punchy ouch/bop on snap-back or double-poke
- *   4. playPortraitStartleSound()    -> crisp startled gasp-spark accent on Light Mode lightning
- *   5. playPortraitFearSound()       -> eerie trembling minor-third shiver on Dark Mode creeping smoke
+ * Expressive Vocal + Soft Rubber Foley Sound Engine for Ar-jay's Interactive Portrait & Hero Name.
+ *
+ * Uses lightweight preloaded MP3 vocal reactions ("Ouch!", "Aray!", "Whoa! Oh!", "Whoa, hold on!",
+ * "Oh... so dark!", "Hey!") paired with subtle organic Web Audio rubber-stretch / soft boing-wobble
+ * foley. Automatically respects the header Sound FX mute toggle and never overlaps voice clips.
  */
 
-let sfxCtx: AudioContext | null = null;
+let sharedCtx: AudioContext | null = null;
 let lastStretchSfxAt = 0;
 
-function getCtx(): AudioContext | null {
+function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return null;
-
-  if (!sfxCtx) {
-    try {
-      sfxCtx = new AudioCtx();
-    } catch {
-      return null;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedCtx) sharedCtx = new AudioCtx();
+    if (sharedCtx.state === 'suspended') {
+      sharedCtx.resume().catch(() => {});
     }
+    return sharedCtx;
+  } catch {
+    return null;
   }
-  if (sfxCtx.state === 'suspended') {
-    sfxCtx.resume().catch(() => {});
+}
+
+const VOICE_BANKS = {
+  ouch: [
+    '/audio/portrait/ouch-1.mp3',
+    '/audio/portrait/ouch-2.mp3',
+    '/audio/portrait/ouch-3.mp3',
+  ],
+  shock: ['/audio/portrait/shock-1.mp3', '/audio/portrait/shock-2.mp3'],
+  fear: ['/audio/portrait/fear-1.mp3', '/audio/portrait/fear-2.mp3'],
+  stretch: ['/audio/portrait/stretch-1.mp3', '/audio/portrait/stretch-2.mp3'],
+  smile: ['/audio/portrait/smile-1.mp3', '/audio/portrait/smile-2.mp3'],
+} as const;
+
+type VoiceCategory = keyof typeof VOICE_BANKS;
+
+const audioCache = new Map<string, HTMLAudioElement>();
+const categoryCursor: Record<VoiceCategory, number> = {
+  ouch: 0,
+  shock: 0,
+  fear: 0,
+  stretch: 0,
+  smile: 0,
+};
+let activeVoiceAudio: HTMLAudioElement | null = null;
+
+function getOrCreateAudio(src: string): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  let el = audioCache.get(src);
+  if (!el) {
+    el = new Audio(src);
+    el.preload = 'auto';
+    audioCache.set(src, el);
   }
-  return sfxCtx;
+  return el;
 }
 
-/** Single click / tap -> warm pleasant glass pop chime */
-export function playPortraitPokeSmileSound(): void {
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  try {
-    const now = ctx.currentTime;
-
-    // Soft rising bubble-pop
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(390, now);
-    osc.frequency.exponentialRampToValueAtTime(760, now + 0.075);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.16, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.15);
-
-    // Delicate upper sparkle harmonic
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(1040, now + 0.03);
-    osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
-
-    gain2.gain.setValueAtTime(0.0001, now + 0.03);
-    gain2.gain.linearRampToValueAtTime(0.06, now + 0.045);
-    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.start(now + 0.03);
-    osc2.stop(now + 0.17);
-  } catch {}
-}
-
-/** Dragging / stretching ("nahihila") -> elastic rubber-band pitch climb (rate-limited) */
-export function playPortraitStretchSound(tension01: number): void {
-  const nowMs = performance.now();
-  if (nowMs - lastStretchSfxAt < 105) return;
-  lastStretchSfxAt = nowMs;
-
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  try {
-    const now = ctx.currentTime;
-    const t = Math.max(0, Math.min(1, tension01));
-    const baseFreq = 165 + t * 320;
-
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * (1.16 + t * 0.12), now + 0.065);
-
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(baseFreq * 2.1, now);
-    filter.Q.setValueAtTime(3.2, now);
-
-    const peak = 0.065 + t * 0.075;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.09);
-  } catch {}
-}
-
-/** Elastic snap-back or double-poke ("nasaktan / ouch!") -> rubber twang + comedic wince bop */
-export function playPortraitSnapHurtSound(fromStretch = false): void {
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  try {
-    const now = ctx.currentTime;
-
-    // 1. Snappy rubber-band TWANG (stronger when released from a drag stretch)
-    if (fromStretch) {
-      const twang = ctx.createOscillator();
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      const twangGain = ctx.createGain();
-
-      twang.type = 'sawtooth';
-      twang.frequency.setValueAtTime(520, now);
-      twang.frequency.exponentialRampToValueAtTime(145, now + 0.15);
-
-      lfo.frequency.setValueAtTime(42, now);
-      lfoGain.gain.setValueAtTime(34, now);
-      lfo.connect(lfoGain);
-      lfoGain.connect(twang.frequency);
-
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1600, now);
-
-      twangGain.gain.setValueAtTime(0.0001, now);
-      twangGain.gain.linearRampToValueAtTime(0.14, now + 0.012);
-      twangGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-
-      twang.connect(lp);
-      lp.connect(twangGain);
-      twangGain.connect(ctx.destination);
-
-      twang.start(now);
-      lfo.start(now);
-      twang.stop(now + 0.19);
-      lfo.stop(now + 0.19);
-    }
-
-    // 2. Punchy comedic "bop / ouch" impact thud
-    const hitOffset = fromStretch ? 0.045 : 0;
-    const t0 = now + hitOffset;
-
-    const bop = ctx.createOscillator();
-    const bopGain = ctx.createGain();
-    bop.type = 'sine';
-    bop.frequency.setValueAtTime(240, t0);
-    bop.frequency.exponentialRampToValueAtTime(78, t0 + 0.12);
-
-    bopGain.gain.setValueAtTime(0.0001, t0);
-    bopGain.gain.linearRampToValueAtTime(0.24, t0 + 0.01);
-    bopGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
-
-    bop.connect(bopGain);
-    bopGain.connect(ctx.destination);
-    bop.start(t0);
-    bop.stop(t0 + 0.16);
-
-    // 3. Subtle comical descending "oof" harmonic
-    const oof = ctx.createOscillator();
-    const oofGain = ctx.createGain();
-    oof.type = 'triangle';
-    oof.frequency.setValueAtTime(460, t0 + 0.015);
-    oof.frequency.exponentialRampToValueAtTime(215, t0 + 0.16);
-
-    oofGain.gain.setValueAtTime(0.0001, t0 + 0.015);
-    oofGain.gain.linearRampToValueAtTime(0.11, t0 + 0.03);
-    oofGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
-
-    oof.connect(oofGain);
-    oofGain.connect(ctx.destination);
-    oof.start(t0 + 0.015);
-    oof.stop(t0 + 0.19);
-  } catch {}
-}
-
-/** Light Mode lightning strike ("nagugulat!") -> crisp startled gasp-spark accent */
-export function playPortraitStartleSound(): void {
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  try {
-    const now = ctx.currentTime + 0.04;
-
-    // Quick startled rising tonal intake
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(840, now + 0.095);
-    osc.frequency.exponentialRampToValueAtTime(640, now + 0.16);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.21);
-  } catch {}
-}
-
-/** Dark Mode creeping smoke ("natatakot!") -> eerie trembling minor-third shiver */
-export function playPortraitFearSound(): void {
-  const ctx = getCtx();
-  if (!ctx) return;
-
-  try {
-    const now = ctx.currentTime + 0.08;
-    const freqs = [246.94, 293.66]; // Eerie B3 + D4 minor interval
-
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.frequency.setValueAtTime(11.5, now); // Nervous shiver vibrato
-    lfoGain.gain.setValueAtTime(7.5, now);
-
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, now);
-    master.gain.linearRampToValueAtTime(0.085, now + 0.22);
-    master.gain.setValueAtTime(0.075, now + 0.65);
-    master.gain.exponentialRampToValueAtTime(0.0001, now + 1.12);
-    master.connect(ctx.destination);
-
-    lfo.connect(lfoGain);
-
-    freqs.forEach((f) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now);
-      osc.frequency.linearRampToValueAtTime(f * 0.94, now + 1.05);
-      lfoGain.connect(osc.frequency);
-      osc.connect(master);
-      osc.start(now);
-      osc.stop(now + 1.15);
+/** Preload all lightweight vocal reaction MP3s (~150KB total) so reactions fire with zero latency. */
+export function preloadPortraitSounds(): void {
+  if (typeof window === 'undefined') return;
+  (Object.values(VOICE_BANKS) as readonly (readonly string[])[]).forEach((list) => {
+    list.forEach((src) => {
+      const el = getOrCreateAudio(src);
+      el?.load();
     });
+  });
+}
 
-    lfo.start(now);
-    lfo.stop(now + 1.15);
-  } catch {}
+function playVoiceClip(category: VoiceCategory, volume = 0.82, playbackRate = 1.0): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const bank = VOICE_BANKS[category];
+    const idx = categoryCursor[category] % bank.length;
+    categoryCursor[category] = (idx + 1) % bank.length;
+    const src = bank[idx];
+
+    if (activeVoiceAudio && !activeVoiceAudio.paused) {
+      activeVoiceAudio.pause();
+      activeVoiceAudio.currentTime = 0;
+    }
+
+    const audio = getOrCreateAudio(src);
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.volume = Math.max(0, Math.min(1, volume));
+    audio.playbackRate = playbackRate;
+    activeVoiceAudio = audio;
+    audio.play().catch(() => {});
+  } catch {
+    // Graceful no-op if autoplay policy blocks before first gesture
+  }
+}
+
+/** Soft silicone/rubber squish pop when poking or tapping the portrait. */
+function playSoftSquishFoley(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(195, now);
+  osc.frequency.exponentialRampToValueAtTime(420, now + 0.055);
+  osc.frequency.exponentialRampToValueAtTime(280, now + 0.13);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.16);
+}
+
+/** Organic soft rubber-band wobble-boing when the stretched portrait snaps back to form! */
+function playSoftRubberBoingFoley(intensity = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const amp = Math.max(0.4, Math.min(1.2, intensity));
+
+  // Warm elastic body wobble (low-mid sine with damped LFO pitch modulation = genuine rubber wobble!)
+  const osc = ctx.createOscillator();
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(135, now);
+  osc.frequency.exponentialRampToValueAtTime(245, now + 0.085);
+  osc.frequency.exponentialRampToValueAtTime(168, now + 0.22);
+  osc.frequency.exponentialRampToValueAtTime(192, now + 0.34);
+  osc.frequency.exponentialRampToValueAtTime(155, now + 0.52);
+
+  // Soft rubber jiggle modulation (fades out as the rubber settles)
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(16.5, now);
+  lfo.frequency.exponentialRampToValueAtTime(9.5, now + 0.52);
+  lfoGain.gain.setValueAtTime(42 * amp, now);
+  lfoGain.gain.exponentialRampToValueAtTime(1.5, now + 0.52);
+
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.frequency);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(920, now);
+  filter.frequency.exponentialRampToValueAtTime(340, now + 0.54);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.14 * amp, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  lfo.start(now);
+  osc.stop(now + 0.58);
+  lfo.stop(now + 0.58);
+}
+
+/** Single click / gentle poke -> warm friendly "Hey!" / "Haha, hey!" + soft rubber squish. */
+export function playPortraitPokeSmileSound(): void {
+  playSoftSquishFoley();
+  playVoiceClip('smile', 0.78, 1.02);
+}
+
+/** Dragging/stretching rubber tension tick (subtle soft rubber creak that rises with stretch). */
+export function playPortraitStretchTick(tension01: number): void {
+  const perfNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (perfNow - lastStretchSfxAt < 105) return;
+  lastStretchSfxAt = perfNow;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const t = Math.max(0, Math.min(1, tension01));
+  const baseFreq = 110 + t * 145;
+
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, now + 0.075);
+
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(320 + t * 520, now);
+  filter.Q.setValueAtTime(2.6, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.042 + t * 0.042, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + 0.095);
+}
+
+/** Vocal cue once user pulls portrait into deep stretch ("Whoa, hold on!" / "Wait, wait!"). */
+export function playPortraitStretchVoice(): void {
+  playVoiceClip('stretch', 0.82, 1.04);
+}
+
+/** Snap-back from stretch or double-poke ("Ouch!" / "Ouch! Easy!" / "Aray!" + soft rubber boing). */
+export function playPortraitSnapHurtSound(fromStretch = false, stretchIntensity = 1): void {
+  if (fromStretch) {
+    playSoftRubberBoingFoley(stretchIntensity);
+  } else {
+    playSoftRubberBoingFoley(0.62);
+  }
+  // Slight 45ms offset when snapping from rubber stretch so the boing leads naturally into "Ouch!"
+  if (fromStretch && typeof window !== 'undefined') {
+    window.setTimeout(() => {
+      playVoiceClip('ouch', 0.88, 1.03);
+    }, 45);
+  } else {
+    playVoiceClip('ouch', 0.88, 1.03);
+  }
+}
+
+/** Startled exclamation ("Whoa! Oh!" / "Oh! Whoa!") when Light Mode lightning strikes! */
+export function playPortraitStartleSound(): void {
+  playVoiceClip('shock', 0.9, 1.0);
+}
+
+/** Nervous spooked reaction ("Oh... so dark!" / "Oh... whoa!") when Dark Mode smoke creeps in! */
+export function playPortraitFearSound(): void {
+  playVoiceClip('fear', 0.85, 0.96);
+}
+
+/** Subtle futuristic holographic pulse when hovering/clicking the ARJAY hero wordmark. */
+export function playNameHologramPulse(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(360, now);
+  osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+
+  osc2.type = 'triangle';
+  osc2.frequency.setValueAtTime(720, now);
+  osc2.frequency.exponentialRampToValueAtTime(1180, now + 0.09);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.032, now + 0.014);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+  osc.connect(gain);
+  osc2.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc2.start(now);
+  osc.stop(now + 0.15);
+  osc2.stop(now + 0.15);
 }

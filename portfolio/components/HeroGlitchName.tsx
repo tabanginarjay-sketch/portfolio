@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { playNameHologramPulse } from '../lib/portraitSoundFx';
 
 interface CodeSnippet {
   raw: string;
   tokens: Array<{ text: string; tone: 'keyword' | 'accent' | 'ink' | 'muted' }>;
 }
 
-// Curated developer expressions sized to fit cleanly inside "ARJAY"'s inline hero slot
+// Punchy developer HUD expressions sized to sit cleanly inside "ARJAY"'s exact hero width (0 CLS!)
 const CODE_SNIPPETS: CodeSnippet[] = [
   {
     raw: 'const arjay = dev;',
@@ -30,22 +31,23 @@ const CODE_SNIPPETS: CodeSnippet[] = [
     ],
   },
   {
-    raw: 'build(web, mobile);',
+    raw: 'build(web, app);',
     tokens: [
       { text: 'build', tone: 'accent' },
       { text: '(', tone: 'keyword' },
       { text: 'web', tone: 'ink' },
       { text: ', ', tone: 'muted' },
-      { text: 'mobile', tone: 'ink' },
+      { text: 'app', tone: 'ink' },
       { text: ');', tone: 'keyword' },
     ],
   },
   {
-    raw: 'export default dev;',
+    raw: 'ship("2026");',
     tokens: [
-      { text: 'export default ', tone: 'keyword' },
-      { text: 'dev', tone: 'accent' },
-      { text: ';', tone: 'keyword' },
+      { text: 'ship', tone: 'accent' },
+      { text: '(', tone: 'keyword' },
+      { text: '"2026"', tone: 'ink' },
+      { text: ');', tone: 'keyword' },
     ],
   },
 ];
@@ -58,13 +60,26 @@ function glitchGlyph(seed: number): string {
   return GLITCH_GLYPHS[Math.abs(seed) % GLITCH_GLYPHS.length];
 }
 
-export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) {
+export default function HeroGlitchName({
+  label = 'ARJAY',
+  soundEnabled = true,
+}: {
+  label?: string;
+  soundEnabled?: boolean;
+}) {
   const wrapperRef = useRef<HTMLSpanElement | null>(null);
   const [phase, setPhase] = useState<Phase>('name');
   const [displayText, setDisplayText] = useState<string>(label);
   const [snippetIdx, setSnippetIdx] = useState<number>(0);
+  const [lockFlash, setLockFlash] = useState<boolean>(false);
+  const [hoveredChar, setHoveredChar] = useState<number | null>(null);
   const isVisibleRef = useRef<boolean>(true);
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
   const triggerCycleRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   useEffect(() => {
     setDisplayText(label);
@@ -106,7 +121,7 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
       schedule(() => {
         if (cancelled) return;
         if (!isVisibleRef.current || document.hidden) {
-          scheduleNextCycle(1800);
+          scheduleNextCycle(1600);
           return;
         }
         runCycle();
@@ -121,10 +136,10 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
       setSnippetIdx(currentIndex);
       currentIndex = (currentIndex + 1) % CODE_SNIPPETS.length;
 
-      // Phase 1: Crisp chromatic slice glitch burst (~240ms)
+      // Phase 1: Intense RGB Hologram Chromatic Split + Laser Scanline (~260ms)
       setPhase('glitch-out');
       let gStep = 0;
-      const glitchFrames = 5;
+      const glitchFrames = 6;
 
       const tickGlitchOut = () => {
         if (cancelled) return;
@@ -137,9 +152,9 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
         setDisplayText(scrambled);
 
         if (gStep < glitchFrames) {
-          schedule(tickGlitchOut, 46);
+          schedule(tickGlitchOut, 42);
         } else {
-          // Phase 2: Rapid digital decode into syntax-highlighted code (~300ms)
+          // Phase 2: Rapid matrix decode into glowing Cyber-HUD Code Pill (~280ms)
           const target = snippet.raw;
           const steps = 8;
           let step = 0;
@@ -164,15 +179,15 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
             setDisplayText(out.trimEnd());
 
             if (step < steps) {
-              schedule(tickToCode, 38);
+              schedule(tickToCode, 35);
             } else {
-              // Phase 3: Clean syntax-highlighted inline code hold (2200ms)
+              // Phase 3: Glowing Holographic Terminal Code HUD hold (2100ms)
               setDisplayText(target);
               setPhase('code');
 
               schedule(() => {
                 if (cancelled) return;
-                // Phase 4: Chromatic glitch snap back (~190ms)
+                // Phase 4: Chromatic RGB hologram tear back (~180ms)
                 setPhase('glitch-in');
                 let inStep = 0;
                 const inFrames = 4;
@@ -187,9 +202,9 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
                   setDisplayText(scrambledBack);
 
                   if (inStep < inFrames) {
-                    schedule(tickGlitchIn, 44);
+                    schedule(tickGlitchIn, 42);
                   } else {
-                    // Phase 5: Left-to-right lock back into "ARJAY" (~240ms)
+                    // Phase 5: Left-to-right cyber lock back into flowing plasma "ARJAY" (~220ms)
                     const backSteps = 6;
                     let bStep = 0;
                     setPhase('morph-to-name');
@@ -209,12 +224,14 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
                       setDisplayText(outName);
 
                       if (bStep < backSteps) {
-                        schedule(tickToName, 38);
+                        schedule(tickToName, 36);
                       } else {
                         setDisplayText(label);
                         setPhase('name');
+                        setLockFlash(true);
+                        schedule(() => setLockFlash(false), 420);
                         cycleRunning = false;
-                        const nextDelay = 4800 + Math.floor(Math.random() * 1100);
+                        const nextDelay = 3600 + Math.floor(Math.random() * 900);
                         scheduleNextCycle(nextDelay);
                       }
                     };
@@ -224,7 +241,7 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
                 };
 
                 tickGlitchIn();
-              }, 2200);
+              }, 2100);
             }
           };
 
@@ -242,7 +259,7 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
       }
     };
 
-    scheduleNextCycle(2400);
+    scheduleNextCycle(2200);
 
     return () => {
       cancelled = true;
@@ -255,74 +272,125 @@ export default function HeroGlitchName({ label = 'ARJAY' }: { label?: string }) 
   const currentSnippet = CODE_SNIPPETS[snippetIdx];
   const isCodeVisual = phase === 'morph-to-code' || phase === 'code';
   const isGlitchBurst = phase === 'glitch-out' || phase === 'glitch-in';
+  const isMorphToName = phase === 'morph-to-name';
 
   return (
     <span
       ref={wrapperRef}
-      onMouseEnter={() => {
-        if (phase === 'name' && triggerCycleRef.current) {
-          triggerCycleRef.current();
-        }
+      onClick={() => {
+        if (soundEnabledRef.current) playNameHologramPulse();
+        if (triggerCycleRef.current) triggerCycleRef.current();
       }}
+      onMouseLeave={() => setHoveredChar(null)}
       data-hero-glitch-phase={phase}
-      className="hero-glitch-root relative inline-block align-baseline cursor-default"
+      title="Click to trigger cyber-hologram decode"
+      className="hero-glitch-root relative inline-block align-baseline cursor-pointer group/name"
     >
       {/* Screen-reader canonical text */}
       <span className="sr-only">{label}</span>
+
+      {/* Ambient electric plasma bloom strictly behind ARJAY */}
+      <span
+        aria-hidden="true"
+        className={`arjay-plasma-aura pointer-events-none absolute -inset-x-3 inset-y-1 rounded-full blur-2xl transition-opacity duration-300 ${
+          isGlitchBurst || lockFlash
+            ? 'opacity-95 scale-105'
+            : 'opacity-55 group-hover/name:opacity-85'
+        }`}
+      />
 
       {/* Invisible layout anchor strictly reserves exact display width & baseline (0 CLS!) */}
       <span aria-hidden="true" className="invisible select-none">
         {label}
       </span>
 
-      {/* Active text layer — crisp electric cobalt-violet "ARJAY" at rest, glitch-to-code morph periodically & on hover */}
+      {/* Active visual layer */}
       <span
         aria-hidden="true"
         className="absolute inset-0 inline-flex items-center justify-center whitespace-nowrap"
       >
         {isCodeVisual ? (
-          <span className="hero-inline-code normal-case inline-flex items-baseline self-center whitespace-pre border-b-2 border-sky-400/55 pb-1 font-mono font-semibold tracking-[-0.02em] text-[12px] min-[390px]:text-[14px] sm:text-[19px] md:text-[23px] lg:text-[25px] xl:text-[28px] 2xl:text-[32px] leading-none transition-opacity duration-150">
-            {phase === 'code' ? (
-              currentSnippet.tokens.map((tok, i) => (
-                <span
-                  key={i}
-                  className={
-                    tok.tone === 'keyword'
-                      ? 'hero-code-keyword text-sky-400'
-                      : tok.tone === 'accent'
-                        ? 'text-violet-400'
-                        : tok.tone === 'muted'
-                          ? 'hero-code-muted text-zinc-400'
-                          : 'hero-code-ink text-white'
-                  }
-                >
-                  {tok.text}
-                </span>
-              ))
-            ) : (
-              <span className="hero-code-scramble text-sky-400">{displayText}</span>
-            )}
-            <span className="hero-code-caret ml-1 inline-block h-[0.95em] w-[3px] rounded-full bg-sky-400 align-baseline" />
+          /* Glowing Holographic Glass Terminal HUD Pill */
+          <span className="arjay-hud-pill normal-case relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl border whitespace-pre font-mono font-semibold tracking-[-0.02em] text-[11px] min-[390px]:text-[13px] sm:text-[17px] md:text-[20px] lg:text-[22px] xl:text-[25px] 2xl:text-[28px] leading-none overflow-hidden">
+            {/* Holographic scan sheen across the HUD chip */}
+            <span aria-hidden="true" className="arjay-hud-scan pointer-events-none absolute inset-0" />
+            {/* Live cyan/emerald indicator LED */}
+            <span className="relative z-10 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.95)] shrink-0 animate-pulse" />
+            <span className="relative z-10 inline-flex items-baseline">
+              {phase === 'code' ? (
+                currentSnippet.tokens.map((tok, i) => (
+                  <span
+                    key={i}
+                    className={
+                      tok.tone === 'keyword'
+                        ? 'hero-code-keyword text-sky-400'
+                        : tok.tone === 'accent'
+                          ? 'text-violet-400'
+                          : tok.tone === 'muted'
+                            ? 'hero-code-muted text-zinc-400'
+                            : 'hero-code-ink text-white'
+                    }
+                  >
+                    {tok.text}
+                  </span>
+                ))
+              ) : (
+                <span className="hero-code-scramble text-cyan-300">{displayText}</span>
+              )}
+              <span className="hero-code-caret ml-1 inline-block h-[0.95em] w-[3px] rounded-full bg-cyan-400 align-baseline shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+            </span>
           </span>
         ) : (
-          <span className={`relative inline-block ${isGlitchBurst ? 'hero-glitch-core' : ''}`}>
-            <span className={isGlitchBurst ? 'hero-glitch-text text-white' : 'ip-gradient-text'}>
-              {displayText}
-            </span>
+          /* Flowing Liquid-Plasma Chrome "ARJAY" + Per-Letter Wave + 3-Channel Hologram Split */
+          <span
+            className={`relative inline-flex items-baseline ${
+              isGlitchBurst ? 'hero-glitch-core' : ''
+            } ${lockFlash ? 'arjay-lock-flash' : ''}`}
+          >
+            {isGlitchBurst || isMorphToName ? (
+              <span className={isGlitchBurst ? 'hero-glitch-text text-white' : 'arjay-plasma-text'}>
+                {displayText}
+              </span>
+            ) : (
+              label.split('').map((ch, idx) => {
+                const dist = hoveredChar === null ? 99 : Math.abs(hoveredChar - idx);
+                const liftClass =
+                  dist === 0
+                    ? '-translate-y-2 scale-[1.09] brightness-125'
+                    : dist === 1
+                      ? '-translate-y-1 scale-[1.03]'
+                      : '';
+                return (
+                  <span
+                    key={idx}
+                    onMouseEnter={() => setHoveredChar(idx)}
+                    className={`arjay-plasma-text inline-block transition-transform duration-200 ease-out will-change-transform ${liftClass}`}
+                  >
+                    {ch}
+                  </span>
+                );
+              })
+            )}
+
+            {/* Holographic Laser Scanline slicing horizontally during glitch burst */}
             {isGlitchBurst && (
               <>
                 <span
                   aria-hidden="true"
-                  className="hero-glitch-slice-cyan pointer-events-none absolute inset-0 select-none text-sky-400"
+                  className="hero-glitch-slice-cyan pointer-events-none absolute inset-0 select-none text-cyan-400"
                 >
                   {displayText}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="hero-glitch-slice-red pointer-events-none absolute inset-0 select-none text-violet-400"
+                  className="hero-glitch-slice-red pointer-events-none absolute inset-0 select-none text-fuchsia-400"
                 >
                   {displayText}
                 </span>
+                <span
+                  aria-hidden="true"
+                  className="arjay-laser-beam pointer-events-none absolute inset-x-[-6%] h-[3px] rounded-full bg-gradient-to-r from-transparent via-cyan-300 to-transparent shadow-[0_0_16px_rgba(56,189,248,0.95)]"
+                />
               </>
             )}
           </span>
