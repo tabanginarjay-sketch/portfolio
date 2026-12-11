@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -388,7 +388,7 @@ export function DualScrollMarquee({
                     {cert.title}
                   </span>
                 </div>
-                <span className="w-6 h-6 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-indigo-500 transition-colors">
+                <span className="w-6 h-6 rounded-full bg-black/55 flex items-center justify-center text-white shrink-0 group-hover:bg-indigo-500 transition-colors">
                   <Eye className="w-3 h-3" />
                 </span>
               </div>
@@ -448,7 +448,7 @@ export function DualScrollMarquee({
                     {tile.title}
                   </span>
                 </div>
-                <span className="w-6 h-6 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-blue-500 transition-colors">
+                <span className="w-6 h-6 rounded-full bg-black/55 flex items-center justify-center text-white shrink-0 group-hover:bg-blue-500 transition-colors">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -482,14 +482,26 @@ export function AboutScrollReveal({
 }) {
   const outerRef = useRef<HTMLElement | null>(null);
   const badgeRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [revealProgress, setRevealProgress] = useState(0.28);
+  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
     const outer = outerRef.current;
     if (!outer) return;
 
+    const applyWordOpacity = (p: number) => {
+      const len = ABOUT_STATEMENT_WORDS.length;
+      for (let idx = 0; idx < len; idx++) {
+        const span = wordRefs.current[idx];
+        if (!span) continue;
+        const wordThreshold = idx / len;
+        const localOpacity = clamp01((p - wordThreshold * 0.82) / 0.16);
+        const opacity = 0.2 + localOpacity * 0.8;
+        span.style.opacity = opacity.toFixed(2);
+      }
+    };
+
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setRevealProgress(1);
+      applyWordOpacity(1);
       return;
     }
 
@@ -503,9 +515,11 @@ export function AboutScrollReveal({
       const scrollable = Math.max(1, rect.height - vh * 0.72);
       const raw = (vh * 0.28 - rect.top) / scrollable;
       const p = clamp01(raw);
-      setRevealProgress(p);
 
-      // Parallax drift on the 4 corner 3D glass tokens
+      // Direct DOM opacity writes -> ZERO React re-renders during scroll!
+      applyWordOpacity(p);
+
+      // Parallax drift on the 4 corner glass tokens
       const shifts = [-46, -64, 52, 38];
       badgeRefs.current.forEach((el, idx) => {
         if (!el) return;
@@ -582,10 +596,10 @@ export function AboutScrollReveal({
                 badgeRefs.current[idx] = el;
               }}
               aria-hidden="true"
-              className={`pointer-events-none hidden md:flex absolute ${tok.pos} w-16 h-16 lg:w-[74px] lg:h-[74px] rounded-2xl border flex-col items-center justify-center gap-1 backdrop-blur-xl will-change-transform ${
+              className={`pointer-events-none hidden md:flex absolute ${tok.pos} w-16 h-16 lg:w-[74px] lg:h-[74px] rounded-2xl border flex-col items-center justify-center gap-1 will-change-transform ${
                 isLight
-                  ? 'bg-white/85 border-slate-200/90 text-slate-700 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.12)]'
-                  : 'bg-white/[0.04] border-white/12 text-zinc-200 shadow-[0_16px_38px_-14px_rgba(0,0,0,0.75)]'
+                  ? 'bg-white/95 border-slate-200/90 text-slate-700 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.12)]'
+                  : 'bg-[#0C1020]/90 border-white/12 text-zinc-200 shadow-[0_16px_38px_-14px_rgba(0,0,0,0.75)]'
               }`}
             >
               <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-indigo-400" />
@@ -606,24 +620,22 @@ export function AboutScrollReveal({
             ABOUT <span className="ip-gradient-text">ME</span>
           </h2>
 
-          {/* Word-by-word Scroll Illumination Paragraph */}
+          {/* Word-by-word Scroll Illumination Paragraph (zero-re-render ref-driven opacity!) */}
           <p className="font-display text-lg sm:text-2xl md:text-[26px] font-medium leading-[1.55] tracking-[-0.01em] max-w-2xl mx-auto">
-            {ABOUT_STATEMENT_WORDS.map((word, idx) => {
-              const wordThreshold = idx / ABOUT_STATEMENT_WORDS.length;
-              const localOpacity = clamp01((revealProgress - wordThreshold * 0.82) / 0.16);
-              const opacity = 0.2 + localOpacity * 0.8;
-              return (
-                <span
-                  key={`${word}-${idx}`}
-                  style={{ opacity: Number(opacity.toFixed(2)) }}
-                  className={`inline-block mr-[0.28em] transition-opacity duration-150 ${
-                    isLight ? 'text-slate-900' : 'text-white'
-                  }`}
-                >
-                  {word}
-                </span>
-              );
-            })}
+            {ABOUT_STATEMENT_WORDS.map((word, idx) => (
+              <span
+                key={`${word}-${idx}`}
+                ref={(el) => {
+                  wordRefs.current[idx] = el;
+                }}
+                style={{ opacity: idx < 10 ? 1 : 0.25 }}
+                className={`inline-block mr-[0.28em] ${
+                  isLight ? 'text-slate-900' : 'text-white'
+                }`}
+              >
+                {word}
+              </span>
+            ))}
           </p>
 
           <div className="pt-2 flex items-center justify-center gap-3 flex-wrap">
@@ -793,7 +805,7 @@ export function StickyProjectStack({
         const nextSlot = slotRefs.current[i + 1];
         if (!nextSlot) {
           card.style.transform = 'scale(1) translate3d(0, 0, 0)';
-          card.style.filter = 'brightness(1)';
+          card.style.opacity = '1';
           continue;
         }
 
@@ -811,10 +823,11 @@ export function StickyProjectStack({
 
         const scale = Math.max(0.88, 1 - coverProgress * 0.045 - extraDepth);
         const liftY = -(coverProgress * 12 + extraDepth * 140);
-        const brightness = Math.max(0.68, 1 - coverProgress * 0.16 - extraDepth * 2.2);
+        const opacity = Math.max(0.74, 1 - coverProgress * 0.14 - extraDepth * 1.4);
 
+        // Pure GPU compositor transform + opacity (ZERO expensive CSS filter: brightness() repaints!)
         card.style.transform = `translate3d(0, ${liftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-        card.style.filter = `brightness(${brightness.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
       }
     };
 
@@ -985,7 +998,7 @@ export function StickyProjectStack({
                       src={project.image}
                       alt={`${project.title} live interface`}
                       fill
-                      loading="eager"
+                      loading="lazy"
                       sizes="(max-width: 1024px) 100vw, 56vw"
                       className="object-cover object-top group-hover:scale-[1.035] transition-transform duration-500"
                     />

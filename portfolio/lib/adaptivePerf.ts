@@ -166,44 +166,44 @@ export function getPerfProfile(tier: PerfTier, isMobile: boolean): PerfProfile {
   if (tier === 'high') {
     return {
       tier,
-      cyberFrameIntervalMs: 0, // Native display Hz (60Hz / 90Hz / 120Hz / 144Hz+)
-      smokeFrameIntervalMs: 16, // Silky 60fps smoke on capable devices
-      canvasScale: isMobile ? 0.72 : Math.min(dpr, 1.25),
-      starCount: isMobile ? 28 : 54,
-      meteorMinDelayMs: isMobile ? 2400 : 1800,
-      meteorMaxDelayMs: isMobile ? 4200 : 3400,
-      maxMeteors: isMobile ? 2 : 3,
-      meteorSparks: true,
-      smokeRibbons: isMobile ? 6 : 9,
+      cyberFrameIntervalMs: 28, // ~36fps smooth cosmic drift (leaves full 60fps headroom for portrait & scroll)
+      smokeFrameIntervalMs: 42, // ~24fps silky slow mist (60% less GPU fill-rate!)
+      canvasScale: isMobile ? 0.58 : Math.min(dpr, 1.0),
+      starCount: isMobile ? 16 : 30,
+      meteorMinDelayMs: isMobile ? 3200 : 2400,
+      meteorMaxDelayMs: isMobile ? 5200 : 4200,
+      maxMeteors: isMobile ? 1 : 2,
+      meteorSparks: !isMobile,
+      smokeRibbons: isMobile ? 3 : 5,
     };
   }
 
   if (tier === 'medium') {
     return {
       tier,
-      cyberFrameIntervalMs: 16, // Smooth 60fps cap
-      smokeFrameIntervalMs: 28, // ~36fps smooth drift
-      canvasScale: isMobile ? 0.62 : 0.9,
-      starCount: isMobile ? 20 : 36,
-      meteorMinDelayMs: 2700,
-      meteorMaxDelayMs: 4800,
-      maxMeteors: 2,
-      meteorSparks: true,
-      smokeRibbons: isMobile ? 5 : 7,
+      cyberFrameIntervalMs: 36, // ~28fps battery-friendly drift
+      smokeFrameIntervalMs: 56, // ~18fps gentle mist
+      canvasScale: isMobile ? 0.5 : 0.78,
+      starCount: isMobile ? 14 : 22,
+      meteorMinDelayMs: 3600,
+      meteorMaxDelayMs: 5800,
+      maxMeteors: 1,
+      meteorSparks: false,
+      smokeRibbons: isMobile ? 2 : 4,
     };
   }
 
   // 'low' tier: guaranteed fluid zero-lag experience on older phones or heavy load
   return {
     tier,
-    cyberFrameIntervalMs: 32, // ~30fps battery- & CPU-friendly cadence
-    smokeFrameIntervalMs: 44, // ~22fps light drift
-    canvasScale: isMobile ? 0.5 : 0.68,
-    starCount: isMobile ? 14 : 22,
-    meteorMinDelayMs: 4000,
-    meteorMaxDelayMs: 6500,
+    cyberFrameIntervalMs: 48, // ~20fps ultra-light cadence
+    smokeFrameIntervalMs: 78, // ~13fps minimal mist
+    canvasScale: isMobile ? 0.44 : 0.62,
+    starCount: isMobile ? 10 : 16,
+    meteorMinDelayMs: 4800,
+    meteorMaxDelayMs: 7500,
     maxMeteors: 1,
     meteorSparks: false,
-    smokeRibbons: isMobile ? 4 : 5,
+    smokeRibbons: 2,
   };
 }

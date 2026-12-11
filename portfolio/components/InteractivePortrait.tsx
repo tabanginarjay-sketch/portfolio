@@ -13,7 +13,7 @@ import {
 
 export type PortraitFrameKey =
   | 'rest'
-  // Inner half-turn gaze ring (8 subtle directions for silky 2-ring cursor tracking)
+  // Inner half-turn gaze ring (8 subtle directions for silky 2-ring cursor/touch tracking)
   | 'mid_left'
   | 'mid_right'
   | 'mid_up'
@@ -133,13 +133,13 @@ export default function InteractivePortrait({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tiltRef = useRef<HTMLDivElement | null>(null);
   const lightSpotRef = useRef<HTMLDivElement | null>(null);
+  const tensionGlowRef = useRef<HTMLDivElement | null>(null);
 
   const [activeFrame, setActiveFrame] = useState<PortraitFrameKey>('rest');
   const [overrideExpression, setOverrideExpression] = useState<PortraitFrameKey | null>(null);
   const [isBlinking, setIsBlinking] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
-  const [pullTension, setPullTension] = useState(0);
   const [animFx, setAnimFx] = useState<'none' | 'ouch' | 'lightning' | 'fear'>('none');
   const [ripples, setRipples] = useState<RippleWave[]>([]);
   const [bursts, setBursts] = useState<ImpactBurst[]>([]);
@@ -151,13 +151,14 @@ export default function InteractivePortrait({
   const rafRef = useRef<number | null>(null);
   const springRafRef = useRef<number | null>(null);
   const isSpringingRef = useRef(false);
+  const touchRelaxTimerRef = useRef<number | null>(null);
   const pokeTimesRef = useRef<number[]>([]);
   const timersRef = useRef<number[]>([]);
   const isHoveredRef = useRef(false);
   const isPullingRef = useRef(false);
   const overrideRef = useRef<PortraitFrameKey | null>(null);
 
-  // Soft rubber physics state for stretch + multi-oscillation jelly bounce-back
+  // Soft rubber physics state for stretch + multi-oscillation jelly bounce-back (pure GPU transform!)
   const springRef = useRef<RubberSpringState>({
     tx: 0,
     ty: 0,
@@ -229,24 +230,20 @@ export default function InteractivePortrait({
     isSpringingRef.current = false;
   }, []);
 
-  const applyRubberTransform = useCallback((s: RubberSpringState, customRadius?: string) => {
+  const applyRubberTransform = useCallback((s: RubberSpringState) => {
     const el = tiltRef.current;
     if (!el || reducedMotionRef.current) return;
     el.style.transformOrigin = `${s.originX.toFixed(1)}% ${s.originY.toFixed(1)}%`;
     el.style.transform = `translate3d(${s.tx.toFixed(2)}px, ${s.ty.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg) skew(${s.skewX.toFixed(2)}deg, ${s.skewY.toFixed(2)}deg) scale(${s.sx.toFixed(4)}, ${s.sy.toFixed(4)})`;
-    if (customRadius !== undefined) {
-      el.style.borderRadius = customRadius;
-    }
   }, []);
 
-  // 60fps Hooke's Law soft elastic rubber bounce-back (multiple diminishing jello oscillations!)
+  // 60fps Hooke's Law soft elastic rubber bounce-back (100% GPU compositor transform!)
   const launchRubberSpring = useCallback(
     (onSettled?: () => void) => {
       if (reducedMotionRef.current) {
         if (tiltRef.current) {
           tiltRef.current.style.transform = '';
           tiltRef.current.style.transformOrigin = '50% 50%';
-          tiltRef.current.style.borderRadius = '';
         }
         onSettled?.();
         return;
@@ -276,13 +273,11 @@ export default function InteractivePortrait({
 
         const s = springRef.current;
 
-        // Position spring toward (0, 0)
         s.vx += (-kPos * s.tx - cPos * s.vx) * dt;
         s.vy += (-kPos * s.ty - cPos * s.vy) * dt;
         s.tx += s.vx * dt;
         s.ty += s.vy * dt;
 
-        // Volume-coupled rubber squash-and-stretch spring toward (1, 1)
         const dsx = s.sx - 1;
         const dsy = s.sy - 1;
         s.vsx += (-kScale * dsx - cScale * s.vsx) * dt;
@@ -290,7 +285,6 @@ export default function InteractivePortrait({
         s.sx += s.vsx * dt;
         s.sy += s.vsy * dt;
 
-        // Shear & rotation wobble spring toward 0
         s.vskx += (-kAngle * s.skewX - cAngle * s.vskx) * dt;
         s.vsky += (-kAngle * s.skewY - cAngle * s.vsky) * dt;
         s.vrot += (-kAngle * s.rot - cAngle * s.vrot) * dt;
@@ -298,11 +292,10 @@ export default function InteractivePortrait({
         s.skewY += s.vsky * dt;
         s.rot += s.vrot * dt;
 
-        // Ease transform-origin gently back toward center while bouncing
         s.originX += (50 - s.originX) * Math.min(1, dt * 8.5);
         s.originY += (50 - s.originY) * Math.min(1, dt * 8.5);
 
-        applyRubberTransform(s, '');
+        applyRubberTransform(s);
 
         const energy =
           Math.abs(s.tx) +
@@ -317,7 +310,7 @@ export default function InteractivePortrait({
           Math.abs(s.skewY) +
           Math.abs(s.rot);
 
-        if (energy < 0.32) {
+        if (energy < 0.35) {
           s.tx = 0;
           s.ty = 0;
           s.vx = 0;
@@ -340,7 +333,6 @@ export default function InteractivePortrait({
             tiltRef.current.style.transformOrigin = '50% 50%';
             tiltRef.current.style.transform =
               'perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0)';
-            tiltRef.current.style.borderRadius = '';
           }
           onSettled?.();
           return;
@@ -354,10 +346,9 @@ export default function InteractivePortrait({
     [applyRubberTransform, stopRubberSpring]
   );
 
-  // Preload all 21 lightweight WebP frames + vocal reaction audio once on mount
+  // Preload all 21 lightweight WebP frames immediately; defer vocal MP3 preload until after first paint
   useEffect(() => {
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    preloadPortraitSounds();
 
     (Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[]).forEach((key) => {
       const img = new window.Image();
@@ -365,9 +356,17 @@ export default function InteractivePortrait({
       img.src = PORTRAIT_FRAMES[key];
     });
 
+    const soundPreloadTimer = window.setTimeout(() => {
+      preloadPortraitSounds();
+    }, 1200);
+
     return () => {
+      window.clearTimeout(soundPreloadTimer);
       clearScheduledTimers();
       stopRubberSpring();
+      if (touchRelaxTimerRef.current !== null) {
+        window.clearTimeout(touchRelaxTimerRef.current);
+      }
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     };
   }, [clearScheduledTimers, stopRubberSpring]);
@@ -402,16 +401,14 @@ export default function InteractivePortrait({
     };
   }, []);
 
-  // Theme-Synced Emotional Reactions + Real Vocal SFX:
-  // - Light Mode ("kikidlat" -> 'to-light'): Startled / Nagugulat ("Whoa! Oh!") + lightning flash + shock rays!
-  // - Dark Mode ("dark smoke" -> 'to-dark'): Spooked / Natatakot ("Oh... so dark!") + anxious glancing + shiver!
+  // Theme-Synced Emotional Reactions + Real Vocal SFX
   useEffect(() => {
     if (!themeTransitionDirection) return;
 
     clearScheduledTimers();
     stopRubberSpring();
     setIsPulling(false);
-    setPullTension(0);
+    if (tensionGlowRef.current) tensionGlowRef.current.style.opacity = '0';
 
     if (themeTransitionDirection === 'to-light') {
       schedule(() => {
@@ -458,7 +455,7 @@ export default function InteractivePortrait({
     }
   }, [themeTransitionDirection, clearScheduledTimers, schedule, stopRubberSpring]);
 
-  // Crisp 60fps interpolated 3D tilt + 17-position two-ring instant 0ms gaze swap
+  // Crisp 60fps interpolated 3D tilt + 17-position two-ring instant 0ms gaze swap (auto-sleeps when settled!)
   const startAnimationLoop = useCallback(() => {
     if (rafRef.current !== null || isPullingRef.current || isSpringingRef.current) return;
 
@@ -470,12 +467,12 @@ export default function InteractivePortrait({
 
       const cur = currentRef.current;
       const tgt = targetRef.current;
-      const ease = 0.16;
+      const ease = 0.2;
 
       cur.nx += (tgt.nx - cur.nx) * ease;
       cur.ny += (tgt.ny - cur.ny) * ease;
 
-      const settled = Math.abs(tgt.nx - cur.nx) < 0.003 && Math.abs(tgt.ny - cur.ny) < 0.003;
+      const settled = Math.abs(tgt.nx - cur.nx) < 0.004 && Math.abs(tgt.ny - cur.ny) < 0.004;
       if (settled) {
         cur.nx = tgt.nx;
         cur.ny = tgt.ny;
@@ -493,7 +490,7 @@ export default function InteractivePortrait({
       if (lightSpotRef.current) {
         const lx = 50 + cur.nx * 36;
         const ly = 45 + cur.ny * 36;
-        lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(99, 102, 241, 0.24) 0%, rgba(56, 189, 248, 0.11) 36%, transparent 70%)`;
+        lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.1) 36%, transparent 70%)`;
       }
 
       if (!overrideRef.current) {
@@ -515,13 +512,14 @@ export default function InteractivePortrait({
     rafRef.current = window.requestAnimationFrame(tick);
   }, []);
 
-  // Track desktop cursor across hero / viewport
+  // UNIFIED DESKTOP CURSOR + MOBILE TAP/TOUCH GAZE TRACKING!
+  // - Desktop: tracks mouse cursor smoothly across viewport
+  // - Mobile / Tablet: tap or slide your finger ANYWHERE on screen and Ar-jay's eyes, head & tilt follow it!
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!isFinePointer) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const handlePointerMove = (e: PointerEvent) => {
+    const updateGazeFromPoint = (clientX: number, clientY: number, isTouch: boolean) => {
       if (isPullingRef.current || isSpringingRef.current) return;
       const el = stageRef.current;
       if (!el) return;
@@ -530,13 +528,22 @@ export default function InteractivePortrait({
 
       const cx = rect.left + rect.width * 0.5;
       const cy = rect.top + rect.height * 0.44;
-      const radiusX = Math.max(rect.width * 1.15, 240);
-      const radiusY = Math.max(rect.height * 1.1, 220);
-      const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / radiusX));
-      const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / radiusY));
+      // On narrow mobile screens, use a tighter radius so tapping edges hits full outer gaze poses!
+      const radiusX = isTouch ? Math.max(rect.width * 0.62, 115) : Math.max(rect.width * 1.15, 240);
+      const radiusY = isTouch ? Math.max(rect.height * 0.78, 150) : Math.max(rect.height * 1.1, 220);
+
+      const nx = Math.max(-1, Math.min(1, (clientX - cx) / radiusX));
+      const ny = Math.max(-1, Math.min(1, (clientY - cy) / radiusY));
 
       targetRef.current = { nx, ny };
       startAnimationLoop();
+    };
+
+    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      updateGazeFromPoint(e.clientX, e.clientY, false);
     };
 
     const handleMouseLeaveWindow = () => {
@@ -545,11 +552,58 @@ export default function InteractivePortrait({
       startAnimationLoop();
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    document.addEventListener('mouseleave', handleMouseLeaveWindow);
+    // Mobile & Tablet touch tracking: tap anywhere or glide finger -> eyes & face follow!
+    const handleTouchPoint = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      if (touchRelaxTimerRef.current !== null) {
+        window.clearTimeout(touchRelaxTimerRef.current);
+        touchRelaxTimerRef.current = null;
+      }
+
+      // If touching directly inside the portrait card, let the portrait's tap/stretch handlers take priority
+      const cardEl = tiltRef.current;
+      if (cardEl && e.target instanceof Node && cardEl.contains(e.target)) {
+        return;
+      }
+
+      updateGazeFromPoint(touch.clientX, touch.clientY, true);
+    };
+
+    const handleTouchEnd = () => {
+      if (isPullingRef.current || isSpringingRef.current) return;
+      if (touchRelaxTimerRef.current !== null) {
+        window.clearTimeout(touchRelaxTimerRef.current);
+      }
+      // Hold gaze at the tapped spot for ~1.8s so mobile visitors clearly see him looking there, then relax gently
+      touchRelaxTimerRef.current = window.setTimeout(() => {
+        touchRelaxTimerRef.current = null;
+        if (!isPullingRef.current && !isSpringingRef.current) {
+          targetRef.current = { nx: 0, ny: 0 };
+          startAnimationLoop();
+        }
+      }, 1800);
+    };
+
+    if (isFinePointer) {
+      window.addEventListener('pointermove', handlePointerMove, { passive: true });
+      document.addEventListener('mouseleave', handleMouseLeaveWindow);
+    }
+
+    window.addEventListener('touchstart', handleTouchPoint, { passive: true });
+    window.addEventListener('touchmove', handleTouchPoint, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      document.removeEventListener('mouseleave', handleMouseLeaveWindow);
+      if (isFinePointer) {
+        window.removeEventListener('pointermove', handlePointerMove);
+        document.removeEventListener('mouseleave', handleMouseLeaveWindow);
+      }
+      window.removeEventListener('touchstart', handleTouchPoint);
+      window.removeEventListener('touchmove', handleTouchPoint);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
     };
   }, [startAnimationLoop]);
 
@@ -607,6 +661,7 @@ export default function InteractivePortrait({
 
   // ============================================================================
   // TRUE RUBBER STRETCHABLE PHYSICS ("PARANG RUBBER") + SOFT JELLO BOUNCE-BACK!
+  // Zero React re-renders while dragging -> silky 60fps on desktop & mobile!
   // ============================================================================
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -663,8 +718,11 @@ export default function InteractivePortrait({
 
     if (dist > d.maxDist) d.maxDist = dist;
 
+    // Direct ref opacity mutation (ZERO React re-render per drag pixel!)
     const tension = Math.min(1, dist / 165);
-    setPullTension(tension);
+    if (tensionGlowRef.current) {
+      tensionGlowRef.current.style.opacity = Math.min(0.9, 0.24 + tension * 0.66).toFixed(2);
+    }
 
     // Vocal reaction once pulled into real stretch ("Whoa, hold on!" / "Wait, wait!") + soft rubber creak
     if (soundEnabledRef.current) {
@@ -686,25 +744,14 @@ export default function InteractivePortrait({
 
     const tx = nx * 46;
     const ty = ny * 34;
-
-    // Pulling horizontally stretches width up to 1.34x while thinning height down to ~0.78x (true rubber!)
     const sx = Math.max(0.76, Math.min(1.34, 1 + ax * 0.34 - ay * 0.19));
     const sy = Math.max(0.76, Math.min(1.30, 1 + ay * 0.30 - ax * 0.22));
     const skewX = -nx * 10.5;
     const skewY = ny * 5.2;
     const rot = nx * 6.5 - ny * 2.0;
 
-    // Anchor opposite edge so the pulled side visibly elongates like real rubber
     const originX = 50 - nx * 36;
     const originY = 50 - ny * 36;
-
-    // Subtle organic corner morphing as rubber stretches
-    const baseR = 30;
-    const rTL = Math.round(baseR + (-nx - ny) * 10);
-    const rTR = Math.round(baseR + (nx - ny) * 10);
-    const rBR = Math.round(baseR + (nx + ny) * 10);
-    const rBL = Math.round(baseR + (-nx + ny) * 10);
-    const organicRadius = `${Math.max(16, rTL)}px ${Math.max(16, rTR)}px ${Math.max(16, rBR)}px ${Math.max(16, rBL)}px`;
 
     const s = springRef.current;
     s.tx = tx;
@@ -724,7 +771,7 @@ export default function InteractivePortrait({
     s.originX = originX;
     s.originY = originY;
 
-    applyRubberTransform(s, organicRadius);
+    applyRubberTransform(s);
 
     if (dist > 42) {
       setOverrideExpression((prev) => (prev === 'ouch' ? prev : 'ouch'));
@@ -747,9 +794,8 @@ export default function InteractivePortrait({
 
     if (d.engaged) {
       setIsPulling(false);
-      setPullTension(0);
+      if (tensionGlowRef.current) tensionGlowRef.current.style.opacity = '0';
 
-      // Add a lively opposing snap-impulse so the rubber visibly rebounds & jiggles softly!
       const s = springRef.current;
       s.vsx = -(s.sx - 1) * 4.5;
       s.vsy = -(s.sy - 1) * 4.5;
@@ -771,9 +817,7 @@ export default function InteractivePortrait({
 
     if (cancelled) return;
 
-    // Simple click / tap (no drag):
-    // - Single click = gentle silicone squish bounce + friendly "Hey!" + smile
-    // - Double click = punchy rubber jello recoil + "Ouch!" / "Aray!" + impact burst lines!
+    // Simple click / tap directly on portrait:
     const now = Date.now();
     pokeTimesRef.current = [...pokeTimesRef.current.filter((t) => now - t < 1600), now];
     const s = springRef.current;
@@ -781,7 +825,6 @@ export default function InteractivePortrait({
     s.originY = d.lastY;
 
     if (pokeTimesRef.current.length >= 2) {
-      // Punchy rubber jelly poke recoil
       s.sx = 0.88;
       s.sy = 1.13;
       s.vsx = 2.6;
@@ -791,7 +834,6 @@ export default function InteractivePortrait({
       launchRubberSpring();
       triggerReaction('ouch', 980, 'ouch', { x: d.lastX, y: d.lastY }, false, 0.85);
     } else {
-      // Soft friendly stress-ball squish bounce
       s.sx = 1.075;
       s.sy = 0.925;
       s.vsx = -1.4;
@@ -807,7 +849,6 @@ export default function InteractivePortrait({
 
   const isLight = theme === 'light';
 
-  // Use CSS keyframe motion only for theme reactions; drag/poke bounce uses our 60fps Hooke's Law spring!
   const fxClass =
     animFx === 'lightning'
       ? 'portrait-startle-jolt'
@@ -820,13 +861,13 @@ export default function InteractivePortrait({
       ref={stageRef}
       className={`relative flex flex-col items-center select-none ${className}`}
     >
-      {/* Subtle Ambient Studio Backlight */}
+      {/* Pure Radial Ambient Studio Backlight (ZERO blur-3xl GPU raster filter!) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -inset-5 sm:-inset-8 rounded-full blur-3xl transition-opacity duration-500 ${
+        className={`pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full ${
           isLight
-            ? 'bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.18),rgba(99,102,241,0.12)_52%,transparent_75%)] opacity-85'
-            : 'bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.28),rgba(99,102,241,0.22)_52%,transparent_74%)] opacity-90'
+            ? 'bg-[radial-gradient(circle_at_50%_48%,rgba(59,130,246,0.16)_0%,rgba(99,102,241,0.1)_42%,transparent_72%)]'
+            : 'bg-[radial-gradient(circle_at_50%_48%,rgba(59,130,246,0.24)_0%,rgba(99,102,241,0.16)_42%,transparent_72%)]'
         }`}
       />
 
@@ -847,7 +888,7 @@ export default function InteractivePortrait({
         onPointerCancel={(e) => finishPointerInteraction(e, true)}
         role="button"
         tabIndex={0}
-        aria-label="Interactive rubber-elastic portrait of Ar-jay Tabangin. Move cursor to track eyes, click or double-click to react, drag and pull to stretch like rubber."
+        aria-label="Interactive rubber-elastic portrait of Ar-jay Tabangin. Move cursor or tap anywhere on mobile to track eyes, click or double-click to react, drag and pull to stretch like rubber."
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -859,7 +900,7 @@ export default function InteractivePortrait({
         }}
         style={{
           touchAction: 'pan-y',
-          transition: 'box-shadow 300ms ease, border-color 300ms ease, border-radius 260ms ease',
+          transition: 'box-shadow 260ms ease, border-color 260ms ease',
         }}
         className={`group relative w-[248px] min-[390px]:w-[272px] sm:w-[308px] md:w-[324px] lg:w-[324px] xl:w-[356px] 2xl:w-[392px] aspect-square rounded-[26px] sm:rounded-[32px] overflow-hidden bg-[#10131C] will-change-transform ${
           isPulling ? 'cursor-grabbing' : 'cursor-grab'
@@ -902,21 +943,20 @@ export default function InteractivePortrait({
           }`}
         />
 
-        {/* Dynamic Cursor-Following Subtle Studio Rim Light */}
+        {/* Dynamic Cursor/Touch-Following Subtle Studio Rim Light */}
         <div
           ref={lightSpotRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-20 mix-blend-screen transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
         />
 
-        {/* Elastic Stretch Tension Rim Glow while pulling ("nahihila parang rubber") */}
-        {isPulling && (
-          <div
-            aria-hidden="true"
-            style={{ opacity: Math.min(0.9, 0.28 + pullTension * 0.65) }}
-            className="pointer-events-none absolute inset-0 z-[24] rounded-[inherit] shadow-[inset_0_0_46px_rgba(99,102,241,0.75)] transition-opacity duration-100"
-          />
-        )}
+        {/* Elastic Stretch Tension Rim Glow driven by ref (ZERO React re-render while dragging!) */}
+        <div
+          ref={tensionGlowRef}
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-0 z-[24] rounded-[inherit] shadow-[inset_0_0_46px_rgba(99,102,241,0.75)]"
+        />
 
         {/* Lightning Flash Illumination + Crisp Vector Surprise Rays when switching to Light Mode ("nagugulat") */}
         {animFx === 'lightning' && (
@@ -928,7 +968,7 @@ export default function InteractivePortrait({
             <svg
               aria-hidden="true"
               viewBox="0 0 120 120"
-              className="portrait-shock-rays pointer-events-none absolute top-3 right-3 z-[28] w-14 h-14 text-sky-200 drop-shadow-[0_0_10px_rgba(125,211,252,0.95)]"
+              className="portrait-shock-rays pointer-events-none absolute top-3 right-3 z-[28] w-14 h-14 text-sky-200"
             >
               <line x1="28" y1="88" x2="54" y2="34" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
               <line x1="56" y1="92" x2="94" y2="54" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
@@ -952,7 +992,7 @@ export default function InteractivePortrait({
             aria-hidden="true"
             viewBox="0 0 120 120"
             style={{ left: `${b.x}%`, top: `${b.y}%` }}
-            className="portrait-impact-burst pointer-events-none absolute z-[29] w-32 h-32 text-white drop-shadow-[0_0_14px_rgba(251,113,133,0.95)]"
+            className="portrait-impact-burst pointer-events-none absolute z-[29] w-32 h-32 text-white"
           >
             <line x1="60" y1="6" x2="60" y2="28" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
             <line x1="60" y1="92" x2="60" y2="114" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
@@ -978,19 +1018,19 @@ export default function InteractivePortrait({
         ))}
       </div>
 
-      {/* Minimal, Crisp Interactive Guide right underneath the Portrait */}
+      {/* Minimal, Crisp Interactive Guide right underneath the Portrait (NO backdrop-blur over live canvas!) */}
       <div
-        className={`mt-2.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[10.5px] sm:text-[11px] font-mono tracking-wide backdrop-blur-md transition-colors ${
+        className={`mt-2.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[10.5px] sm:text-[11px] font-mono tracking-wide transition-colors ${
           isLight
-            ? 'bg-white/90 border-slate-200/95 text-slate-700 shadow-xs'
-            : 'bg-[#0B0E1A]/85 border-white/14 text-zinc-200'
+            ? 'bg-white/95 border-slate-200/95 text-slate-700 shadow-xs'
+            : 'bg-[#0B0E1A]/92 border-white/14 text-zinc-200'
         }`}
       >
         <span className="hidden sm:inline">
           Click · Double-click · Drag &amp; stretch
         </span>
         <span className="sm:hidden">
-          Tap · Double-tap · Drag sideways to stretch
+          Tap anywhere to track · Tap or drag photo
         </span>
       </div>
     </div>

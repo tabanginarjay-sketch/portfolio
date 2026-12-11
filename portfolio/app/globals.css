@@ -1394,46 +1394,38 @@ html.light .hero-code-caret,
 .arjay-plasma-text {
   display: inline-block;
   background-image: linear-gradient(
-    108deg,
+    112deg,
     #38BDF8 0%,
-    #60A5FA 18%,
-    #818CF8 36%,
-    #C084FC 54%,
-    #F472B6 70%,
-    #60A5FA 86%,
-    #38BDF8 100%
+    #60A5FA 24%,
+    #818CF8 52%,
+    #C084FC 78%,
+    #F472B6 100%
   );
-  background-size: 260% 260%;
-  animation: arjayPlasmaFlow 5.5s ease-in-out infinite;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  filter: drop-shadow(0 0 18px rgba(99, 102, 241, 0.38));
 }
 
 html.light .arjay-plasma-text,
 .light-theme .arjay-plasma-text {
   background-image: linear-gradient(
-    108deg,
+    112deg,
     #0284C7 0%,
-    #2563EB 20%,
-    #4F46E5 40%,
-    #7C3AED 58%,
-    #C026D3 74%,
-    #2563EB 88%,
-    #0284C7 100%
+    #2563EB 26%,
+    #4F46E5 54%,
+    #7C3AED 80%,
+    #C026D3 100%
   );
   -webkit-text-fill-color: transparent !important;
   color: transparent !important;
-  filter: drop-shadow(0 6px 16px rgba(79, 70, 229, 0.24));
 }
 
 .arjay-plasma-aura {
   background: radial-gradient(
-    ellipse at center,
-    rgba(56, 189, 248, 0.32) 0%,
-    rgba(139, 92, 246, 0.26) 48%,
+    ellipse 62% 58% at center,
+    rgba(56, 189, 248, 0.24) 0%,
+    rgba(139, 92, 246, 0.18) 42%,
     transparent 74%
   );
 }
@@ -1441,9 +1433,9 @@ html.light .arjay-plasma-text,
 html.light .arjay-plasma-aura,
 .light-theme .arjay-plasma-aura {
   background: radial-gradient(
-    ellipse at center,
-    rgba(59, 130, 246, 0.16) 0%,
-    rgba(139, 92, 246, 0.14) 48%,
+    ellipse 62% 58% at center,
+    rgba(59, 130, 246, 0.14) 0%,
+    rgba(139, 92, 246, 0.1) 42%,
     transparent 74%
   );
 }

@@ -289,13 +289,13 @@ export default function HeroGlitchName({
       {/* Screen-reader canonical text */}
       <span className="sr-only">{label}</span>
 
-      {/* Ambient electric plasma bloom strictly behind ARJAY */}
+      {/* Ambient electric plasma radial glow strictly behind ARJAY (pure gradient, ZERO blur filter cost!) */}
       <span
         aria-hidden="true"
-        className={`arjay-plasma-aura pointer-events-none absolute -inset-x-3 inset-y-1 rounded-full blur-2xl transition-opacity duration-300 ${
+        className={`arjay-plasma-aura pointer-events-none absolute -inset-x-6 -inset-y-2 rounded-full transition-opacity duration-300 ${
           isGlitchBurst || lockFlash
-            ? 'opacity-95 scale-105'
-            : 'opacity-55 group-hover/name:opacity-85'
+            ? 'opacity-100 scale-105'
+            : 'opacity-75 group-hover/name:opacity-100'
         }`}
       />
 
@@ -364,7 +364,7 @@ export default function HeroGlitchName({
                   <span
                     key={idx}
                     onMouseEnter={() => setHoveredChar(idx)}
-                    className={`arjay-plasma-text inline-block transition-transform duration-200 ease-out will-change-transform ${liftClass}`}
+                    className={`arjay-plasma-text inline-block transition-transform duration-200 ease-out ${liftClass}`}
                   >
                     {ch}
                   </span>

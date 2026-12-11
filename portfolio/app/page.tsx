@@ -742,10 +742,10 @@ export default function PortfolioPage() {
         {/* Clean Center Desktop Nav (Inspired by Video 1's spread top navigation) */}
         <nav
           aria-label="Primary navigation"
-          className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full backdrop-blur-md border ${
+          className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full border ${
             isLight
-              ? 'bg-white/80 border-slate-200/90 shadow-xs'
-              : 'bg-white/[0.04] border-white/10'
+              ? 'bg-white/95 border-slate-200/90 shadow-xs'
+              : 'bg-[#0B0E1A]/90 border-white/12'
           }`}
         >
           {[
@@ -987,10 +987,10 @@ export default function PortfolioPage() {
               <div className="space-y-2.5">
                 {/* Availability Pill moved neatly below headline so the portrait gets full breathing room */}
                 <div
-                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border backdrop-blur-md text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-medium ${
                     isLight
                       ? 'bg-white/95 border-slate-200/95 text-slate-800 shadow-xs'
-                      : 'bg-[#0B0E1A]/85 border-white/16 text-zinc-100 shadow-sm'
+                      : 'bg-[#0B0E1A]/92 border-white/16 text-zinc-100 shadow-sm'
                   }`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />

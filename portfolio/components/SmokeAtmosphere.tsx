@@ -34,7 +34,7 @@ export default function SmokeAtmosphere() {
     let isMobile = window.innerWidth < 768;
     let activeTier: PerfTier = getPerfTier();
     let perfProfile = getPerfProfile(activeTier, isMobile);
-    let SCALE = isMobile ? 0.42 : 0.5;
+    let SCALE = isMobile ? 0.3 : 0.36;
     let width = 640;
     let height = 400;
     let clearGrad: CanvasGradient | null = null;
@@ -65,7 +65,7 @@ export default function SmokeAtmosphere() {
 
     const updateDimensions = () => {
       isMobile = window.innerWidth < 768;
-      SCALE = isMobile ? 0.42 : 0.5;
+      SCALE = isMobile ? 0.3 : 0.36;
       const cssW = Math.max(wrapper.clientWidth || window.innerWidth || 800, 320);
       const cssH = Math.max(wrapper.clientHeight || 600, 460);
       const newW = Math.round(cssW * SCALE);
