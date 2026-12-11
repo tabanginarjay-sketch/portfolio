@@ -59,6 +59,13 @@ import {
 } from '../lib/themeSoundFx';
 import { MagneticWrap, TiltCard, AnimatedTimeline } from '../components/InteractiveMotion';
 import {
+  SmoothScrollController,
+  DualScrollMarquee,
+  AboutScrollReveal,
+  ScrollFocusServiceRow,
+  StickyProjectStack,
+} from '../components/ScrollChoreography';
+import {
   PORTFOLIO_SERVICES,
   PORTFOLIO_PROJECTS,
   PORTFOLIO_CERTIFICATES,
@@ -637,13 +644,14 @@ export default function PortfolioPage() {
 
   const navLinks = [
     { href: '#hero', label: 'Home', num: '01' },
-    { href: '#services', label: 'Services', num: '02' },
-    { href: '#projects', label: 'Projects', num: '03' },
-    { href: '#experience', label: 'About & Experience', num: '04' },
-    { href: '#skills', label: 'Skills', num: '05' },
-    { href: '#certificates', label: 'Certificates', num: '06' },
-    { href: '#edits', label: 'Edit Samples', num: '07' },
-    { href: '#contact', label: 'Contact', num: '08' },
+    { href: '#about', label: 'About Me', num: '02' },
+    { href: '#services', label: 'Services', num: '03' },
+    { href: '#projects', label: 'Projects', num: '04' },
+    { href: '#experience', label: 'Experience & Education', num: '05' },
+    { href: '#skills', label: 'Skills', num: '06' },
+    { href: '#certificates', label: 'Certificates', num: '07' },
+    { href: '#edits', label: 'Edit Samples', num: '08' },
+    { href: '#contact', label: 'Contact', num: '09' },
   ];
 
   return (
@@ -656,6 +664,11 @@ export default function PortfolioPage() {
           : 'bg-[#06070D] text-white'
       }`}
     >
+      {/* Silky 60fps Inertial Smooth Scroll Controller (auto-pauses when modals/drawer are open) */}
+      <SmoothScrollController
+        paused={isMenuOpen || isChatModalOpen || Boolean(selectedCertificate) || Boolean(selectedProject)}
+      />
+
       {/* Brief Developer Boot Sequence */}
       <SystemBootIntro />
 
@@ -737,9 +750,9 @@ export default function PortfolioPage() {
         >
           {[
             { href: '#hero', label: 'HOME' },
+            { href: '#about', label: 'ABOUT' },
             { href: '#services', label: 'SERVICES' },
             { href: '#projects', label: 'PROJECTS' },
-            { href: '#experience', label: 'ABOUT' },
             { href: '#skills', label: 'SKILLS' },
             { href: '#certificates', label: 'CERTIFICATES' },
             { href: '#contact', label: 'CONTACT' },
@@ -1199,80 +1212,38 @@ export default function PortfolioPage() {
       </section>
 
       {/* ========================================================================= */}
-      {/* 2B. HORIZONTAL PROJECT PREVIEW MARQUEE STRIP (Inspired by Video 1)        */}
+      {/* 2B. TWO-ROW OPPOSITE-DIRECTION SCROLL-LINKED MARQUEE (Video-Matched!)     */}
       {/* ========================================================================= */}
-      <div
-        aria-label="Deployed projects preview strip"
-        className={`showcase-marquee-wrap relative z-20 w-full py-6 sm:py-8 overflow-hidden border-y ${
-          isLight ? 'border-indigo-200/70' : 'border-white/8'
-        }`}
-      >
-        {/* Soft Left/Right Edge Vignettes */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-24 bg-gradient-to-r ${
-            isLight ? 'from-[#F4F6FB] to-transparent' : 'from-[#06070D] to-transparent'
-          }`}
-        />
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-24 bg-gradient-to-l ${
-            isLight ? 'from-[#F4F6FB] to-transparent' : 'from-[#06070D] to-transparent'
-          }`}
-        />
-        <div className="showcase-marquee-track flex flex-nowrap items-center gap-4 sm:gap-5 px-4">
-          {[...PORTFOLIO_PROJECTS, ...PORTFOLIO_PROJECTS].map((proj, idx) => (
-            <Link
-              key={`${proj.id}-strip-${idx}`}
-              href={proj.caseStudyUrl}
-              className={`group relative block w-[250px] h-[156px] sm:w-[300px] sm:h-[188px] rounded-2xl overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
-                isLight
-                  ? 'border-indigo-200/80 shadow-md hover:border-violet-500'
-                  : 'border-white/12 shadow-xl hover:border-violet-400/70'
-              }`}
-            >
-              <Image
-                src={proj.image}
-                alt={proj.title}
-                fill
-                sizes="290px"
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/90 via-[#06070D]/20 to-transparent" />
-              <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
-                    {proj.status}
-                  </span>
-                  <span className="block font-display font-bold text-xs text-white truncate">
-                    {proj.title}
-                  </span>
-                </div>
-                <span className="w-6 h-6 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-violet-500 transition-colors">
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
+      <DualScrollMarquee projects={PORTFOLIO_PROJECTS} isLight={isLight} />
 
       {/* ========================================================================= */}
-      {/* 3. SERVICES SECTION — VIDEO 1 SIGNATURE NUMBERED EDITORIAL SHEET          */}
+      {/* 2C. ABOUT ME — STICKY SCROLL STATEMENT + WORD-BY-WORD ILLUMINATION        */}
       {/* ========================================================================= */}
-      <section id="services" className="relative z-20 py-16 sm:py-24 px-4 sm:px-8 lg:px-12">
-        <div
-          className={`ip-services-sheet max-w-7xl mx-auto rounded-[32px] sm:rounded-[44px] px-5 sm:px-10 lg:px-14 py-12 sm:py-16 lg:py-20 border transition-colors ${
-            isLight
-              ? 'bg-white border-indigo-200/80 shadow-[0_24px_64px_-22px_rgba(15,23,42,0.12)]'
-              : 'bg-[#F4F6FB] text-[#0F172A] border-white/15 shadow-[0_30px_90px_-24px_rgba(99,102,241,0.3)]'
-          }`}
-        >
-          <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-10 sm:mb-14">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.22em] text-indigo-600">
+      <AboutScrollReveal
+        isLight={isLight}
+        onOpenContact={() => {
+          setContactStatus('idle');
+          setIsChatModalOpen(true);
+        }}
+      />
+
+      {/* ========================================================================= */}
+      {/* 3. SERVICES CURTAIN SHEET — RISES OVER ABOUT ME WITH SCROLL-FOCUS ROWS    */}
+      {/* ========================================================================= */}
+      <section
+        id="services"
+        className={`ip-curtain-services relative z-30 -mt-14 sm:-mt-20 rounded-t-[36px] sm:rounded-t-[56px] pt-16 sm:pt-24 pb-24 sm:pb-32 px-4 sm:px-8 lg:px-12 border-t transition-colors ${
+          isLight
+            ? 'border-indigo-200/80 shadow-[0_-24px_64px_-22px_rgba(15,23,42,0.12)]'
+            : 'border-white/20 shadow-[0_-30px_90px_-24px_rgba(99,102,241,0.3)]'
+        }`}
+      >
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-10 sm:mb-16">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-indigo-600">
               Capabilities &amp; Craft
             </span>
-            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-[-0.03em] text-[#0B0E1A]">
+            <h2 className="font-display text-5xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[-0.04em] text-[#0B0E1A]">
               SERVICES
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -1281,68 +1252,48 @@ export default function PortfolioPage() {
           </div>
 
           <div className="divide-y divide-slate-200/90">
-            {PORTFOLIO_SERVICES.map((svc, idx) => (
-              <div
+            {PORTFOLIO_SERVICES.map((svc) => (
+              <ScrollFocusServiceRow
                 key={svc.num}
-                data-reveal="up"
-                style={{ '--reveal-delay': `${idx * 70}ms` } as React.CSSProperties}
-                className="group py-7 sm:py-9 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start transition-colors hover:bg-indigo-50/55 -mx-3 px-3 sm:-mx-5 sm:px-5 rounded-2xl"
-              >
-                <div className="md:col-span-2 flex items-center gap-3">
-                  <span className="ip-number-gradient font-display text-4xl sm:text-5xl font-bold tracking-tight tabular-nums">
-                    {svc.num}
-                  </span>
-                </div>
-
-                <div className="md:col-span-6 space-y-1.5">
-                  <span className="text-[10.5px] font-mono font-bold uppercase tracking-[0.16em] text-indigo-600">
-                    {svc.subtitle}
-                  </span>
-                  <h3 className="font-display text-lg sm:text-2xl font-bold uppercase tracking-tight text-[#0F172A] group-hover:text-indigo-700 transition-colors">
-                    {svc.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {svc.description}
-                  </p>
-                </div>
-
-                <div className="md:col-span-4 flex flex-wrap gap-1.5 md:justify-end pt-1">
-                  {svc.capabilities.map((cap) => (
-                    <span
-                      key={cap}
-                      className="px-3 py-1 rounded-full bg-slate-100 group-hover:bg-white border border-slate-200/90 text-[11px] font-semibold text-slate-700"
-                    >
-                      {cap}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                num={svc.num}
+                subtitle={svc.subtitle}
+                title={svc.title}
+                description={svc.description}
+                capabilities={svc.capabilities}
+              />
             ))}
           </div>
         </div>
       </section>
 
       {/* ========================================================================= */}
-      {/* 4. PROJECTS SECTION — VIDEO 1 NUMBERED DARK BENTO SHOWCASE                */}
+      {/* 4. PROJECTS CURTAIN SHEET + STACKED STICKY DECK CARDS (01..05)            */}
       {/* ========================================================================= */}
-      <section id="projects" className="relative z-20 py-16 sm:py-24 px-4 sm:px-8 lg:px-12">
-        <div className="max-w-7xl mx-auto space-y-10 sm:space-y-14">
-          {/* Header + Filter Pills */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-sky-400">
+      <section
+        id="projects"
+        className={`ip-curtain-projects relative z-40 -mt-12 sm:-mt-16 rounded-t-[36px] sm:rounded-t-[56px] pt-16 sm:pt-24 pb-20 sm:pb-28 px-4 sm:px-8 lg:px-12 border-t transition-colors ${
+          isLight
+            ? 'border-indigo-200/80 shadow-[0_-24px_64px_-24px_rgba(15,23,42,0.12)]'
+            : 'border-white/15 shadow-[0_-32px_90px_-20px_rgba(0,0,0,0.85)]'
+        }`}
+      >
+        <div className="max-w-6xl mx-auto space-y-10 sm:space-y-14">
+          {/* Centered Editorial Header + Filter Pills */}
+          <div className="flex flex-col items-center text-center space-y-5">
+            <div className="space-y-2.5 max-w-2xl">
+              <span className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-sky-400">
                 <Sparkles className="w-3.5 h-3.5 text-violet-400" />
                 Deployed Platforms &amp; Case Studies
               </span>
               <h2
-                className={`font-display text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-[-0.03em] ${
+                className={`font-display text-5xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[-0.04em] ${
                   isLight ? 'text-slate-900' : 'text-white'
                 }`}
               >
                 PROJECTS
               </h2>
               <p
-                className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${
+                className={`text-xs sm:text-sm leading-relaxed ${
                   isLight ? 'text-slate-600' : 'text-zinc-400'
                 }`}
               >
@@ -1351,10 +1302,10 @@ export default function PortfolioPage() {
             </div>
 
             <div
-              className={`flex items-center gap-1.5 p-1.5 rounded-2xl border self-start md:self-auto ${
+              className={`flex items-center gap-1.5 p-1.5 rounded-full border ${
                 isLight
                   ? 'bg-white border-slate-200 shadow-xs'
-                  : 'bg-white/[0.04] border-white/10'
+                  : 'bg-white/[0.04] border-white/12'
               }`}
             >
               {(['ALL', 'WEB', 'PWA'] as const).map((tab) => (
@@ -1362,7 +1313,7 @@ export default function PortfolioPage() {
                   key={tab}
                   type="button"
                   onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-display font-bold tracking-wide transition-all cursor-pointer ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-display font-bold tracking-wide transition-all cursor-pointer ${
                     activeTab === tab
                       ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-md'
                       : isLight
@@ -1376,165 +1327,15 @@ export default function PortfolioPage() {
             </div>
           </div>
 
-          {/* Stacked Numbered Interactive Bento Project Cards (01..05) */}
-          <div className="space-y-7 sm:space-y-8">
-            {filteredProjects.map((project, idx) => {
-              const numLabel = String(idx + 1).padStart(2, '0');
-              return (
-                <TiltCard
-                  key={project.id}
-                  maxTilt={1.4}
-                  reveal="up"
-                  revealDelayMs={(idx % 3) * 70}
-                  className={`ip-glass-card group rounded-[28px] sm:rounded-[34px] overflow-hidden border transition-all duration-300 ${
-                    isLight
-                      ? 'bg-white border-slate-200/90 hover:border-indigo-400 shadow-lg'
-                      : 'bg-[#0C1020]/85 border-white/10 hover:border-violet-400/55 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] hover:shadow-[0_28px_70px_-20px_rgba(99,102,241,0.32)]'
-                  }`}
-                >
-                  <div className="p-5 sm:p-7 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-                    {/* Left / Top: Project Number, Meta, Description & CTAs */}
-                    <div
-                      className={`lg:col-span-6 space-y-4 ${
-                        idx % 2 === 1 ? 'lg:order-2' : 'lg:order-1'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-baseline gap-3">
-                          <span className="ip-number-gradient font-display text-4xl sm:text-5xl font-bold tracking-tight">
-                            {numLabel}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/12 text-emerald-400 border border-emerald-400/30">
-                            {project.status}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-[10.5px] font-mono px-2.5 py-1 rounded-full border ${
-                            isLight
-                              ? 'bg-slate-50 border-slate-200 text-slate-600'
-                              : 'bg-white/[0.04] border-white/10 text-zinc-300'
-                          }`}
-                        >
-                          {project.role}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <p className="text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-sky-400">
-                          {project.type}
-                        </p>
-                        <h3
-                          className={`font-display text-2xl sm:text-[26px] font-bold leading-tight transition-colors ${
-                            isLight
-                              ? 'text-slate-900 group-hover:text-indigo-700'
-                              : 'text-white group-hover:text-sky-300'
-                          }`}
-                        >
-                          {project.title}
-                        </h3>
-                      </div>
-
-                      <p
-                        className={`text-xs sm:text-sm leading-relaxed ${
-                          isLight ? 'text-slate-600' : 'text-zinc-300/90'
-                        }`}
-                      >
-                        {project.description}
-                      </p>
-
-                      <ul className="space-y-1.5 pt-2 border-t border-white/8">
-                        {project.highlights.map((h, i) => (
-                          <li
-                            key={i}
-                            className={`flex items-start gap-2 text-xs leading-relaxed ${
-                              isLight ? 'text-slate-700' : 'text-zinc-300'
-                            }`}
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-violet-400 shrink-0 mt-0.5" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {project.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
-                              isLight
-                                ? 'bg-slate-100 border-slate-200 text-slate-700'
-                                : 'bg-white/[0.04] border-white/10 text-zinc-200'
-                            }`}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                        <MagneticWrap maxOffset={3}>
-                          <Link
-                            href={project.caseStudyUrl}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 text-white text-xs font-bold shadow-md hover:brightness-110 transition-all"
-                          >
-                            <span>View Case Study</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-                        </MagneticWrap>
-
-                        {project.link && project.link !== '#' && (
-                          <a
-                            href={project.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-semibold transition-all ${
-                              isLight
-                                ? 'bg-slate-100 hover:bg-indigo-50 border-slate-200 text-slate-800'
-                                : 'bg-white/[0.05] hover:bg-white/[0.1] border-white/12 text-zinc-200'
-                            }`}
-                          >
-                            <span>Live Demo</span>
-                            <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
-                          </a>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProject(project)}
-                          className={`px-3 py-2 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                            isLight
-                              ? 'text-slate-500 hover:text-indigo-700'
-                              : 'text-zinc-400 hover:text-white'
-                          }`}
-                        >
-                          Quick Preview
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Right / Bottom: Framed Animated Preview */}
-                    <div
-                      className={`lg:col-span-6 ${idx % 2 === 1 ? 'lg:order-1' : 'lg:order-2'}`}
-                    >
-                      <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/12 bg-[#070912] shadow-2xl">
-                        <Image
-                          src={project.image}
-                          alt={project.title}
-                          fill
-                          sizes="(max-width: 1024px) 100vw, 560px"
-                          className="object-cover group-hover:scale-[1.04] transition-transform duration-700 ease-out"
-                        />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-blue-500/10 via-transparent to-violet-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                      </div>
-                    </div>
-                  </div>
-                </TiltCard>
-              );
-            })}
-          </div>
+          {/* Stacked Sticky Deck Cards — Card 02 slides cleanly over Card 01, 03 over 02, etc.! */}
+          <StickyProjectStack
+            projects={filteredProjects}
+            isLight={isLight}
+            onQuickPreview={(proj) => setSelectedProject(proj)}
+          />
 
           <p
-            className={`text-xs text-center max-w-2xl mx-auto leading-relaxed ${
+            className={`text-xs text-center max-w-2xl mx-auto leading-relaxed pt-4 ${
               isLight ? 'text-slate-600' : 'text-zinc-400'
             }`}
           >
@@ -1548,7 +1349,7 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       <section
         id="experience"
-        className="relative z-20 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
+        className="relative z-40 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
       >
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="space-y-2.5 max-w-3xl">
@@ -1817,7 +1618,7 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       <section
         id="skills"
-        className="relative z-20 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
+        className="relative z-40 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
       >
         <div className="max-w-7xl mx-auto space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -1954,7 +1755,7 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       <section
         id="edits"
-        className="relative z-20 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
+        className="relative z-40 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
       >
         <div className="max-w-7xl mx-auto space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -2035,7 +1836,7 @@ export default function PortfolioPage() {
         id="certificates"
         ref={certSectionRef}
         onContextMenu={(e) => e.preventDefault()}
-        className="cert-protected relative z-20 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
+        className="cert-protected relative z-40 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
       >
         <div className="max-w-7xl mx-auto space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -2260,7 +2061,7 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       <footer
         id="contact"
-        className="relative z-20 pt-16 sm:pt-24 pb-[max(4rem,calc(3rem+env(safe-area-inset-bottom)))] px-4 sm:px-8 lg:px-12 border-t border-white/10 overflow-hidden"
+        className="relative z-40 pt-16 sm:pt-24 pb-[max(4rem,calc(3rem+env(safe-area-inset-bottom)))] px-4 sm:px-8 lg:px-12 border-t border-white/10 overflow-hidden"
       >
         <div
           aria-hidden="true"

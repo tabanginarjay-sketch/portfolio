@@ -1491,8 +1491,7 @@ html.light .voice-intro-disc *,
   will-change: transform, opacity;
 }
 
-/* Below-the-fold rendering optimization (skips off-screen layout/paint during scroll & theme switches!) */
-#projects,
+/* Below-the-fold rendering optimization (never apply to #projects so position:sticky stacking deck stays 60fps!) */
 #edits,
 #skills {
   content-visibility: auto;
@@ -2175,6 +2174,38 @@ html.light .edit-category-badge,
 html.light .cert-badge-pill,
 .light-theme .cert-badge-pill {
   color: #7dd3fc !important;
+}
+
+/* Disable CSS smooth scroll when custom 60fps inertial scroll engine is active so they never fight */
+html.inertial-scroll-active {
+  scroll-behavior: auto !important;
+}
+
+/* Video-matched physical curtain sheet slide-overs (must stay opaque in BOTH Dark & Light Mode!) */
+.ip-curtain-services {
+  background-color: #f4f6fb !important;
+  color: #0f172a;
+}
+
+html.light .ip-curtain-services,
+.light-theme .ip-curtain-services {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.ip-curtain-projects {
+  background-color: #06070d !important;
+}
+
+html.light .ip-curtain-projects,
+.light-theme .ip-curtain-projects {
+  background-color: #eef2fa !important;
+}
+
+/* Keep sticky deck project cards opaque solid surfaces so covered cards never bleed through! */
+html.light .ip-curtain-projects [class*="bg-white"],
+.light-theme .ip-curtain-projects [class*="bg-white"] {
+  background-color: #ffffff !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

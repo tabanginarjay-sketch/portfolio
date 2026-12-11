@@ -1,0 +1,960 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import {
+  ArrowUpRight,
+  Code2,
+  Palette,
+  Smartphone,
+  Sparkles,
+  CheckCircle2,
+  ExternalLink,
+  Eye,
+} from 'lucide-react';
+import type { PortfolioProject } from '../data/portfolioContent';
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+/* ============================================================================
+   1. SMOOTH INERTIAL SCROLL CONTROLLER (Lenis-style 60fps desktop momentum)
+   - Uses native window.scrollTo so position: sticky works 100% natively!
+   - Auto-sleeps when settled (0% idle CPU).
+   - Respects modals, scrollable inner containers, touchscreens & reduced motion.
+   ============================================================================ */
+export function SmoothScrollController({ paused = false }: { paused?: boolean }) {
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    if (reducedMotion || isCoarsePointer) return;
+
+    const root = document.documentElement;
+    root.classList.add('inertial-scroll-active');
+
+    let targetY = window.scrollY;
+    let currentY = window.scrollY;
+    let lastProgrammaticY = window.scrollY;
+    let lastProgrammaticAt = 0;
+    let rafId: number | null = null;
+
+    const maxScrollY = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const writeScrollY = (y: number) => {
+      lastProgrammaticY = y;
+      lastProgrammaticAt = performance.now();
+      window.scrollTo(0, y);
+    };
+
+    const tick = () => {
+      rafId = null;
+      if (pausedRef.current) {
+        stopLoop();
+        return;
+      }
+
+      const max = maxScrollY();
+      if (targetY > max) targetY = max;
+      if (targetY < 0) targetY = 0;
+
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.35) {
+        currentY = targetY;
+        writeScrollY(currentY);
+        return;
+      }
+
+      // Silky buttery deceleration curve matching high-end creative portfolios
+      currentY += diff * 0.1;
+      writeScrollY(currentY);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const hasScrollableAncestor = (el: HTMLElement | null, deltaY: number): boolean => {
+      let node = el;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+        const overflowY = style.overflowY;
+        if (
+          (overflowY === 'auto' || overflowY === 'scroll') &&
+          node.scrollHeight > node.clientHeight + 2
+        ) {
+          const atTop = node.scrollTop <= 0 && deltaY < 0;
+          const atBottom =
+            node.scrollTop + node.clientHeight >= node.scrollHeight - 1 && deltaY > 0;
+          if (!atTop && !atBottom) return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (pausedRef.current || e.ctrlKey || e.metaKey) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2) return;
+      if (hasScrollableAncestor(e.target as HTMLElement | null, e.deltaY)) return;
+
+      e.preventDefault();
+
+      // Normalize wheel delta across mouse wheels & trackpads
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 36;
+      else if (e.deltaMode === 2) delta *= window.innerHeight * 0.85;
+
+      // Sync if external scroll occurred while sleeping
+      if (rafId === null) {
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+      }
+
+      targetY = Math.max(0, Math.min(maxScrollY(), targetY + delta * 1.05));
+      startLoop();
+    };
+
+    // Sync target ONLY when user drags scrollbar, presses keyboard, or jumps externally
+    const handleNativeScroll = () => {
+      const now = performance.now();
+      if (
+        rafId !== null &&
+        now - lastProgrammaticAt < 80 &&
+        Math.abs(window.scrollY - lastProgrammaticY) < 120
+      ) {
+        return;
+      }
+      if (now - lastProgrammaticAt < 50 && Math.abs(window.scrollY - lastProgrammaticY) <= 4) {
+        return;
+      }
+      currentY = window.scrollY;
+      targetY = window.scrollY;
+    };
+
+    // Smooth inertial glide when clicking internal #anchor links
+    const handleAnchorClick = (e: MouseEvent) => {
+      if (pausedRef.current) return;
+      const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const hash = anchor.getAttribute('href');
+      if (!hash || hash === '#') return;
+      const targetEl = document.querySelector(hash);
+      if (!targetEl) return;
+
+      e.preventDefault();
+      currentY = window.scrollY;
+      const rect = targetEl.getBoundingClientRect();
+      targetY = Math.max(0, Math.min(maxScrollY(), window.scrollY + rect.top - 16));
+      startLoop();
+      if (window.history?.replaceState) {
+        window.history.replaceState(null, '', hash);
+      }
+    };
+
+    const handleResize = () => {
+      const max = maxScrollY();
+      if (targetY > max) targetY = max;
+      if (currentY > max) currentY = max;
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('scroll', handleNativeScroll, { passive: true });
+    document.addEventListener('click', handleAnchorClick);
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    return () => {
+      stopLoop();
+      root.classList.remove('inertial-scroll-active');
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('scroll', handleNativeScroll);
+      document.removeEventListener('click', handleAnchorClick);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  return null;
+}
+
+/* ============================================================================
+   2. TWO-ROW OPPOSITE-DIRECTION SCROLL-LINKED MARQUEE (Exact match to video!)
+   - Row 1 glides LEFT as you scroll down
+   - Row 2 glides RIGHT as you scroll down
+   ============================================================================ */
+interface MarqueeTile {
+  id: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  href: string;
+}
+
+export function DualScrollMarquee({
+  projects,
+  isLight,
+}: {
+  projects: PortfolioProject[];
+  isLight: boolean;
+}) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const row1Ref = useRef<HTMLDivElement | null>(null);
+  const row2Ref = useRef<HTMLDivElement | null>(null);
+
+  const row1Tiles: MarqueeTile[] = [
+    ...projects.map((p) => ({
+      id: `r1a-${p.id}`,
+      title: p.title,
+      subtitle: p.status,
+      image: p.image,
+      href: p.caseStudyUrl,
+    })),
+    ...projects.map((p) => ({
+      id: `r1b-${p.id}`,
+      title: p.title,
+      subtitle: p.status,
+      image: p.image,
+      href: p.caseStudyUrl,
+    })),
+  ];
+
+  const reversed = [...projects].reverse();
+  const row2Tiles: MarqueeTile[] = [
+    ...reversed.map((p) => ({
+      id: `r2a-${p.id}`,
+      title: p.title,
+      subtitle: p.type,
+      image: p.image,
+      href: p.caseStudyUrl,
+    })),
+    ...reversed.map((p) => ({
+      id: `r2b-${p.id}`,
+      title: p.title,
+      subtitle: p.type,
+      image: p.image,
+      href: p.caseStudyUrl,
+    })),
+  ];
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const r1 = row1Ref.current;
+    const r2 = row2Ref.current;
+    if (!wrap || !r1 || !r2) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    let rafId: number | null = null;
+    let isNear = true;
+
+    const update = () => {
+      rafId = null;
+      const rect = wrap.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      const progress = clamp01((vh - rect.top) / (vh + rect.height));
+      const travel = window.innerWidth < 640 ? 220 : 420;
+
+      // Row 1 glides LEFT (-travel), Row 2 glides RIGHT (+travel from -travel baseline)
+      const x1 = -40 - progress * travel;
+      const x2 = -travel - 40 + progress * travel;
+
+      r1.style.transform = `translate3d(${x1.toFixed(1)}px, 0, 0)`;
+      r2.style.transform = `translate3d(${x2.toFixed(1)}px, 0, 0)`;
+    };
+
+    const schedule = () => {
+      if (!isNear || rafId !== null) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isNear = entries[0]?.isIntersecting ?? false;
+        if (isNear) schedule();
+      },
+      { rootMargin: '250px 0px' }
+    );
+    observer.observe(wrap);
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={wrapRef}
+      aria-label="Scroll-linked project showcase strip"
+      className={`showcase-marquee-wrap relative z-20 w-full py-6 sm:py-9 overflow-hidden space-y-3.5 sm:space-y-4 border-y ${
+        isLight ? 'border-indigo-200/70' : 'border-white/8'
+      }`}
+    >
+      {/* Edge soft fades */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-28 bg-gradient-to-r ${
+          isLight ? 'from-[#F4F6FB] to-transparent' : 'from-[#06070D] to-transparent'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-28 bg-gradient-to-l ${
+          isLight ? 'from-[#F4F6FB] to-transparent' : 'from-[#06070D] to-transparent'
+        }`}
+      />
+
+      {/* Row 1 -> glides LEFT on scroll */}
+      <div ref={row1Ref} className="flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform">
+        {row1Tiles.map((tile) => (
+          <Link
+            key={tile.id}
+            href={tile.href}
+            className={`group relative block w-[240px] h-[148px] sm:w-[330px] sm:h-[200px] lg:w-[380px] lg:h-[225px] rounded-2xl sm:rounded-[22px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
+              isLight
+                ? 'border-indigo-200/80 shadow-md hover:border-violet-500'
+                : 'border-white/14 shadow-2xl hover:border-violet-400/75'
+            }`}
+          >
+            <Image
+              src={tile.image}
+              alt={tile.title}
+              fill
+              sizes="(max-width: 640px) 240px, 380px"
+              className="object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/90 via-[#06070D]/20 to-transparent" />
+            <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
+                  {tile.subtitle}
+                </span>
+                <span className="block font-display font-bold text-xs sm:text-sm text-white truncate">
+                  {tile.title}
+                </span>
+              </div>
+              <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-violet-500 transition-colors">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* Row 2 -> glides RIGHT on scroll */}
+      <div ref={row2Ref} className="flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform">
+        {row2Tiles.map((tile) => (
+          <Link
+            key={tile.id}
+            href={tile.href}
+            className={`group relative block w-[240px] h-[148px] sm:w-[330px] sm:h-[200px] lg:w-[380px] lg:h-[225px] rounded-2xl sm:rounded-[22px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
+              isLight
+                ? 'border-indigo-200/80 shadow-md hover:border-sky-500'
+                : 'border-white/14 shadow-2xl hover:border-sky-400/75'
+            }`}
+          >
+            <Image
+              src={tile.image}
+              alt={tile.title}
+              fill
+              sizes="(max-width: 640px) 240px, 380px"
+              className="object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/90 via-[#06070D]/20 to-transparent" />
+            <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
+                  {tile.subtitle}
+                </span>
+                <span className="block font-display font-bold text-xs sm:text-sm text-white truncate">
+                  {tile.title}
+                </span>
+              </div>
+              <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-blue-500 transition-colors">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   3. ABOUT ME — STICKY SCROLL STAGE + WORD-BY-WORD SCROLL ILLUMINATION
+   - Exact match to t_098 & t_103:
+     * Sticky full-viewport dark/light statement that gets covered by the rising
+       SERVICES curtain sheet!
+     * Words progressively illuminate from opacity 0.2 -> 1.0 as you scroll!
+     * 4 floating iridescent corner glass objects drift with scroll parallax!
+   ============================================================================ */
+const ABOUT_STATEMENT_WORDS =
+  'Building production web applications, mobile PWAs, and clean visual media from Metro Manila. Combining full-stack engineering with Next.js, TypeScript, and Python FastAPI, user-centered UI/UX design, commercial photo/video editing, and certified corporate client support at Teleperformance & Concentrix — let’s build something remarkable together.'.split(
+    ' '
+  );
+
+export function AboutScrollReveal({
+  isLight,
+  onOpenContact,
+}: {
+  isLight: boolean;
+  onOpenContact: () => void;
+}) {
+  const outerRef = useRef<HTMLElement | null>(null);
+  const badgeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [revealProgress, setRevealProgress] = useState(0.28);
+
+  useEffect(() => {
+    const outer = outerRef.current;
+    if (!outer) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRevealProgress(1);
+      return;
+    }
+
+    let rafId: number | null = null;
+    let isNear = false;
+
+    const update = () => {
+      rafId = null;
+      const rect = outer.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      const scrollable = Math.max(1, rect.height - vh * 0.72);
+      const raw = (vh * 0.28 - rect.top) / scrollable;
+      const p = clamp01(raw);
+      setRevealProgress(p);
+
+      // Parallax drift on the 4 corner 3D glass tokens
+      const shifts = [-46, -64, 52, 38];
+      badgeRefs.current.forEach((el, idx) => {
+        if (!el) return;
+        const dy = (p - 0.5) * shifts[idx];
+        const rot = (p - 0.5) * (idx % 2 === 0 ? 14 : -14);
+        el.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+      });
+    };
+
+    const schedule = () => {
+      if (!isNear || rafId !== null) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isNear = entries[0]?.isIntersecting ?? false;
+        if (isNear) schedule();
+      },
+      { rootMargin: '250px 0px' }
+    );
+    observer.observe(outer);
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
+  const cornerTokens = [
+    {
+      icon: Code2,
+      label: 'FULL-STACK',
+      pos: 'top-10 left-4 sm:top-16 sm:left-10 lg:left-16',
+      grad: 'from-sky-400 via-blue-500 to-indigo-600',
+      glow: 'shadow-[0_14px_40px_-8px_rgba(56,189,248,0.55)]',
+    },
+    {
+      icon: Sparkles,
+      label: 'MOTION UI',
+      pos: 'top-12 right-4 sm:top-20 sm:right-10 lg:right-16',
+      grad: 'from-violet-500 via-fuchsia-500 to-indigo-600',
+      glow: 'shadow-[0_14px_40px_-8px_rgba(168,85,247,0.55)]',
+    },
+    {
+      icon: Palette,
+      label: 'CREATIVE MEDIA',
+      pos: 'bottom-16 left-5 sm:bottom-20 sm:left-14 lg:left-24',
+      grad: 'from-fuchsia-500 via-purple-500 to-sky-400',
+      glow: 'shadow-[0_14px_40px_-8px_rgba(217,70,239,0.5)]',
+    },
+    {
+      icon: Smartphone,
+      label: 'PWA & MOBILE',
+      pos: 'bottom-14 right-5 sm:bottom-20 sm:right-14 lg:right-24',
+      grad: 'from-blue-500 via-cyan-400 to-violet-500',
+      glow: 'shadow-[0_14px_40px_-8px_rgba(59,130,246,0.5)]',
+    },
+  ];
+
+  return (
+    <section
+      id="about"
+      ref={outerRef}
+      className="relative z-20 w-full min-h-[125vh] sm:min-h-[145vh] pb-16 sm:pb-24"
+    >
+      {/* Sticky full-viewport centerpiece that stays pinned while SERVICES sheet rises over it! */}
+      <div className="sticky top-0 min-h-[88vh] sm:min-h-screen flex items-center justify-center px-4 sm:px-8 lg:px-12 py-20 overflow-hidden">
+        {/* 4 Floating Iridescent Corner Parallax Tokens (Inspired by Video 1's 4 corner 3D icons) */}
+        {cornerTokens.map((tok, idx) => {
+          const Icon = tok.icon;
+          return (
+            <div
+              key={tok.label}
+              ref={(el) => {
+                badgeRefs.current[idx] = el;
+              }}
+              aria-hidden="true"
+              className={`pointer-events-none hidden md:flex absolute ${tok.pos} w-16 h-16 lg:w-20 lg:h-20 rounded-3xl bg-gradient-to-br ${tok.grad} p-[1.5px] ${tok.glow} opacity-90 will-change-transform`}
+            >
+              <div
+                className={`w-full h-full rounded-[22px] flex flex-col items-center justify-center gap-1 backdrop-blur-xl ${
+                  isLight ? 'bg-white/90 text-indigo-700' : 'bg-[#090C18]/85 text-white'
+                }`}
+              >
+                <Icon className="w-6 h-6 lg:w-7 lg:h-7" />
+                <span className="text-[8px] font-mono font-bold tracking-widest opacity-80">
+                  {tok.label}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Centered Editorial Statement */}
+        <div className="relative z-10 max-w-3xl mx-auto text-center space-y-6 sm:space-y-8">
+          <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.26em] text-indigo-400">
+            Introduction &amp; Philosophy
+          </span>
+
+          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold uppercase tracking-[-0.04em] leading-none">
+            ABOUT <span className="ip-gradient-text">ME</span>
+          </h2>
+
+          {/* Word-by-word Scroll Illumination Paragraph */}
+          <p className="font-display text-lg sm:text-2xl md:text-[26px] font-medium leading-[1.55] tracking-[-0.01em] max-w-2xl mx-auto">
+            {ABOUT_STATEMENT_WORDS.map((word, idx) => {
+              const wordThreshold = idx / ABOUT_STATEMENT_WORDS.length;
+              const localOpacity = clamp01((revealProgress - wordThreshold * 0.82) / 0.16);
+              const opacity = 0.2 + localOpacity * 0.8;
+              return (
+                <span
+                  key={`${word}-${idx}`}
+                  style={{ opacity: Number(opacity.toFixed(2)) }}
+                  className={`inline-block mr-[0.28em] transition-opacity duration-150 ${
+                    isLight ? 'text-slate-900' : 'text-white'
+                  }`}
+                >
+                  {word}
+                </span>
+              );
+            })}
+          </p>
+
+          <div className="pt-2 flex items-center justify-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={onOpenContact}
+              className="px-7 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 text-white font-display font-bold text-xs sm:text-sm uppercase tracking-[0.14em] shadow-[0_14px_38px_-10px_rgba(99,102,241,0.75)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+            >
+              Contact Me
+            </button>
+            <a
+              href="#experience"
+              className={`px-6 py-3 rounded-full border font-display font-semibold text-xs sm:text-sm uppercase tracking-[0.12em] transition-all ${
+                isLight
+                  ? 'bg-white border-indigo-200 text-slate-800 hover:border-indigo-400'
+                  : 'bg-white/[0.04] border-white/15 text-zinc-200 hover:border-violet-400/60 hover:text-white'
+              }`}
+            >
+              Full Track Record ↓
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+   4. SCROLL-SYNCED SERVICE ROW (Exact match to t_108 -> t_114 -> t_120!)
+   - Illuminates smoothly from muted (opacity 0.28, slight Y shift) to razor-sharp
+     focus as each service enters the center reading zone of the viewport!
+   ============================================================================ */
+export function ScrollFocusServiceRow({
+  num,
+  subtitle,
+  title,
+  description,
+  capabilities,
+}: {
+  num: string;
+  subtitle: string;
+  title: string;
+  description: string;
+  capabilities: string[];
+}) {
+  const rowRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let rafId: number | null = null;
+    let isNear = false;
+
+    const update = () => {
+      rafId = null;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      // Smooth focus ramp: enters from bottom (0.26) -> hits 1.0 by 70% of viewport!
+      const enterProgress = clamp01((vh * 1.0 - rect.top) / (vh * 0.3));
+      const opacity = 0.26 + enterProgress * 0.74;
+      const ty = (1 - enterProgress) * 24;
+      const sc = 0.978 + enterProgress * 0.022;
+
+      el.style.opacity = opacity.toFixed(3);
+      el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+    };
+
+    const schedule = () => {
+      if (!isNear || rafId !== null) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isNear = entries[0]?.isIntersecting ?? false;
+        if (isNear) schedule();
+      },
+      { rootMargin: '160px 0px' }
+    );
+    observer.observe(el);
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={rowRef}
+      className="group py-8 sm:py-11 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start transition-colors hover:bg-indigo-50/55 -mx-3 px-3 sm:-mx-5 sm:px-5 rounded-2xl will-change-transform"
+    >
+      <div className="md:col-span-2 flex items-center gap-3">
+        <span className="ip-number-gradient font-display text-5xl sm:text-6xl lg:text-[68px] font-bold tracking-tight leading-none tabular-nums">
+          {num}
+        </span>
+      </div>
+
+      <div className="md:col-span-6 space-y-2">
+        <span className="text-[10.5px] font-mono font-bold uppercase tracking-[0.16em] text-indigo-600">
+          {subtitle}
+        </span>
+        <h3 className="font-display text-xl sm:text-2xl lg:text-[26px] font-bold uppercase tracking-tight text-[#0F172A] group-hover:text-indigo-700 transition-colors">
+          {title}
+        </h3>
+        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">{description}</p>
+      </div>
+
+      <div className="md:col-span-4 flex flex-wrap gap-1.5 md:justify-end pt-1">
+        {capabilities.map((cap) => (
+          <span
+            key={cap}
+            className="px-3 py-1 rounded-full bg-slate-100 group-hover:bg-white border border-slate-200/90 text-[11px] font-semibold text-slate-700"
+          >
+            {cap}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+   5. STACKED STICKY PROJECT DECK CARDS (Exact match to t_135 -> t_152!!)
+   - Each card sticks near top (`top: 76px + i * 16px`), and as the NEXT card
+     slides directly OVER IT, the covered card scales smoothly down (1 -> 0.92)
+     leaving crisp stacked rounded deck borders peeking cleanly at the top!
+   ============================================================================ */
+export function StickyProjectStack({
+  projects,
+  isLight,
+  onQuickPreview,
+}: {
+  projects: PortfolioProject[];
+  isLight: boolean;
+  onQuickPreview: (proj: PortfolioProject) => void;
+}) {
+  const stackRef = useRef<HTMLDivElement | null>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    const stack = stackRef.current;
+    if (!stack) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let rafId: number | null = null;
+    let isNear = true;
+
+    const update = () => {
+      rafId = null;
+      const vh = window.innerHeight || 900;
+      const total = projects.length;
+
+      for (let i = 0; i < total; i++) {
+        const card = cardRefs.current[i];
+        if (!card) continue;
+
+        const nextSlot = slotRefs.current[i + 1];
+        if (!nextSlot) {
+          card.style.transform = 'scale(1) translate3d(0, 0, 0)';
+          card.style.filter = 'brightness(1)';
+          continue;
+        }
+
+        const nextRect = nextSlot.getBoundingClientRect();
+        // Progress 0 -> 1 as the NEXT card rises from bottom of screen to cover this sticky card
+        const coverProgress = clamp01((vh - nextRect.top) / (vh * 0.78));
+        // Also accumulate slight extra depth if multiple cards above have already stacked
+        let extraDepth = 0;
+        for (let j = i + 2; j < total; j++) {
+          const farSlot = slotRefs.current[j];
+          if (!farSlot) break;
+          const farRect = farSlot.getBoundingClientRect();
+          extraDepth += clamp01((vh - farRect.top) / (vh * 0.85)) * 0.025;
+        }
+
+        const scale = Math.max(0.88, 1 - coverProgress * 0.045 - extraDepth);
+        const liftY = -(coverProgress * 12 + extraDepth * 140);
+        const brightness = Math.max(0.68, 1 - coverProgress * 0.16 - extraDepth * 2.2);
+
+        card.style.transform = `translate3d(0, ${liftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+        card.style.filter = `brightness(${brightness.toFixed(3)})`;
+      }
+    };
+
+    const schedule = () => {
+      if (!isNear || rafId !== null) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isNear = entries[0]?.isIntersecting ?? false;
+        if (isNear) schedule();
+      },
+      { rootMargin: '300px 0px' }
+    );
+    observer.observe(stack);
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [projects]);
+
+  return (
+    <div ref={stackRef} className="relative space-y-10 sm:space-y-14 lg:space-y-20 pb-8">
+      {projects.map((project, idx) => {
+        const stickyTopPx = 74 + idx * 14;
+        return (
+          <div
+            key={project.id}
+            ref={(el) => {
+              slotRefs.current[idx] = el;
+            }}
+            style={{ top: `${stickyTopPx}px`, zIndex: 10 + idx }}
+            className="sticky"
+          >
+            <div
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
+              className={`origin-top rounded-[28px] sm:rounded-[34px] border-[1.5px] p-5 sm:p-7 lg:p-9 transition-shadow duration-300 will-change-transform ${
+                isLight
+                  ? 'bg-white border-indigo-200/95 shadow-[0_24px_70px_-20px_rgba(15,23,42,0.16)]'
+                  : 'bg-[#090C18] border-white/22 shadow-[0_28px_90px_-20px_rgba(0,0,0,0.92),0_0_0_1px_rgba(99,102,241,0.14)]'
+              }`}
+            >
+              {/* Top Video-Matched Card Header Bar: Giant Gradient Index | Title | Pill Actions */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-white/10">
+                <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                  <span className="ip-number-gradient font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-none tabular-nums shrink-0">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-sky-400 font-bold">
+                        {project.role}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold uppercase tracking-wider bg-emerald-500/12 text-emerald-400 border border-emerald-400/25">
+                        {project.status}
+                      </span>
+                    </div>
+                    <h3
+                      className={`font-display text-lg sm:text-2xl lg:text-[28px] font-bold uppercase tracking-tight leading-tight mt-0.5 truncate ${
+                        isLight ? 'text-slate-900' : 'text-white'
+                      }`}
+                    >
+                      {project.title}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {project.link && project.link !== '#' && (
+                    <a
+                      href={project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-[11px] font-display font-bold uppercase tracking-[0.1em] transition-all ${
+                        isLight
+                          ? 'bg-slate-50 border-slate-300 text-slate-900 hover:border-indigo-500 hover:text-indigo-700'
+                          : 'bg-transparent border-white/30 text-white hover:border-sky-400 hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span>Live Project</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  <Link
+                    href={project.caseStudyUrl}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white text-[11px] font-display font-bold uppercase tracking-[0.1em] shadow-md hover:brightness-110 active:scale-95 transition-all"
+                  >
+                    <span>Case Study</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Bento Body Grid: Left Info & Highlights | Right Large Showcase Preview */}
+              <div className="pt-5 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
+                {/* Left Column */}
+                <div className="lg:col-span-5 space-y-4">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-indigo-400 font-semibold">
+                    {project.type}
+                  </p>
+
+                  <p
+                    className={`text-xs sm:text-sm leading-relaxed ${
+                      isLight ? 'text-slate-600' : 'text-zinc-300/90'
+                    }`}
+                  >
+                    {project.description}
+                  </p>
+
+                  <ul className="space-y-1.5 pt-1">
+                    {project.highlights.map((h) => (
+                      <li
+                        key={h}
+                        className={`flex items-start gap-2 text-xs ${
+                          isLight ? 'text-slate-700' : 'text-zinc-300'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-violet-400 shrink-0 mt-0.5" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`px-2.5 py-1 rounded-lg text-[10.5px] font-mono font-medium border ${
+                          isLight
+                            ? 'bg-slate-100 border-slate-200 text-slate-700'
+                            : 'bg-white/[0.04] border-white/10 text-zinc-300'
+                        }`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right Column: Large Crisp Interactive Screenshot */}
+                <div className="lg:col-span-7">
+                  <div
+                    onClick={() => onQuickPreview(project)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onQuickPreview(project);
+                      }
+                    }}
+                    aria-label={`Quick preview ${project.title}`}
+                    className={`group relative aspect-[16/10] w-full rounded-2xl sm:rounded-[24px] overflow-hidden border cursor-pointer ${
+                      isLight ? 'border-slate-200 bg-slate-100' : 'border-white/14 bg-black'
+                    }`}
+                  >
+                    <Image
+                      src={project.image}
+                      alt={`${project.title} live interface`}
+                      fill
+                      loading="eager"
+                      sizes="(max-width: 1024px) 100vw, 56vw"
+                      className="object-cover object-top group-hover:scale-[1.035] transition-transform duration-500"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-4">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 text-white text-[11px] font-semibold border border-white/20">
+                        <Eye className="w-3.5 h-3.5 text-sky-400" />
+                        <span>Quick Preview</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

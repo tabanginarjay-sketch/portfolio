@@ -127,7 +127,7 @@ export default function BeforeAfterEditCard({
     if (e.pointerType === 'mouse') {
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {}
+      } catch { }
       setIsDragging(true);
       updateSliderFromClientX(e.clientX);
     }
@@ -140,7 +140,7 @@ export default function BeforeAfterEditCard({
       if (dx > 12 && dx > dy * 1.4) {
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {}
+        } catch { }
         setIsDragging(true);
         updateSliderFromClientX(e.clientX);
       }
@@ -156,7 +156,7 @@ export default function BeforeAfterEditCard({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {}
+      } catch { }
     }
     setIsDragging(false);
   };
@@ -199,13 +199,11 @@ export default function BeforeAfterEditCard({
 
         {/* Top Clipped Layer: BEFORE Image (GPU-promoted only while visible/dragging) */}
         <div
-          className={`absolute inset-0 overflow-hidden pointer-events-none ${
-            isVisible || isDragging ? 'will-change-[clip-path]' : ''
-          } ${
-            isDragging
+          className={`absolute inset-0 overflow-hidden pointer-events-none ${isVisible || isDragging ? 'will-change-[clip-path]' : ''
+            } ${isDragging
               ? ''
               : 'transition-[clip-path] duration-[1600ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
-          }`}
+            }`}
           style={{
             clipPath: `inset(0 ${100 - sliderPos}% 0 0)`,
           }}
@@ -229,13 +227,11 @@ export default function BeforeAfterEditCard({
           aria-valuemax={100}
           aria-valuenow={Math.round(sliderPos)}
           onKeyDown={handleKeyDown}
-          className={`absolute inset-0 z-10 pointer-events-none ${
-            isVisible || isDragging ? 'will-change-transform' : ''
-          } ${
-            isDragging
+          className={`absolute inset-0 z-10 pointer-events-none ${isVisible || isDragging ? 'will-change-transform' : ''
+            } ${isDragging
               ? ''
               : 'transition-transform duration-[1600ms] ease-[cubic-bezier(0.4,0,0.2,1)]'
-          }`}
+            }`}
           style={{ transform: `translate3d(${sliderPos}%, 0, 0)` }}
         >
           <div className="absolute inset-y-0 left-0 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_14px_rgba(255,255,255,0.8)]">
@@ -261,9 +257,8 @@ export default function BeforeAfterEditCard({
         <div className="before-after-pill absolute top-2.5 sm:top-3.5 left-2.5 sm:left-3.5 z-20 flex items-center p-0.5 sm:p-1 rounded-full bg-black/85 border border-white/20 shadow-md select-none">
           <div className="relative flex items-center">
             <div
-              className={`absolute top-0 bottom-0 left-0 w-13 sm:w-16 rounded-full bg-white shadow-xs transition-transform duration-200 ease-out pointer-events-none ${
-                sliderPos >= 50 ? 'translate-x-0' : 'translate-x-full'
-              }`}
+              className={`absolute top-0 bottom-0 left-0 w-13 sm:w-16 rounded-full bg-white shadow-xs transition-transform duration-200 ease-out pointer-events-none ${sliderPos >= 50 ? 'translate-x-0' : 'translate-x-full'
+                }`}
             />
 
             <button
@@ -272,9 +267,8 @@ export default function BeforeAfterEditCard({
                 setSliderPos(96);
                 handleUserInteraction();
               }}
-              className={`relative z-10 w-13 sm:w-16 py-0.5 sm:py-1 text-center text-[9px] sm:text-[10.5px] font-black uppercase tracking-wider transition-colors duration-300 cursor-pointer ${
-                sliderPos >= 50 ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'
-              }`}
+              className={`relative z-10 w-13 sm:w-16 py-0.5 sm:py-1 text-center text-[9px] sm:text-[10.5px] font-black uppercase tracking-wider transition-colors duration-300 cursor-pointer ${sliderPos >= 50 ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'
+                }`}
             >
               Before
             </button>
@@ -285,9 +279,8 @@ export default function BeforeAfterEditCard({
                 setSliderPos(4);
                 handleUserInteraction();
               }}
-              className={`relative z-10 w-13 sm:w-16 py-0.5 sm:py-1 text-center text-[9px] sm:text-[10.5px] font-black uppercase tracking-wider transition-colors duration-300 cursor-pointer ${
-                sliderPos < 50 ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'
-              }`}
+              className={`relative z-10 w-13 sm:w-16 py-0.5 sm:py-1 text-center text-[9px] sm:text-[10.5px] font-black uppercase tracking-wider transition-colors duration-300 cursor-pointer ${sliderPos < 50 ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'
+                }`}
             >
               After
             </button>
