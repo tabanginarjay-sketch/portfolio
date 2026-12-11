@@ -5,15 +5,26 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  Award,
   Code2,
   Palette,
   Smartphone,
-  Sparkles,
+  Layers,
   CheckCircle2,
   ExternalLink,
   Eye,
 } from 'lucide-react';
-import type { PortfolioProject } from '../data/portfolioContent';
+import type {
+  PortfolioCertificate,
+  PortfolioProject,
+} from '../data/portfolioContent';
+
+interface EditSampleItem {
+  id: string;
+  title: string;
+  category: string;
+  afterImage: string;
+}
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -193,11 +204,11 @@ export function SmoothScrollController({ paused = false }: { paused?: boolean })
 }
 
 /* ============================================================================
-   2. TWO-ROW OPPOSITE-DIRECTION SCROLL-LINKED MARQUEE (Exact match to video!)
-   - Row 1 glides LEFT as you scroll down
-   - Row 2 glides RIGHT as you scroll down
+   2. TWO-ROW OPPOSITE-DIRECTION SCROLL-LINKED SHOWCASE
+   - Row 1 (glides LEFT): Verified Certificates & Accreditations (click -> preview modal)
+   - Row 2 (glides RIGHT): Deployed Platforms & Visual Retouching Works
    ============================================================================ */
-interface MarqueeTile {
+interface WorkTile {
   id: string;
   title: string;
   subtitle: string;
@@ -206,50 +217,42 @@ interface MarqueeTile {
 }
 
 export function DualScrollMarquee({
+  certificates,
   projects,
+  edits,
   isLight,
+  onSelectCertificate,
 }: {
+  certificates: PortfolioCertificate[];
   projects: PortfolioProject[];
+  edits: EditSampleItem[];
   isLight: boolean;
+  onSelectCertificate: (cert: PortfolioCertificate) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const row1Ref = useRef<HTMLDivElement | null>(null);
   const row2Ref = useRef<HTMLDivElement | null>(null);
 
-  const row1Tiles: MarqueeTile[] = [
+  const workItems: WorkTile[] = [
     ...projects.map((p) => ({
-      id: `r1a-${p.id}`,
+      id: `proj-${p.id}`,
       title: p.title,
       subtitle: p.status,
       image: p.image,
       href: p.caseStudyUrl,
     })),
-    ...projects.map((p) => ({
-      id: `r1b-${p.id}`,
-      title: p.title,
-      subtitle: p.status,
-      image: p.image,
-      href: p.caseStudyUrl,
+    ...edits.slice(0, 3).map((e) => ({
+      id: `edit-${e.id}`,
+      title: e.title,
+      subtitle: e.category,
+      image: e.afterImage,
+      href: '#edits',
     })),
   ];
 
-  const reversed = [...projects].reverse();
-  const row2Tiles: MarqueeTile[] = [
-    ...reversed.map((p) => ({
-      id: `r2a-${p.id}`,
-      title: p.title,
-      subtitle: p.type,
-      image: p.image,
-      href: p.caseStudyUrl,
-    })),
-    ...reversed.map((p) => ({
-      id: `r2b-${p.id}`,
-      title: p.title,
-      subtitle: p.type,
-      image: p.image,
-      href: p.caseStudyUrl,
-    })),
-  ];
+  // Duplicate subtly so the horizontal track never runs short on ultrawide monitors
+  const certTrack = [...certificates, ...certificates.slice(0, 3)];
+  const workTrack = [...workItems, ...workItems.slice(0, 4)];
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -268,11 +271,11 @@ export function DualScrollMarquee({
       const rect = wrap.getBoundingClientRect();
       const vh = window.innerHeight || 900;
       const progress = clamp01((vh - rect.top) / (vh + rect.height));
-      const travel = window.innerWidth < 640 ? 220 : 420;
+      const travel = window.innerWidth < 640 ? 220 : 440;
 
-      // Row 1 glides LEFT (-travel), Row 2 glides RIGHT (+travel from -travel baseline)
-      const x1 = -40 - progress * travel;
-      const x2 = -travel - 40 + progress * travel;
+      // Row 1 (Certificates) glides LEFT, Row 2 (Works) glides RIGHT
+      const x1 = -24 - progress * travel;
+      const x2 = -travel - 24 + progress * travel;
 
       r1.style.transform = `translate3d(${x1.toFixed(1)}px, 0, 0)`;
       r2.style.transform = `translate3d(${x2.toFixed(1)}px, 0, 0)`;
@@ -307,9 +310,9 @@ export function DualScrollMarquee({
   return (
     <div
       ref={wrapRef}
-      aria-label="Scroll-linked project showcase strip"
-      className={`showcase-marquee-wrap relative z-20 w-full py-6 sm:py-9 overflow-hidden space-y-3.5 sm:space-y-4 border-y ${
-        isLight ? 'border-indigo-200/70' : 'border-white/8'
+      aria-label="Scroll-linked certificates and works showcase"
+      className={`showcase-marquee-wrap relative z-20 w-full py-8 sm:py-11 overflow-hidden space-y-6 sm:space-y-8 border-y ${
+        isLight ? 'border-slate-200/90' : 'border-white/8'
       }`}
     >
       {/* Edge soft fades */}
@@ -326,78 +329,132 @@ export function DualScrollMarquee({
         }`}
       />
 
-      {/* Row 1 -> glides LEFT on scroll */}
-      <div ref={row1Ref} className="flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform">
-        {row1Tiles.map((tile) => (
-          <Link
-            key={tile.id}
-            href={tile.href}
-            className={`group relative block w-[240px] h-[148px] sm:w-[330px] sm:h-[200px] lg:w-[380px] lg:h-[225px] rounded-2xl sm:rounded-[22px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
-              isLight
-                ? 'border-indigo-200/80 shadow-md hover:border-violet-500'
-                : 'border-white/14 shadow-2xl hover:border-violet-400/75'
+      {/* UPPER ROW: VERIFIED CERTIFICATES & CREDENTIALS */}
+      <div className="space-y-2.5 sm:space-y-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Award className="w-3.5 h-3.5 text-indigo-400" />
+            <span
+              className={`text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.2em] ${
+                isLight ? 'text-slate-700' : 'text-zinc-300'
+              }`}
+            >
+              01 · Verified Certificates &amp; Credentials
+            </span>
+          </div>
+          <a
+            href="#certificates"
+            className={`text-[10.5px] font-mono uppercase tracking-[0.16em] transition-colors ${
+              isLight ? 'text-indigo-700 hover:text-indigo-900' : 'text-sky-400 hover:text-white'
             }`}
           >
-            <Image
-              src={tile.image}
-              alt={tile.title}
-              fill
-              sizes="(max-width: 640px) 240px, 380px"
-              className="object-cover group-hover:scale-105 transition-transform duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/90 via-[#06070D]/20 to-transparent" />
-            <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
-              <div className="min-w-0">
-                <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
-                  {tile.subtitle}
-                </span>
-                <span className="block font-display font-bold text-xs sm:text-sm text-white truncate">
-                  {tile.title}
+            View All ({certificates.length}) →
+          </a>
+        </div>
+
+        <div
+          ref={row1Ref}
+          onContextMenu={(e) => e.preventDefault()}
+          className="cert-protected flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform"
+        >
+          {certTrack.map((cert, idx) => (
+            <button
+              key={`cert-row-${cert.id}-${idx}`}
+              type="button"
+              onClick={() => onSelectCertificate(cert)}
+              aria-label={`Preview certificate: ${cert.title}`}
+              className={`group relative block text-left w-[248px] h-[156px] sm:w-[320px] sm:h-[196px] lg:w-[360px] lg:h-[214px] rounded-2xl sm:rounded-[20px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 cursor-pointer ${
+                isLight
+                  ? 'bg-white border-slate-200/95 shadow-sm hover:border-indigo-400'
+                  : 'bg-[#0C1020] border-white/12 shadow-xl hover:border-indigo-400/70'
+              }`}
+            >
+              <Image
+                src={cert.image}
+                alt={cert.title}
+                fill
+                unoptimized
+                draggable={false}
+                sizes="(max-width: 640px) 248px, 360px"
+                className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500 pointer-events-none"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/92 via-[#06070D]/30 to-transparent" />
+              <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300 truncate">
+                    {cert.badge} · {cert.date}
+                  </span>
+                  <span className="block font-display font-bold text-xs sm:text-[13px] text-white truncate">
+                    {cert.title}
+                  </span>
+                </div>
+                <span className="w-6 h-6 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-indigo-500 transition-colors">
+                  <Eye className="w-3 h-3" />
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-violet-500 transition-colors">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </Link>
-        ))}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Row 2 -> glides RIGHT on scroll */}
-      <div ref={row2Ref} className="flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform">
-        {row2Tiles.map((tile) => (
-          <Link
-            key={tile.id}
-            href={tile.href}
-            className={`group relative block w-[240px] h-[148px] sm:w-[330px] sm:h-[200px] lg:w-[380px] lg:h-[225px] rounded-2xl sm:rounded-[22px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
-              isLight
-                ? 'border-indigo-200/80 shadow-md hover:border-sky-500'
-                : 'border-white/14 shadow-2xl hover:border-sky-400/75'
+      {/* LOWER ROW: FEATURED WORKS & VISUAL EDITS */}
+      <div className="space-y-2.5 sm:space-y-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Layers className="w-3.5 h-3.5 text-sky-400" />
+            <span
+              className={`text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.2em] ${
+                isLight ? 'text-slate-700' : 'text-zinc-300'
+              }`}
+            >
+              02 · Featured Works &amp; Visual Edits
+            </span>
+          </div>
+          <a
+            href="#projects"
+            className={`text-[10.5px] font-mono uppercase tracking-[0.16em] transition-colors ${
+              isLight ? 'text-indigo-700 hover:text-indigo-900' : 'text-sky-400 hover:text-white'
             }`}
           >
-            <Image
-              src={tile.image}
-              alt={tile.title}
-              fill
-              sizes="(max-width: 640px) 240px, 380px"
-              className="object-cover group-hover:scale-105 transition-transform duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/90 via-[#06070D]/20 to-transparent" />
-            <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
-              <div className="min-w-0">
-                <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
-                  {tile.subtitle}
-                </span>
-                <span className="block font-display font-bold text-xs sm:text-sm text-white truncate">
-                  {tile.title}
+            Explore Works →
+          </a>
+        </div>
+
+        <div ref={row2Ref} className="flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform">
+          {workTrack.map((tile, idx) => (
+            <Link
+              key={`${tile.id}-${idx}`}
+              href={tile.href}
+              className={`group relative block w-[248px] h-[156px] sm:w-[320px] sm:h-[196px] lg:w-[360px] lg:h-[214px] rounded-2xl sm:rounded-[20px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
+                isLight
+                  ? 'border-slate-200/95 shadow-sm hover:border-indigo-400'
+                  : 'border-white/12 shadow-xl hover:border-sky-400/70'
+              }`}
+            >
+              <Image
+                src={tile.image}
+                alt={tile.title}
+                fill
+                sizes="(max-width: 640px) 248px, 360px"
+                className="object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/92 via-[#06070D]/25 to-transparent" />
+              <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300 truncate">
+                    {tile.subtitle}
+                  </span>
+                  <span className="block font-display font-bold text-xs sm:text-[13px] text-white truncate">
+                    {tile.title}
+                  </span>
+                </div>
+                <span className="w-6 h-6 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-blue-500 transition-colors">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
               </div>
-              <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-blue-500 transition-colors">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </Link>
-        ))}
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -488,30 +545,22 @@ export function AboutScrollReveal({
     {
       icon: Code2,
       label: 'FULL-STACK',
-      pos: 'top-10 left-4 sm:top-16 sm:left-10 lg:left-16',
-      grad: 'from-sky-400 via-blue-500 to-indigo-600',
-      glow: 'shadow-[0_14px_40px_-8px_rgba(56,189,248,0.55)]',
+      pos: 'top-12 left-4 sm:top-16 sm:left-10 lg:left-16',
     },
     {
-      icon: Sparkles,
-      label: 'MOTION UI',
-      pos: 'top-12 right-4 sm:top-20 sm:right-10 lg:right-16',
-      grad: 'from-violet-500 via-fuchsia-500 to-indigo-600',
-      glow: 'shadow-[0_14px_40px_-8px_rgba(168,85,247,0.55)]',
+      icon: Layers,
+      label: 'SYSTEMS',
+      pos: 'top-14 right-4 sm:top-20 sm:right-10 lg:right-16',
     },
     {
       icon: Palette,
-      label: 'CREATIVE MEDIA',
+      label: 'UI & MEDIA',
       pos: 'bottom-16 left-5 sm:bottom-20 sm:left-14 lg:left-24',
-      grad: 'from-fuchsia-500 via-purple-500 to-sky-400',
-      glow: 'shadow-[0_14px_40px_-8px_rgba(217,70,239,0.5)]',
     },
     {
       icon: Smartphone,
-      label: 'PWA & MOBILE',
+      label: 'MOBILE PWA',
       pos: 'bottom-14 right-5 sm:bottom-20 sm:right-14 lg:right-24',
-      grad: 'from-blue-500 via-cyan-400 to-violet-500',
-      glow: 'shadow-[0_14px_40px_-8px_rgba(59,130,246,0.5)]',
     },
   ];
 
@@ -523,7 +572,7 @@ export function AboutScrollReveal({
     >
       {/* Sticky full-viewport centerpiece that stays pinned while SERVICES sheet rises over it! */}
       <div className="sticky top-0 min-h-[88vh] sm:min-h-screen flex items-center justify-center px-4 sm:px-8 lg:px-12 py-20 overflow-hidden">
-        {/* 4 Floating Iridescent Corner Parallax Tokens (Inspired by Video 1's 4 corner 3D icons) */}
+        {/* 4 Refined Minimal Glass Corner Parallax Tiles */}
         {cornerTokens.map((tok, idx) => {
           const Icon = tok.icon;
           return (
@@ -533,18 +582,16 @@ export function AboutScrollReveal({
                 badgeRefs.current[idx] = el;
               }}
               aria-hidden="true"
-              className={`pointer-events-none hidden md:flex absolute ${tok.pos} w-16 h-16 lg:w-20 lg:h-20 rounded-3xl bg-gradient-to-br ${tok.grad} p-[1.5px] ${tok.glow} opacity-90 will-change-transform`}
+              className={`pointer-events-none hidden md:flex absolute ${tok.pos} w-16 h-16 lg:w-[74px] lg:h-[74px] rounded-2xl border flex-col items-center justify-center gap-1 backdrop-blur-xl will-change-transform ${
+                isLight
+                  ? 'bg-white/85 border-slate-200/90 text-slate-700 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.12)]'
+                  : 'bg-white/[0.04] border-white/12 text-zinc-200 shadow-[0_16px_38px_-14px_rgba(0,0,0,0.75)]'
+              }`}
             >
-              <div
-                className={`w-full h-full rounded-[22px] flex flex-col items-center justify-center gap-1 backdrop-blur-xl ${
-                  isLight ? 'bg-white/90 text-indigo-700' : 'bg-[#090C18]/85 text-white'
-                }`}
-              >
-                <Icon className="w-6 h-6 lg:w-7 lg:h-7" />
-                <span className="text-[8px] font-mono font-bold tracking-widest opacity-80">
-                  {tok.label}
-                </span>
-              </div>
+              <Icon className="w-5 h-5 lg:w-6 lg:h-6 text-indigo-400" />
+              <span className="text-[7.5px] font-mono font-bold tracking-[0.16em] opacity-75">
+                {tok.label}
+              </span>
             </div>
           );
         })}
@@ -583,7 +630,7 @@ export function AboutScrollReveal({
             <button
               type="button"
               onClick={onOpenContact}
-              className="px-7 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 text-white font-display font-bold text-xs sm:text-sm uppercase tracking-[0.14em] shadow-[0_14px_38px_-10px_rgba(99,102,241,0.75)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+              className="px-7 py-3 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-display font-bold text-xs sm:text-sm uppercase tracking-[0.14em] shadow-[0_12px_32px_-10px_rgba(79,70,229,0.65)] hover:brightness-110 active:scale-95 transition-all cursor-pointer"
             >
               Contact Me
             </button>

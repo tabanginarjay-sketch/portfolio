@@ -17,7 +17,6 @@ import {
   Palette,
   Database,
   Terminal,
-  Sparkles,
   CheckCircle2,
   Mail,
   Send,
@@ -771,79 +770,51 @@ export default function PortfolioPage() {
           ))}
         </nav>
 
-        {/* Right Controls: Sound FX, 3-Way Theme Switcher (Dark / Light / System), Menu */}
+        {/* Clean Minimal Right Controls: Sound FX, Single Light/Dark Toggle, Menu (Auto/System inside Drawer) */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleSound}
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? 'Mute transition sound effects' : 'Enable transition sound effects'}
-            title={soundEnabled ? 'Transition SFX: On' : 'Transition SFX: Muted'}
+            title={soundEnabled ? 'Sound FX: On' : 'Sound FX: Off'}
             className={`flex items-center justify-center w-9 h-9 rounded-full border transition-all cursor-pointer ${
               isLight
-                ? 'bg-white border-slate-200 text-slate-600 hover:border-indigo-400 hover:text-indigo-600'
-                : 'bg-white/[0.04] border-white/12 text-zinc-300 hover:border-sky-400/50 hover:text-white'
+                ? 'bg-white border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                : 'bg-white/[0.04] border-white/12 text-zinc-400 hover:border-white/30 hover:text-white'
             }`}
           >
             {soundEnabled ? (
-              <Volume2 className="w-3.5 h-3.5 text-sky-400" />
+              <Volume2 className="w-3.5 h-3.5" />
             ) : (
-              <VolumeX className="w-3.5 h-3.5 text-zinc-500" />
+              <VolumeX className="w-3.5 h-3.5 opacity-60" />
             )}
           </button>
 
-          {/* 3-State Theme Selector Pill: Dark / Light / System */}
-          <div
-            role="group"
-            aria-label="Theme preference"
-            className={`hidden sm:inline-flex items-center p-1 rounded-full border ${
-              isLight
-                ? 'bg-white border-slate-200 shadow-xs'
-                : 'bg-white/[0.04] border-white/12'
-            }`}
-          >
-            {(
-              [
-                { id: 'dark', icon: Moon, label: 'Dark' },
-                { id: 'light', icon: Sun, label: 'Light' },
-                { id: 'system', icon: Monitor, label: 'Auto' },
-              ] as const
-            ).map(({ id, icon: Icon, label }) => {
-              const active = themePreference === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={(e) => triggerVisualThemeSwitch(id, e)}
-                  aria-pressed={active}
-                  title={`Theme: ${label}`}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-sm'
-                      : isLight
-                        ? 'text-slate-600 hover:text-slate-900'
-                        : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-3 h-3" />
-                  <span className="hidden md:inline">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Mobile compact theme button */}
+          {/* Clean Single Theme Switcher Pill (matches original minimal header; Auto/System available in drawer) */}
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className={`sm:hidden flex items-center justify-center w-9 h-9 rounded-full border cursor-pointer ${
+            disabled={Boolean(activeThemeTransition)}
+            aria-label={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full border text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 ${
               isLight
-                ? 'bg-white border-slate-200 text-indigo-600'
-                : 'bg-white/[0.04] border-white/12 text-amber-300'
+                ? 'bg-white border-slate-200 text-slate-800 hover:border-slate-400 shadow-xs'
+                : 'bg-white/[0.04] border-white/12 text-zinc-200 hover:border-white/30 hover:text-white'
             }`}
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {isLight ? (
+              <>
+                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            ) : (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden sm:inline">Light</span>
+              </>
+            )}
           </button>
 
           <button
@@ -852,8 +823,8 @@ export default function PortfolioPage() {
             aria-label="Toggle navigation drawer"
             className={`flex items-center justify-center w-9 h-9 rounded-full border transition-all cursor-pointer ${
               isLight
-                ? 'bg-white border-slate-200 text-slate-800 hover:border-indigo-400'
-                : 'bg-white/[0.04] border-white/12 text-white hover:border-violet-400/60'
+                ? 'bg-white border-slate-200 text-slate-800 hover:border-slate-400'
+                : 'bg-white/[0.04] border-white/12 text-white hover:border-white/30'
             }`}
           >
             {isMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
@@ -999,9 +970,15 @@ export default function PortfolioPage() {
         />
 
         <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex flex-col items-center">
-          {/* Availability & Role Eyebrow */}
-          <div className="hero-anim-up mb-3 sm:mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md text-[11px] sm:text-xs font-semibold bg-emerald-500/10 border-emerald-400/30 text-emerald-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          {/* Minimal Editorial Availability Status */}
+          <div
+            className={`hero-anim-up mb-3 sm:mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md text-[11px] sm:text-xs font-medium ${
+              isLight
+                ? 'bg-white/85 border-slate-200/90 text-slate-700 shadow-xs'
+                : 'bg-white/[0.04] border-white/12 text-zinc-300'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>Available for IT Internship &amp; Junior Dev Roles</span>
           </div>
 
@@ -1121,8 +1098,7 @@ export default function PortfolioPage() {
             {/* RIGHT COLUMN: Primary CTAs, CV Download & Quick Highlights */}
             <div className="lg:col-span-4 order-3 space-y-5 text-center lg:text-right flex flex-col items-center lg:items-end">
               <div className="space-y-2 max-w-sm">
-                <span className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-violet-400">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-indigo-400">
                   Profile &amp; Vision
                 </span>
                 <h2
@@ -1146,7 +1122,7 @@ export default function PortfolioPage() {
                 <MagneticWrap>
                   <a
                     href="#projects"
-                    className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white font-display font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_32px_-8px_rgba(99,102,241,0.65)] hover:shadow-[0_16px_40px_-8px_rgba(139,92,246,0.8)] hover:scale-[1.03] active:scale-95 transition-all"
+                    className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-display font-bold text-xs sm:text-sm tracking-wide shadow-[0_10px_28px_-8px_rgba(79,70,229,0.55)] hover:brightness-110 active:scale-95 transition-all"
                   >
                     <span>View Projects</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -1212,9 +1188,15 @@ export default function PortfolioPage() {
       </section>
 
       {/* ========================================================================= */}
-      {/* 2B. TWO-ROW OPPOSITE-DIRECTION SCROLL-LINKED MARQUEE (Video-Matched!)     */}
+      {/* 2B. TWO-ROW SCROLL SHOWCASE — ROW 1: CERTIFICATES · ROW 2: FEATURED WORKS */}
       {/* ========================================================================= */}
-      <DualScrollMarquee projects={PORTFOLIO_PROJECTS} isLight={isLight} />
+      <DualScrollMarquee
+        certificates={PORTFOLIO_CERTIFICATES}
+        projects={PORTFOLIO_PROJECTS}
+        edits={EDIT_SAMPLES}
+        isLight={isLight}
+        onSelectCertificate={(cert) => setSelectedCertificate(cert)}
+      />
 
       {/* ========================================================================= */}
       {/* 2C. ABOUT ME — STICKY SCROLL STATEMENT + WORD-BY-WORD ILLUMINATION        */}
@@ -1281,8 +1263,7 @@ export default function PortfolioPage() {
           {/* Centered Editorial Header + Filter Pills */}
           <div className="flex flex-col items-center text-center space-y-5">
             <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-sky-400">
-                <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+              <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-sky-400">
                 Deployed Platforms &amp; Case Studies
               </span>
               <h2
