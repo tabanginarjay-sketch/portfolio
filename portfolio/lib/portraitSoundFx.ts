@@ -1,11 +1,16 @@
 'use client';
 
 /**
- * Expressive Vocal + Soft Rubber Foley Sound Engine for Ar-jay's Interactive Portrait & Hero Name.
+ * Real Recorded Voice + Soft Rubber Foley Sound Engine for Ar-jay's Interactive Portrait & Hero Name.
  *
- * Uses lightweight preloaded MP3 vocal reactions ("Ouch!", "Aray!", "Whoa! Oh!", "Whoa, hold on!",
- * "Oh... so dark!", "Hey!") paired with subtle organic Web Audio rubber-stretch / soft boing-wobble
- * foley. Automatically respects the header Sound FX mute toggle and never overlaps voice clips.
+ * Uses Ar-jay's 4 authentic voice recordings (trimmed & loudness-normalized):
+ * - ouch:    "Aray ko!"                (/audio/portrait/arjay-ouch.m4a)
+ * - stretch: "Huy, wag mo 'ko hilahin!" (/audio/portrait/arjay-stretch.m4a)
+ * - shock:   "Gagi, nakakatakot!"      (/audio/portrait/arjay-shock.m4a)
+ * - fear:    "Hala, dilim!"            (/audio/portrait/arjay-fear.m4a)
+ *
+ * Layered cleanly with subtle Web Audio soft silicone squish & elastic rubber wobble-boing foley.
+ * Respects the header Sound FX mute toggle and never overlaps voice clips.
  */
 
 let sharedCtx: AudioContext | null = null;
@@ -28,28 +33,16 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-const VOICE_BANKS = {
-  ouch: [
-    '/audio/portrait/ouch-1.mp3',
-    '/audio/portrait/ouch-2.mp3',
-    '/audio/portrait/ouch-3.mp3',
-  ],
-  shock: ['/audio/portrait/shock-1.mp3', '/audio/portrait/shock-2.mp3'],
-  fear: ['/audio/portrait/fear-1.mp3', '/audio/portrait/fear-2.mp3'],
-  stretch: ['/audio/portrait/stretch-1.mp3', '/audio/portrait/stretch-2.mp3'],
-  smile: ['/audio/portrait/smile-1.mp3', '/audio/portrait/smile-2.mp3'],
+const VOICE_CLIPS = {
+  ouch: '/audio/portrait/arjay-ouch.m4a',
+  stretch: '/audio/portrait/arjay-stretch.m4a',
+  shock: '/audio/portrait/arjay-shock.m4a',
+  fear: '/audio/portrait/arjay-fear.m4a',
 } as const;
 
-type VoiceCategory = keyof typeof VOICE_BANKS;
+type VoiceCategory = keyof typeof VOICE_CLIPS;
 
 const audioCache = new Map<string, HTMLAudioElement>();
-const categoryCursor: Record<VoiceCategory, number> = {
-  ouch: 0,
-  shock: 0,
-  fear: 0,
-  stretch: 0,
-  smile: 0,
-};
 let activeVoiceAudio: HTMLAudioElement | null = null;
 
 function getOrCreateAudio(src: string): HTMLAudioElement | null {
@@ -63,24 +56,19 @@ function getOrCreateAudio(src: string): HTMLAudioElement | null {
   return el;
 }
 
-/** Preload all lightweight vocal reaction MP3s (~150KB total) so reactions fire with zero latency. */
+/** Preload Ar-jay's 4 lightweight voice recordings (~96KB total) after initial paint for 0ms reaction latency. */
 export function preloadPortraitSounds(): void {
   if (typeof window === 'undefined') return;
-  (Object.values(VOICE_BANKS) as readonly (readonly string[])[]).forEach((list) => {
-    list.forEach((src) => {
-      const el = getOrCreateAudio(src);
-      el?.load();
-    });
+  (Object.values(VOICE_CLIPS) as readonly string[]).forEach((src) => {
+    const el = getOrCreateAudio(src);
+    el?.load();
   });
 }
 
-function playVoiceClip(category: VoiceCategory, volume = 0.82, playbackRate = 1.0): void {
+function playVoiceClip(category: VoiceCategory, volume = 0.96): void {
   if (typeof window === 'undefined') return;
   try {
-    const bank = VOICE_BANKS[category];
-    const idx = categoryCursor[category] % bank.length;
-    categoryCursor[category] = (idx + 1) % bank.length;
-    const src = bank[idx];
+    const src = VOICE_CLIPS[category];
 
     if (activeVoiceAudio && !activeVoiceAudio.paused) {
       activeVoiceAudio.pause();
@@ -91,15 +79,15 @@ function playVoiceClip(category: VoiceCategory, volume = 0.82, playbackRate = 1.
     if (!audio) return;
     audio.currentTime = 0;
     audio.volume = Math.max(0, Math.min(1, volume));
-    audio.playbackRate = playbackRate;
+    audio.playbackRate = 1.0; // Always preserve Ar-jay's natural real voice pitch & timing
     activeVoiceAudio = audio;
     audio.play().catch(() => {});
   } catch {
-    // Graceful no-op if autoplay policy blocks before first gesture
+    // Graceful no-op if browser blocks playback before first user gesture
   }
 }
 
-/** Soft silicone/rubber squish pop when poking or tapping the portrait. */
+/** Soft silicone/rubber squish pop when poking or tapping the portrait (zero AI voice). */
 function playSoftSquishFoley(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -108,12 +96,12 @@ function playSoftSquishFoley(): void {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(195, now);
-  osc.frequency.exponentialRampToValueAtTime(420, now + 0.055);
-  osc.frequency.exponentialRampToValueAtTime(280, now + 0.13);
+  osc.frequency.setValueAtTime(210, now);
+  osc.frequency.exponentialRampToValueAtTime(440, now + 0.055);
+  osc.frequency.exponentialRampToValueAtTime(295, now + 0.13);
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+  gain.gain.linearRampToValueAtTime(0.085, now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
 
   osc.connect(gain);
@@ -122,14 +110,13 @@ function playSoftSquishFoley(): void {
   osc.stop(now + 0.16);
 }
 
-/** Organic soft rubber-band wobble-boing when the stretched portrait snaps back to form! */
+/** Organic soft rubber-band wobble-boing when the stretched portrait snaps back to form. */
 function playSoftRubberBoingFoley(intensity = 1): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime;
   const amp = Math.max(0.4, Math.min(1.2, intensity));
 
-  // Warm elastic body wobble (low-mid sine with damped LFO pitch modulation = genuine rubber wobble!)
   const osc = ctx.createOscillator();
   const lfo = ctx.createOscillator();
   const lfoGain = ctx.createGain();
@@ -143,23 +130,22 @@ function playSoftRubberBoingFoley(intensity = 1): void {
   osc.frequency.exponentialRampToValueAtTime(192, now + 0.34);
   osc.frequency.exponentialRampToValueAtTime(155, now + 0.52);
 
-  // Soft rubber jiggle modulation (fades out as the rubber settles)
   lfo.type = 'sine';
   lfo.frequency.setValueAtTime(16.5, now);
   lfo.frequency.exponentialRampToValueAtTime(9.5, now + 0.52);
-  lfoGain.gain.setValueAtTime(42 * amp, now);
+  lfoGain.gain.setValueAtTime(40 * amp, now);
   lfoGain.gain.exponentialRampToValueAtTime(1.5, now + 0.52);
 
   lfo.connect(lfoGain);
   lfoGain.connect(osc.frequency);
 
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(920, now);
-  filter.frequency.exponentialRampToValueAtTime(340, now + 0.54);
+  filter.frequency.setValueAtTime(860, now);
+  filter.frequency.exponentialRampToValueAtTime(320, now + 0.54);
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.14 * amp, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
+  gain.gain.linearRampToValueAtTime(0.11 * amp, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.54);
 
   osc.connect(filter);
   filter.connect(gain);
@@ -167,20 +153,19 @@ function playSoftRubberBoingFoley(intensity = 1): void {
 
   osc.start(now);
   lfo.start(now);
-  osc.stop(now + 0.58);
-  lfo.stop(now + 0.58);
+  osc.stop(now + 0.56);
+  lfo.stop(now + 0.56);
 }
 
-/** Single click / gentle poke -> warm friendly "Hey!" / "Haha, hey!" + soft rubber squish. */
+/** Single click / gentle tap -> clean soft silicone squish pop (no AI voice). */
 export function playPortraitPokeSmileSound(): void {
   playSoftSquishFoley();
-  playVoiceClip('smile', 0.78, 1.02);
 }
 
-/** Dragging/stretching rubber tension tick (subtle soft rubber creak that rises with stretch). */
+/** Dragging/stretching rubber tension creak (subtle organic pitch rise while pulling). */
 export function playPortraitStretchTick(tension01: number): void {
   const perfNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  if (perfNow - lastStretchSfxAt < 105) return;
+  if (perfNow - lastStretchSfxAt < 115) return;
   lastStretchSfxAt = perfNow;
 
   const ctx = getAudioContext();
@@ -188,7 +173,7 @@ export function playPortraitStretchTick(tension01: number): void {
 
   const now = ctx.currentTime;
   const t = Math.max(0, Math.min(1, tension01));
-  const baseFreq = 110 + t * 145;
+  const baseFreq = 112 + t * 140;
 
   const osc = ctx.createOscillator();
   const filter = ctx.createBiquadFilter();
@@ -196,14 +181,14 @@ export function playPortraitStretchTick(tension01: number): void {
 
   osc.type = 'triangle';
   osc.frequency.setValueAtTime(baseFreq, now);
-  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, now + 0.075);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.22, now + 0.075);
 
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(320 + t * 520, now);
+  filter.frequency.setValueAtTime(310 + t * 480, now);
   filter.Q.setValueAtTime(2.6, now);
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.042 + t * 0.042, now + 0.015);
+  gain.gain.linearRampToValueAtTime(0.036 + t * 0.036, now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
 
   osc.connect(filter);
@@ -214,39 +199,38 @@ export function playPortraitStretchTick(tension01: number): void {
   osc.stop(now + 0.095);
 }
 
-/** Vocal cue once user pulls portrait into deep stretch ("Whoa, hold on!" / "Wait, wait!"). */
+/** Real voice cue once user pulls portrait into stretch ("Huy, wag mo 'ko hilahin!"). */
 export function playPortraitStretchVoice(): void {
-  playVoiceClip('stretch', 0.82, 1.04);
+  playVoiceClip('stretch', 0.96);
 }
 
-/** Snap-back from stretch or double-poke ("Ouch!" / "Ouch! Easy!" / "Aray!" + soft rubber boing). */
+/** Snap-back from stretch or double-poke -> soft rubber wobble-boing + real "Aray ko!". */
 export function playPortraitSnapHurtSound(fromStretch = false, stretchIntensity = 1): void {
   if (fromStretch) {
     playSoftRubberBoingFoley(stretchIntensity);
   } else {
-    playSoftRubberBoingFoley(0.62);
+    playSoftRubberBoingFoley(0.55);
   }
-  // Slight 45ms offset when snapping from rubber stretch so the boing leads naturally into "Ouch!"
   if (fromStretch && typeof window !== 'undefined') {
     window.setTimeout(() => {
-      playVoiceClip('ouch', 0.88, 1.03);
-    }, 45);
+      playVoiceClip('ouch', 0.98);
+    }, 55);
   } else {
-    playVoiceClip('ouch', 0.88, 1.03);
+    playVoiceClip('ouch', 0.98);
   }
 }
 
-/** Startled exclamation ("Whoa! Oh!" / "Oh! Whoa!") when Light Mode lightning strikes! */
+/** Startled real voice ("Gagi, nakakatakot!") when Light Mode lightning strikes! */
 export function playPortraitStartleSound(): void {
-  playVoiceClip('shock', 0.9, 1.0);
+  playVoiceClip('shock', 0.98);
 }
 
-/** Nervous spooked reaction ("Oh... so dark!" / "Oh... whoa!") when Dark Mode smoke creeps in! */
+/** Spooked real voice ("Hala, dilim!") when Dark Mode rolling smoke creeps in! */
 export function playPortraitFearSound(): void {
-  playVoiceClip('fear', 0.85, 0.96);
+  playVoiceClip('fear', 0.98);
 }
 
-/** Subtle futuristic holographic pulse when hovering/clicking the ARJAY hero wordmark. */
+/** Subtle futuristic holographic pulse when clicking the ARJAY hero wordmark. */
 export function playNameHologramPulse(): void {
   const ctx = getAudioContext();
   if (!ctx) return;

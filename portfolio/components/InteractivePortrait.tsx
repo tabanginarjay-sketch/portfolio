@@ -419,12 +419,12 @@ export default function InteractivePortrait({
 
       schedule(() => {
         setOverrideExpression('closed');
-      }, 1260);
+      }, 1720);
 
       schedule(() => {
         setOverrideExpression(null);
         setAnimFx('none');
-      }, 1410);
+      }, 1860);
     } else if (themeTransitionDirection === 'to-dark') {
       schedule(() => {
         setOverrideExpression('shocked');
@@ -724,9 +724,9 @@ export default function InteractivePortrait({
       tensionGlowRef.current.style.opacity = Math.min(0.9, 0.24 + tension * 0.66).toFixed(2);
     }
 
-    // Vocal reaction once pulled into real stretch ("Whoa, hold on!" / "Wait, wait!") + soft rubber creak
+    // Real voice reaction once pulled into stretch ("Huy, wag mo 'ko hilahin!") + soft rubber creak
     if (soundEnabledRef.current) {
-      if (dist > 44 && !d.spokeStretch) {
+      if (dist > 28 && !d.spokeStretch) {
         d.spokeStretch = true;
         playPortraitStretchVoice();
       }
