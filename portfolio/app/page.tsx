@@ -1090,9 +1090,12 @@ export default function PortfolioPage() {
               </div>
             </div>
 
-            {/* CENTER COLUMN: INTERACTIVE MULTI-EXPRESSION PORTRAIT (MAIN FEATURE!) */}
+            {/* CENTER COLUMN: INTERACTIVE 21-POSE PORTRAIT (MAIN FEATURE!) */}
             <div className="lg:col-span-4 order-1 lg:order-2 flex justify-center">
-              <InteractivePortrait theme={theme} />
+              <InteractivePortrait
+                theme={theme}
+                themeTransitionDirection={activeThemeTransition?.direction ?? null}
+              />
             </div>
 
             {/* RIGHT COLUMN: Primary CTAs, CV Download & Quick Highlights */}
