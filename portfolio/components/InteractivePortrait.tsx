@@ -1,6 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  playPortraitPokeSmileSound,
+  playPortraitStretchSound,
+  playPortraitSnapHurtSound,
+  playPortraitStartleSound,
+  playPortraitFearSound,
+} from '../lib/portraitSoundFx';
 
 export type PortraitFrameKey =
   | 'rest'
@@ -55,6 +62,7 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
 
 interface InteractivePortraitProps {
   theme: 'dark' | 'light';
+  soundEnabled?: boolean;
   themeTransitionDirection?: 'to-light' | 'to-dark' | null;
   className?: string;
 }
@@ -63,13 +71,20 @@ interface RippleWave {
   id: number;
   x: number;
   y: number;
+  kind: 'soft' | 'impact';
+}
+
+interface ImpactBurst {
+  id: number;
+  x: number;
+  y: number;
 }
 
 /**
  * 17-position two-ring gaze resolver:
  * Ring 0 (center): rest
- * Ring 1 (0.14..0.50): 8 subtle half-gaze mid_* poses
- * Ring 2 (>= 0.50): 8 full-gaze outer poses
+ * Ring 1 (0.13..0.44): 8 subtle half-gaze mid_* poses
+ * Ring 2 (>= 0.44): 8 full-gaze outer poses
  */
 function resolveTwoRingGaze(nx: number, ny: number): PortraitFrameKey {
   const dist = Math.hypot(nx, ny);
@@ -90,6 +105,7 @@ function resolveTwoRingGaze(nx: number, ny: number): PortraitFrameKey {
 
 export default function InteractivePortrait({
   theme,
+  soundEnabled = true,
   themeTransitionDirection = null,
   className = '',
 }: InteractivePortraitProps) {
@@ -102,11 +118,14 @@ export default function InteractivePortrait({
   const [isBlinking, setIsBlinking] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
+  const [pullTension, setPullTension] = useState(0);
   const [isSnappingBack, setIsSnappingBack] = useState(false);
   const [animFx, setAnimFx] = useState<'none' | 'ouch' | 'lightning' | 'fear'>('none');
   const [ripples, setRipples] = useState<RippleWave[]>([]);
+  const [bursts, setBursts] = useState<ImpactBurst[]>([]);
 
   const reducedMotionRef = useRef(false);
+  const soundEnabledRef = useRef(soundEnabled);
   const targetRef = useRef({ nx: 0, ny: 0 });
   const currentRef = useRef({ nx: 0, ny: 0 });
   const rafRef = useRef<number | null>(null);
@@ -124,9 +143,14 @@ export default function InteractivePortrait({
     startX: 0,
     startY: 0,
     maxDist: 0,
+    lastDistForSfx: 0,
     lastX: 50,
     lastY: 50,
   });
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   useEffect(() => {
     isHoveredRef.current = isHovered;
@@ -200,23 +224,23 @@ export default function InteractivePortrait({
     };
   }, []);
 
-  // Theme-Synced Emotional Reactions:
-  // - Light Mode ("kikidlat" -> 'to-light'): Startled / Nagugulat (`shocked`) + lightning flash illumination!
-  // - Dark Mode ("dark smoke" -> 'to-dark'): Spooked / Natatakot (alarmed glance around into shadows + fear shiver)!
+  // Theme-Synced Emotional Reactions + Sound FX:
+  // - Light Mode ("kikidlat" -> 'to-light'): Startled / Nagugulat (`shocked`) + lightning flash + shock rays + startled SFX!
+  // - Dark Mode ("dark smoke" -> 'to-dark'): Spooked / Natatakot (nervous glancing + fear shiver + vignette + eerie SFX)!
   useEffect(() => {
     if (!themeTransitionDirection) return;
 
     clearScheduledTimers();
     setIsPulling(false);
+    setPullTension(0);
 
     if (themeTransitionDirection === 'to-light') {
-      // Lightning & thunder strike -> instant startled shock!
       schedule(() => {
         setOverrideExpression('shocked');
         setAnimFx('lightning');
+        if (soundEnabledRef.current) playPortraitStartleSound();
       }, 45);
 
-      // Brief startled recovery blink once lightning bloom fades
       schedule(() => {
         setOverrideExpression('closed');
       }, 1260);
@@ -226,13 +250,12 @@ export default function InteractivePortrait({
         setAnimFx('none');
       }, 1410);
     } else if (themeTransitionDirection === 'to-dark') {
-      // Creeping midnight smoke -> nervous spooked/scared sequence!
       schedule(() => {
         setOverrideExpression('shocked');
         setAnimFx('fear');
+        if (soundEnabledRef.current) playPortraitFearSound();
       }, 60);
 
-      // Glances anxiously left then right into the rolling darkness
       schedule(() => {
         setOverrideExpression('upleft');
       }, 360);
@@ -245,7 +268,6 @@ export default function InteractivePortrait({
         setOverrideExpression('shocked');
       }, 980);
 
-      // Recovery blink as Dark Mode finishes settling
       schedule(() => {
         setOverrideExpression('closed');
       }, 1340);
@@ -351,12 +373,20 @@ export default function InteractivePortrait({
     };
   }, [startAnimationLoop]);
 
-  const spawnRipple = useCallback((x: number, y: number) => {
+  const spawnRipple = useCallback((x: number, y: number, kind: 'soft' | 'impact') => {
     const waveId = Date.now() + Math.random();
-    setRipples((prev) => [...prev.slice(-2), { id: waveId, x, y }]);
+    setRipples((prev) => [...prev.slice(-2), { id: waveId, x, y, kind }]);
     window.setTimeout(() => {
       setRipples((prev) => prev.filter((r) => r.id !== waveId));
     }, 680);
+  }, []);
+
+  const spawnImpactBurst = useCallback((x: number, y: number) => {
+    const burstId = Date.now() + Math.random();
+    setBursts((prev) => [...prev.slice(-2), { id: burstId, x, y }]);
+    window.setTimeout(() => {
+      setBursts((prev) => prev.filter((b) => b.id !== burstId));
+    }, 460);
   }, []);
 
   const triggerReaction = useCallback(
@@ -364,32 +394,38 @@ export default function InteractivePortrait({
       expr: PortraitFrameKey,
       durationMs = 950,
       fx: 'none' | 'ouch' = 'none',
-      rippleCoords?: { x: number; y: number }
+      rippleCoords?: { x: number; y: number },
+      fromStretch = false
     ) => {
       clearScheduledTimers();
       setOverrideExpression(expr);
       setAnimFx(fx);
-      if (rippleCoords) spawnRipple(rippleCoords.x, rippleCoords.y);
 
       if (expr === 'ouch') {
-        // Quick recovery blink right after hurt wince
+        if (soundEnabledRef.current) playPortraitSnapHurtSound(fromStretch);
+        if (rippleCoords) {
+          spawnRipple(rippleCoords.x, rippleCoords.y, 'impact');
+          spawnImpactBurst(rippleCoords.x, rippleCoords.y);
+        }
         schedule(() => setOverrideExpression('closed'), durationMs);
         schedule(() => {
           setOverrideExpression(null);
           setAnimFx('none');
         }, durationMs + 135);
       } else {
+        if (soundEnabledRef.current) playPortraitPokeSmileSound();
+        if (rippleCoords) spawnRipple(rippleCoords.x, rippleCoords.y, 'soft');
         schedule(() => {
           setOverrideExpression(null);
           setAnimFx('none');
         }, durationMs);
       }
     },
-    [clearScheduledTimers, schedule, spawnRipple]
+    [clearScheduledTimers, schedule, spawnRipple, spawnImpactBurst]
   );
 
   // ============================================================================
-  // ELASTIC DRAG / PULL ("NAHIHILA") -> SNAP-BACK -> HURT ("NASAKTAN")!
+  // ELASTIC DRAG / PULL ("NAHIHILA") -> SNAP-BACK -> HURT ("NASAKTAN") + SFX!
   // ============================================================================
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -402,6 +438,7 @@ export default function InteractivePortrait({
       startX: e.clientX,
       startY: e.clientY,
       maxDist: 0,
+      lastDistForSfx: 0,
       lastX: ((e.clientX - rect.left) / rect.width) * 100,
       lastY: ((e.clientY - rect.top) / rect.height) * 100,
     };
@@ -444,11 +481,21 @@ export default function InteractivePortrait({
 
     if (dist > d.maxDist) d.maxDist = dist;
 
-    // Elastic rubber-band physics (feels physically tugged / stretched like Video 2!)
+    // Elastic rubber-band stretch sound as pull distance changes
+    const tension = Math.min(1, dist / 150);
+    setPullTension(tension);
+    if (soundEnabledRef.current && Math.abs(dist - d.lastDistForSfx) > 16) {
+      d.lastDistForSfx = dist;
+      playPortraitStretchSound(tension);
+    }
+
+    // Elastic rubber-band physics
     const pullX = Math.tanh(dx / 120) * 44;
     const pullY = Math.tanh(dy / 120) * 32;
-    const stretchX = 1 + Math.min(0.11, Math.abs(pullX) / 420) - Math.min(0.05, Math.abs(pullY) / 560);
-    const stretchY = 1 + Math.min(0.09, Math.abs(pullY) / 420) - Math.min(0.045, Math.abs(pullX) / 560);
+    const stretchX =
+      1 + Math.min(0.11, Math.abs(pullX) / 420) - Math.min(0.05, Math.abs(pullY) / 560);
+    const stretchY =
+      1 + Math.min(0.09, Math.abs(pullY) / 420) - Math.min(0.045, Math.abs(pullX) / 560);
     const skewX = (pullX / 44) * -5.5;
     const rotZ = (pullX / 44) * 5.2;
 
@@ -456,7 +503,6 @@ export default function InteractivePortrait({
       tiltRef.current.style.transform = `translate3d(${pullX.toFixed(1)}px, ${pullY.toFixed(1)}px, 0) rotate(${rotZ.toFixed(2)}deg) skewX(${skewX.toFixed(2)}deg) scale(${stretchX.toFixed(3)}, ${stretchY.toFixed(3)})`;
     }
 
-    // Pulling hard (> 46px) makes him wince right away; moderate pull makes him resist looking back!
     if (dist > 46) {
       setOverrideExpression((prev) => (prev === 'ouch' ? prev : 'ouch'));
     } else {
@@ -477,16 +523,17 @@ export default function InteractivePortrait({
     }
 
     if (d.engaged) {
-      // Elastic rubber-band snap-back -> HURT ("nasaktan" / ouch!) reaction!
       setIsPulling(false);
+      setPullTension(0);
       setIsSnappingBack(true);
 
       if (tiltRef.current) {
-        tiltRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0)';
+        tiltRef.current.style.transform =
+          'perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0)';
       }
 
       if (!cancelled && d.maxDist > 16) {
-        triggerReaction('ouch', 920, 'ouch', { x: 50, y: 48 });
+        triggerReaction('ouch', 920, 'ouch', { x: 50, y: 48 }, true);
       } else {
         setOverrideExpression(null);
       }
@@ -501,14 +548,14 @@ export default function InteractivePortrait({
 
     if (cancelled) return;
 
-    // Simple click / tap (no drag): single click = warm smile, rapid double poke = ouch!
+    // Simple click / tap (no drag): single click = warm smile + chime, double poke = hurt + bop + impact lines!
     const now = Date.now();
     pokeTimesRef.current = [...pokeTimesRef.current.filter((t) => now - t < 1600), now];
 
     if (pokeTimesRef.current.length >= 2) {
-      triggerReaction('ouch', 920, 'ouch', { x: d.lastX, y: d.lastY });
+      triggerReaction('ouch', 920, 'ouch', { x: d.lastX, y: d.lastY }, false);
     } else {
-      triggerReaction('smile', 1050, 'none', { x: d.lastX, y: d.lastY });
+      triggerReaction('smile', 1050, 'none', { x: d.lastX, y: d.lastY }, false);
     }
   };
 
@@ -534,14 +581,14 @@ export default function InteractivePortrait({
       {/* Subtle Ambient Studio Backlight */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -inset-6 sm:-inset-10 rounded-full blur-3xl transition-opacity duration-500 ${
+        className={`pointer-events-none absolute -inset-5 sm:-inset-8 rounded-full blur-3xl transition-opacity duration-500 ${
           isLight
             ? 'bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.18),rgba(99,102,241,0.12)_52%,transparent_75%)] opacity-85'
             : 'bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.28),rgba(99,102,241,0.22)_52%,transparent_74%)] opacity-90'
         }`}
       />
 
-      {/* Crisp 21-Pose Studio Portrait Card — 0ms Instant Swap + Elastic Drag-Pull + Theme Reactions */}
+      {/* Crisp 21-Pose Studio Portrait Card — Sized cleanly for 1366x768 laptops & mobile */}
       <div
         ref={tiltRef}
         onMouseEnter={() => {
@@ -558,11 +605,11 @@ export default function InteractivePortrait({
         onPointerCancel={(e) => finishPointerInteraction(e, true)}
         role="button"
         tabIndex={0}
-        aria-label="Interactive portrait of Ar-jay Tabangin. Move cursor to track eyes, click or drag-pull to react."
+        aria-label="Interactive portrait of Ar-jay Tabangin. Move cursor to track eyes, click or double-click to react, drag and pull to stretch."
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            triggerReaction('smile', 1050, 'none', { x: 50, y: 50 });
+            triggerReaction('smile', 1050, 'none', { x: 50, y: 50 }, false);
           }
         }}
         style={{
@@ -571,12 +618,16 @@ export default function InteractivePortrait({
             ? 'transform 520ms cubic-bezier(0.22, 1.56, 0.36, 1), box-shadow 300ms ease, border-color 300ms ease'
             : 'box-shadow 300ms ease, border-color 300ms ease',
         }}
-        className={`group relative w-[264px] min-[390px]:w-[290px] sm:w-[340px] md:w-[360px] lg:w-[390px] xl:w-[416px] aspect-square rounded-[28px] sm:rounded-[34px] overflow-hidden bg-[#10131C] will-change-transform ${
+        className={`group relative w-[248px] min-[390px]:w-[272px] sm:w-[308px] md:w-[324px] lg:w-[324px] xl:w-[356px] 2xl:w-[392px] aspect-square rounded-[26px] sm:rounded-[32px] overflow-hidden bg-[#10131C] will-change-transform ${
           isPulling ? 'cursor-grabbing' : 'cursor-grab'
         } ${
-          isLight
-            ? 'ring-[6px] ring-white/95 border border-slate-300/80 shadow-[0_26px_65px_-18px_rgba(15,23,42,0.24)] hover:border-indigo-400'
-            : 'border border-white/15 shadow-[0_28px_80px_-18px_rgba(0,0,0,0.88),0_0_48px_-16px_rgba(99,102,241,0.3)] hover:border-indigo-400/60'
+          animFx === 'ouch'
+            ? 'border-2 border-rose-400/80 shadow-[0_0_45px_-8px_rgba(251,113,133,0.65)]'
+            : animFx === 'lightning'
+              ? 'border-2 border-sky-300 shadow-[0_0_55px_-6px_rgba(125,211,252,0.85)]'
+              : isLight
+                ? 'ring-[6px] ring-white/95 border border-slate-300/85 shadow-[0_24px_60px_-18px_rgba(15,23,42,0.24)] hover:border-indigo-400'
+                : 'border border-white/15 shadow-[0_26px_76px_-18px_rgba(0,0,0,0.88),0_0_44px_-16px_rgba(99,102,241,0.3)] hover:border-indigo-400/60'
         } ${fxClass}`}
       >
         {/* Base neutral frame underneath + Instant 0ms active frame on top (zero flicker, zero crossfade ghosting) */}
@@ -613,15 +664,35 @@ export default function InteractivePortrait({
           className="pointer-events-none absolute inset-0 z-20 mix-blend-screen transition-opacity duration-300"
         />
 
-        {/* Lightning Flash Illumination Overlay when switching to Light Mode ("kikidlat") */}
-        {animFx === 'lightning' && (
+        {/* Elastic Stretch Tension Rim Glow while dragging ("nahihila") */}
+        {isPulling && (
           <div
             aria-hidden="true"
-            className="portrait-lightning-flash pointer-events-none absolute inset-0 z-[25]"
+            style={{ opacity: Math.min(0.85, 0.25 + pullTension * 0.65) }}
+            className="pointer-events-none absolute inset-0 z-[24] rounded-[inherit] shadow-[inset_0_0_38px_rgba(99,102,241,0.65)] transition-opacity duration-100"
           />
         )}
 
-        {/* Creeping Shadow Vignette Overlay when switching to Dark Mode ("natatakot") */}
+        {/* Lightning Flash Illumination + Crisp Vector Surprise Rays when switching to Light Mode ("nagugulat") */}
+        {animFx === 'lightning' && (
+          <>
+            <div
+              aria-hidden="true"
+              className="portrait-lightning-flash pointer-events-none absolute inset-0 z-[25]"
+            />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 120"
+              className="portrait-shock-rays pointer-events-none absolute top-3 right-3 z-[28] w-14 h-14 text-sky-200 drop-shadow-[0_0_10px_rgba(125,211,252,0.95)]"
+            >
+              <line x1="28" y1="88" x2="54" y2="34" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+              <line x1="56" y1="92" x2="94" y2="54" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+              <line x1="74" y1="104" x2="108" y2="88" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            </svg>
+          </>
+        )}
+
+        {/* Creeping Midnight Shadow Vignette when switching to Dark Mode ("natatakot") */}
         {animFx === 'fear' && (
           <div
             aria-hidden="true"
@@ -629,15 +700,53 @@ export default function InteractivePortrait({
           />
         )}
 
+        {/* Kinetic Comic-Editorial Impact Burst Lines when hurt ("nasaktan" — snap-back or double-poke) */}
+        {bursts.map((b) => (
+          <svg
+            key={b.id}
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            style={{ left: `${b.x}%`, top: `${b.y}%` }}
+            className="portrait-impact-burst pointer-events-none absolute z-[29] w-32 h-32 text-white drop-shadow-[0_0_14px_rgba(251,113,133,0.95)]"
+          >
+            <line x1="60" y1="6" x2="60" y2="28" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+            <line x1="60" y1="92" x2="60" y2="114" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+            <line x1="6" y1="60" x2="28" y2="60" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+            <line x1="92" y1="60" x2="114" y2="60" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+            <line x1="20" y1="20" x2="36" y2="36" stroke="#FDA4AF" strokeWidth="4" strokeLinecap="round" />
+            <line x1="100" y1="20" x2="84" y2="36" stroke="#FDA4AF" strokeWidth="4" strokeLinecap="round" />
+            <line x1="20" y1="100" x2="36" y2="84" stroke="#FDA4AF" strokeWidth="4" strokeLinecap="round" />
+            <line x1="100" y1="100" x2="84" y2="84" stroke="#FDA4AF" strokeWidth="4" strokeLinecap="round" />
+          </svg>
+        ))}
+
         {/* Restrained Subtle Glass Ripple on Click / Snap-back */}
         {ripples.map((r) => (
           <span
             key={r.id}
             aria-hidden="true"
             style={{ left: `${r.x}%`, top: `${r.y}%` }}
-            className="portrait-ripple-ring pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/45"
+            className={`portrait-ripple-ring pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 ${
+              r.kind === 'impact' ? 'border-rose-300/75' : 'border-sky-300/55'
+            }`}
           />
         ))}
+      </div>
+
+      {/* Minimal, Crisp Interactive Guide right underneath the Portrait */}
+      <div
+        className={`mt-2.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[10.5px] sm:text-[11px] font-mono tracking-wide backdrop-blur-md transition-colors ${
+          isLight
+            ? 'bg-white/90 border-slate-200/95 text-slate-700 shadow-xs'
+            : 'bg-[#0B0E1A]/85 border-white/14 text-zinc-200'
+        }`}
+      >
+        <span className="hidden sm:inline">
+          Click · Double-click · Drag &amp; stretch
+        </span>
+        <span className="sm:hidden">
+          Tap · Double-tap · Drag sideways to stretch
+        </span>
       </div>
     </div>
   );

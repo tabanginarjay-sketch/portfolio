@@ -39,6 +39,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import InteractivePortrait from '../components/InteractivePortrait';
+import HeroGlitchName from '../components/HeroGlitchName';
 import SmokeAtmosphere from '../components/SmokeAtmosphere';
 import BeforeAfterEditCard from '../components/BeforeAfterEditCard';
 import BackToTop from '../components/BackToTop';
@@ -705,7 +706,7 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       {/* 1. EDITORIAL FUTURISTIC TOP NAVIGATION BAR (Inspired by Video 1)          */}
       {/* ========================================================================= */}
-      <header className="hero-anim-down relative z-50 w-full max-w-7xl mx-auto pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 px-4 sm:px-8 lg:px-12 sm:py-5 flex items-center justify-between gap-4">
+      <header className="hero-anim-down relative z-50 w-full max-w-7xl mx-auto pt-[max(0.65rem,env(safe-area-inset-top))] pb-2 px-4 sm:px-8 lg:px-12 sm:py-3 flex items-center justify-between gap-4">
         <a
           href="#hero"
           className="group flex items-center gap-3 shrink-0"
@@ -780,8 +781,8 @@ export default function PortfolioPage() {
             title={soundEnabled ? 'Sound FX: On' : 'Sound FX: Off'}
             className={`flex items-center justify-center w-9 h-9 rounded-full border transition-all cursor-pointer ${
               isLight
-                ? 'bg-white border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900'
-                : 'bg-white/[0.04] border-white/12 text-zinc-400 hover:border-white/30 hover:text-white'
+                ? 'bg-white border-slate-200 text-slate-700 hover:border-slate-400 hover:text-slate-900'
+                : 'bg-white/[0.06] border-white/16 text-zinc-200 hover:border-white/35 hover:text-white'
             }`}
           >
             {soundEnabled ? (
@@ -958,55 +959,67 @@ export default function PortfolioPage() {
       {/* ========================================================================= */}
       <section
         id="hero"
-        className="relative z-20 w-full pt-4 sm:pt-6 lg:pt-8 pb-10 sm:pb-14 overflow-x-clip"
+        className="relative z-20 w-full pt-1 sm:pt-1.5 lg:pt-2 pb-8 sm:pb-10 overflow-x-clip"
       >
-        {/* Full-bleed Subtle Atmospheric Smoke Layer strictly behind Hero content */}
-        <SmokeAtmosphere />
+        {/* Full-bleed Subtle Atmospheric Smoke Layer strictly behind Hero content (softened so foreground copy stays razor-readable) */}
+        <div className="pointer-events-none opacity-45">
+          <SmokeAtmosphere />
+        </div>
 
         {/* Subtle Ambient Electric Blue / Violet Studio Glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[900px] max-w-[115vw] h-[460px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.16)_0%,rgba(139,92,246,0.12)_45%,transparent_72%)]"
+          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[900px] max-w-[115vw] h-[440px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.16)_0%,rgba(139,92,246,0.12)_45%,transparent_72%)]"
         />
 
         <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex flex-col items-center">
-          {/* Minimal Editorial Availability Status */}
-          <div
-            className={`hero-anim-up mb-3 sm:mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md text-[11px] sm:text-xs font-medium ${
-              isLight
-                ? 'bg-white/85 border-slate-200/90 text-slate-700 shadow-xs'
-                : 'bg-white/[0.04] border-white/12 text-zinc-300'
-            }`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Available for IT Internship &amp; Junior Dev Roles</span>
-          </div>
-
-          {/* GIANT FUTURISTIC DISPLAY WORDMARK (Inspired by Video 1's "HI, I'M ...") */}
+          {/* GIANT FUTURISTIC DISPLAY WORDMARK + CLASSIC ARJAY GLITCH-TO-CODE EFFECT */}
           <h1
-            className="ip-hero-wordmark hero-anim-up font-display font-bold uppercase text-center tracking-[-0.04em] leading-[0.94] text-[44px] min-[390px]:text-[52px] sm:text-[74px] md:text-[92px] lg:text-[116px] xl:text-[132px] select-none"
+            className="ip-hero-wordmark hero-anim-up font-display font-bold uppercase text-center tracking-[-0.04em] leading-[0.94] text-[44px] min-[390px]:text-[52px] sm:text-[72px] md:text-[86px] lg:text-[96px] xl:text-[108px] 2xl:text-[124px] select-none"
           >
-            HI, I&apos;M <span className="ip-gradient-text">ARJAY</span>
+            HI, I&apos;M <HeroGlitchName label="ARJAY" />
           </h1>
 
           {/* 3-Column Editorial Hero Stage: Left Intro | Center Interactive Portrait | Right CTAs & Vision */}
-          <div className="w-full mt-5 sm:mt-7 lg:-mt-4 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-6 items-center">
-            {/* LEFT COLUMN: Professional Identity, Voice Intro & Socials */}
-            <div className="lg:col-span-4 order-2 lg:order-1 space-y-5 text-center lg:text-left">
-              <div className="space-y-2">
-                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-indigo-400 font-bold">
+          <div className="w-full mt-4 sm:mt-5 lg:mt-3 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-6 items-center">
+            {/* LEFT COLUMN: Availability Pill, Professional Identity, Voice Intro & Socials */}
+            <div className="lg:col-span-4 order-2 lg:order-1 space-y-4 text-center lg:text-left relative">
+              <div className="space-y-2.5">
+                {/* Availability Pill moved neatly below headline so the portrait gets full breathing room */}
+                <div
+                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border backdrop-blur-md text-[11px] font-medium ${
+                    isLight
+                      ? 'bg-white/95 border-slate-200/95 text-slate-800 shadow-xs'
+                      : 'bg-[#0B0E1A]/85 border-white/16 text-zinc-100 shadow-sm'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>Available for IT Internship &amp; Junior Dev Roles</span>
+                </div>
+
+                <p
+                  className={`text-[11px] font-mono uppercase tracking-[0.2em] font-bold ${
+                    isLight
+                      ? 'text-indigo-700'
+                      : 'text-sky-300 [text-shadow:0_1px_12px_rgba(6,7,13,0.95)]'
+                  }`}
+                >
                   Ar-jay Tabangin · Metro Manila, PH
                 </p>
                 <p
                   className={`font-display text-lg sm:text-xl font-bold leading-snug ${
-                    isLight ? 'text-slate-900' : 'text-white'
+                    isLight
+                      ? 'text-slate-900'
+                      : 'text-white [text-shadow:0_2px_16px_rgba(6,7,13,0.95)]'
                   }`}
                 >
                   Full-Stack Web Engineering &amp; User-Centered Design
                 </p>
                 <p
                   className={`text-xs sm:text-sm leading-relaxed max-w-md mx-auto lg:mx-0 ${
-                    isLight ? 'text-slate-600' : 'text-zinc-400'
+                    isLight
+                      ? 'text-slate-700 font-medium'
+                      : 'text-zinc-200 [text-shadow:0_1px_16px_rgba(6,7,13,0.98),0_1px_4px_rgba(6,7,13,0.95)]'
                   }`}
                 >
                   Freelance Photo &amp; Video Editor &bull; Certified Customer Service Professional.
@@ -1015,12 +1028,12 @@ export default function PortfolioPage() {
               </div>
 
               {/* Voice Intro Pill + Social Icons */}
-              <div className="flex flex-col items-center lg:items-start gap-4">
+              <div className="flex flex-col items-center lg:items-start gap-3.5">
                 <MagneticWrap maxOffset={4}>
                   <VoiceIntroButton />
                 </MagneticWrap>
 
-                <div className="flex items-center gap-3.5 flex-wrap justify-center lg:justify-start">
+                <div className="flex items-center gap-3 flex-wrap justify-center lg:justify-start">
                   <a
                     href="https://github.com/tabanginarjay-sketch"
                     target="_blank"
@@ -1029,7 +1042,7 @@ export default function PortfolioPage() {
                     className={`p-2 rounded-full border transition-all hover:-translate-y-0.5 ${
                       isLight
                         ? 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400 hover:text-indigo-600'
-                        : 'bg-white/[0.04] border-white/12 text-zinc-300 hover:border-sky-400/60 hover:text-white'
+                        : 'bg-[#0B0E1A]/80 border-white/18 text-zinc-100 hover:border-sky-400/70 hover:text-white'
                     }`}
                   >
                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -1048,7 +1061,7 @@ export default function PortfolioPage() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-all hover:-translate-y-0.5 ${
                       isLight
                         ? 'bg-white border-slate-200 text-slate-700 hover:border-blue-400'
-                        : 'bg-white/[0.04] border-white/12 text-zinc-300 hover:border-blue-400/60 hover:text-white'
+                        : 'bg-[#0B0E1A]/80 border-white/18 text-zinc-100 hover:border-blue-400/70 hover:text-white'
                     }`}
                   >
                     <span className="w-4 h-4 rounded-full bg-[#0A66C2] text-white text-[9px] font-bold flex items-center justify-center">
@@ -1064,7 +1077,7 @@ export default function PortfolioPage() {
                     className={`p-2 rounded-full border transition-all hover:-translate-y-0.5 ${
                       isLight
                         ? 'bg-white border-slate-200 text-slate-700 hover:border-blue-400 hover:text-blue-600'
-                        : 'bg-white/[0.04] border-white/12 text-zinc-300 hover:border-blue-400/60 hover:text-white'
+                        : 'bg-[#0B0E1A]/80 border-white/18 text-zinc-100 hover:border-blue-400/70 hover:text-white'
                     }`}
                   >
                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -1079,7 +1092,7 @@ export default function PortfolioPage() {
                     className={`p-2 rounded-full border transition-all hover:-translate-y-0.5 ${
                       isLight
                         ? 'bg-white border-slate-200 text-slate-700 hover:border-violet-400 hover:text-violet-600'
-                        : 'bg-white/[0.04] border-white/12 text-zinc-300 hover:border-fuchsia-400/60 hover:text-white'
+                        : 'bg-[#0B0E1A]/80 border-white/18 text-zinc-100 hover:border-fuchsia-400/70 hover:text-white'
                     }`}
                   >
                     <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -1095,25 +1108,36 @@ export default function PortfolioPage() {
               <InteractivePortrait
                 theme={theme}
                 themeTransitionDirection={activeThemeTransition?.direction ?? null}
+                soundEnabled={soundEnabled}
               />
             </div>
 
             {/* RIGHT COLUMN: Primary CTAs, CV Download & Quick Highlights */}
-            <div className="lg:col-span-4 order-3 space-y-5 text-center lg:text-right flex flex-col items-center lg:items-end">
+            <div className="lg:col-span-4 order-3 space-y-4 text-center lg:text-right flex flex-col items-center lg:items-end">
               <div className="space-y-2 max-w-sm">
-                <span className="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-indigo-400">
+                <span
+                  className={`inline-block text-[11px] font-mono font-bold uppercase tracking-[0.2em] ${
+                    isLight
+                      ? 'text-indigo-700'
+                      : 'text-sky-300 [text-shadow:0_1px_12px_rgba(6,7,13,0.95)]'
+                  }`}
+                >
                   Profile &amp; Vision
                 </span>
                 <h2
                   className={`font-display text-xl sm:text-2xl font-bold leading-snug ${
-                    isLight ? 'text-slate-900' : 'text-white'
+                    isLight
+                      ? 'text-slate-900'
+                      : 'text-white [text-shadow:0_2px_16px_rgba(6,7,13,0.95)]'
                   }`}
                 >
                   Engineering Functional, User-Centered Products
                 </h2>
                 <p
                   className={`text-xs sm:text-sm leading-relaxed ${
-                    isLight ? 'text-slate-600' : 'text-zinc-400'
+                    isLight
+                      ? 'text-slate-700 font-medium'
+                      : 'text-zinc-200 [text-shadow:0_1px_16px_rgba(6,7,13,0.98),0_1px_4px_rgba(6,7,13,0.95)]'
                   }`}
                 >
                   Crafting production web apps, mobile PWAs, and clean visual media with disciplined architecture and honest craftsmanship.
@@ -1139,7 +1163,7 @@ export default function PortfolioPage() {
                     className={`inline-flex items-center gap-2 px-5 py-3 rounded-full font-display font-bold text-xs sm:text-sm border transition-all cursor-pointer active:scale-95 ${
                       isLight
                         ? 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-900 shadow-sm'
-                        : 'bg-white/[0.05] hover:bg-white/[0.1] border-white/15 hover:border-sky-400/60 text-white'
+                        : 'bg-[#0B0E1A]/85 hover:bg-[#131930] border-white/22 hover:border-sky-400/70 text-white shadow-sm'
                     }`}
                   >
                     <Mail className="w-4 h-4 text-sky-400" />
@@ -1155,7 +1179,11 @@ export default function PortfolioPage() {
                   download="Ar-jay_Tabangin_CV.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-bold text-sky-400 hover:text-violet-400 border-b border-sky-400/60 pb-0.5 transition-colors"
+                  className={`inline-flex items-center gap-1.5 font-bold border-b pb-0.5 transition-colors ${
+                    isLight
+                      ? 'text-blue-700 hover:text-indigo-700 border-blue-600/60'
+                      : 'text-sky-300 hover:text-violet-300 border-sky-300/60 [text-shadow:0_1px_12px_rgba(6,7,13,0.95)]'
+                  }`}
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download CV</span>
@@ -1177,8 +1205,10 @@ export default function PortfolioPage() {
                       image: '/certificates/arjay_cv_preview.jpg',
                     })
                   }
-                  className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    isLight ? 'text-slate-600 hover:text-indigo-700' : 'text-zinc-400 hover:text-white'
+                  className={`inline-flex items-center gap-1 font-semibold cursor-pointer transition-colors ${
+                    isLight
+                      ? 'text-slate-700 hover:text-indigo-700'
+                      : 'text-zinc-200 hover:text-white [text-shadow:0_1px_12px_rgba(6,7,13,0.95)]'
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -1278,7 +1308,7 @@ export default function PortfolioPage() {
               </h2>
               <p
                 className={`text-xs sm:text-sm leading-relaxed ${
-                  isLight ? 'text-slate-600' : 'text-zinc-400'
+                  isLight ? 'text-slate-700' : 'text-zinc-300'
                 }`}
               >
                 Production full-stack web apps, delivery platforms, and Progressive Web Apps built with Next.js, Python (FastAPI), TypeScript, OAuth APIs, and cloud databases.
@@ -1320,7 +1350,7 @@ export default function PortfolioPage() {
 
           <p
             className={`text-xs text-center max-w-2xl mx-auto leading-relaxed pt-4 ${
-              isLight ? 'text-slate-600' : 'text-zinc-400'
+              isLight ? 'text-slate-700' : 'text-zinc-300'
             }`}
           >
             All featured applications are live production deployments across Vercel, Render, and Railway — planned, architected, and directed by Ar-jay with light AI-assisted coding support during implementation.
@@ -1350,7 +1380,7 @@ export default function PortfolioPage() {
             </h2>
             <p
               className={`text-xs sm:text-sm leading-relaxed ${
-                isLight ? 'text-slate-600' : 'text-zinc-400'
+                isLight ? 'text-slate-700' : 'text-zinc-300'
               }`}
             >
               A proven track record blending freelance full-stack &amp; visual media production, corporate customer support at Teleperformance &amp; Concentrix, and formal academic training in IT and Architecture.
@@ -1421,7 +1451,7 @@ export default function PortfolioPage() {
                       </span>
                     </div>
 
-                    <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                    <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                       {exp.description}
                     </p>
 
@@ -1491,7 +1521,7 @@ export default function PortfolioPage() {
                         {edu.school}
                       </h4>
                       <p className="text-xs font-semibold text-indigo-400">{edu.program}</p>
-                      <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                      <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                         {edu.details}
                       </p>
                     </div>
@@ -1538,7 +1568,7 @@ export default function PortfolioPage() {
                             {ach.year}
                           </span>
                         </div>
-                        <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                        <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                           {ach.description}
                         </p>
                       </div>
@@ -1586,7 +1616,7 @@ export default function PortfolioPage() {
                     I occasionally use AI tools as a learning and productivity aid when I need guidance, explore possible solutions, or work through unfamiliar challenges. However, I take responsibility for understanding, reviewing, testing, and refining the work I create.
                   </p>
                 </div>
-                <div className="pt-3 border-t border-white/10 flex flex-wrap gap-x-6 gap-y-2 text-xs font-mono text-zinc-400">
+                <div className={`pt-3 border-t border-white/10 flex flex-wrap gap-x-6 gap-y-2 text-xs font-mono ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                   <span><strong className="text-sky-400">01</strong> Build &amp; problem-solve first</span>
                   <span><strong className="text-violet-400">02</strong> Review &amp; understand every line</span>
                   <span><strong className="text-fuchsia-400">03</strong> Test &amp; refine before shipping</span>
@@ -1618,7 +1648,7 @@ export default function PortfolioPage() {
               >
                 Skills &amp; Engineering Arsenal
               </h2>
-              <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+              <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                 Technologies, frameworks, and tools actively used across deployed web apps, mobile PWAs, databases, and creative workflows.
               </p>
             </div>
@@ -1684,7 +1714,7 @@ export default function PortfolioPage() {
                   <h3 className={`font-display text-lg font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
                     {cat.title}
                   </h3>
-                  <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                  <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                     {cat.description}
                   </p>
                 </div>
@@ -1755,7 +1785,7 @@ export default function PortfolioPage() {
               >
                 Before &amp; After Edit Samples
               </h2>
-              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                 Interactive product retouching &amp; restoration comparisons from the{' '}
                 <strong className={isLight ? 'text-slate-900' : 'text-white'}>Sole Surgeon Atelier</strong> archive. Drag the divider or toggle Before / After to inspect every detail.
               </p>
@@ -1842,7 +1872,7 @@ export default function PortfolioPage() {
               >
                 Certificates &amp; Accreditations
               </h2>
-              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                 Official certifications, coursework achievements, and verified credentials in Digital Transformation, Cybersecurity, Blockchain, AI-Driven Development, and Corporate Client Care.
               </p>
             </div>
@@ -1963,10 +1993,10 @@ export default function PortfolioPage() {
                       >
                         {cert.title}
                       </h3>
-                      <p className={`text-xs font-medium ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                      <p className={`text-xs font-medium ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                         {cert.issuer}
                       </p>
-                      <p className={`text-xs line-clamp-2 ${isLight ? 'text-slate-500' : 'text-zinc-400'}`}>
+                      <p className={`text-xs line-clamp-2 ${isLight ? 'text-slate-600' : 'text-zinc-300'}`}>
                         {cert.description}
                       </p>
                     </div>
@@ -2067,7 +2097,7 @@ export default function PortfolioPage() {
               >
                 LET&apos;S BUILD <span className="ip-gradient-text">TOGETHER</span>
               </h2>
-              <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+              <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                 Open to IT Internship opportunities, Junior Full-Stack Developer roles, UI/UX design collaborations, and freelance creative media projects.
               </p>
 
@@ -2081,7 +2111,7 @@ export default function PortfolioPage() {
                   <Mail className="w-4 h-4" />
                   <span>tabanginarjay@gmail.com</span>
                 </a>
-                <div className={`flex items-center gap-2.5 ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                <div className={`flex items-center gap-2.5 ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
                   <MapPin className="w-4 h-4 text-violet-400" />
                   <span>Taguig / Metro Manila, Philippines (On-site / Hybrid / Remote)</span>
                 </div>
