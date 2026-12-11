@@ -647,9 +647,9 @@ export default function PortfolioPage() {
     { href: '#about', label: 'About Me', num: '02' },
     { href: '#services', label: 'Services', num: '03' },
     { href: '#projects', label: 'Projects', num: '04' },
-    { href: '#experience', label: 'Experience & Education', num: '05' },
-    { href: '#skills', label: 'Skills', num: '06' },
-    { href: '#certificates', label: 'Certificates', num: '07' },
+    { href: '#certificates', label: 'Certificates', num: '05' },
+    { href: '#experience', label: 'Experience & Education', num: '06' },
+    { href: '#skills', label: 'Skills', num: '07' },
     { href: '#edits', label: 'Edit Samples', num: '08' },
     { href: '#contact', label: 'Contact', num: '09' },
   ];
@@ -753,8 +753,8 @@ export default function PortfolioPage() {
             { href: '#about', label: 'ABOUT' },
             { href: '#services', label: 'SERVICES' },
             { href: '#projects', label: 'PROJECTS' },
-            { href: '#skills', label: 'SKILLS' },
             { href: '#certificates', label: 'CERTIFICATES' },
+            { href: '#skills', label: 'SKILLS' },
             { href: '#contact', label: 'CONTACT' },
           ].map((item) => (
             <a
@@ -1359,7 +1359,234 @@ export default function PortfolioPage() {
       </section>
 
       {/* ========================================================================= */}
-      {/* 5. ABOUT, EXPERIENCE TIMELINE, EDUCATION & ACHIEVEMENTS                   */}
+      {/* 5. CERTIFICATES & ACCREDITATIONS (PROMOTED ABOVE EXPERIENCE & EDUCATION)  */}
+      {/* ========================================================================= */}
+      <section
+        id="certificates"
+        ref={certSectionRef}
+        onContextMenu={(e) => e.preventDefault()}
+        className="cert-protected relative z-40 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
+      >
+        <div className="max-w-7xl mx-auto space-y-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-sky-400">
+                  <Award className="w-3.5 h-3.5 text-violet-400" />
+                  Verified Credentials
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/12 border border-indigo-400/30 text-[10px] font-mono font-semibold text-indigo-300">
+                  <ShieldCheck className="w-3 h-3 text-sky-400" />
+                  Capture Protected
+                </span>
+              </div>
+              <h2
+                className={`font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.03em] ${
+                  isLight ? 'text-slate-900' : 'text-white'
+                }`}
+              >
+                Certificates &amp; Accreditations
+              </h2>
+              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
+                Official certifications, coursework achievements, and verified credentials in Digital Transformation, Cybersecurity, Blockchain, AI-Driven Development, and Corporate Client Care.
+              </p>
+            </div>
+
+            <div
+              className={`inline-flex items-center gap-3 self-start md:self-auto px-4 py-2 rounded-full border text-xs shrink-0 ${
+                isLight ? 'bg-white border-slate-200' : 'bg-white/[0.04] border-white/10'
+              }`}
+            >
+              <span className="font-mono font-bold tabular-nums">
+                {String(activeCertIndex + 1).padStart(2, '0')}
+                <span className="text-zinc-500 font-normal">
+                  {' '}
+                  / {String(PORTFOLIO_CERTIFICATES.length).padStart(2, '0')}
+                </span>
+              </span>
+              <span className="h-3.5 w-px bg-white/15" />
+              <span className="text-zinc-400 inline-flex items-center gap-1">
+                Swipe or slide
+                <ArrowRight className="w-3 h-3 text-sky-400" />
+              </span>
+            </div>
+          </div>
+
+          <div className="cert-print-notice">
+            Protected Credentials — Ar-jay Tabangin&apos;s certificates are restricted from printing and screenshot exports.
+          </div>
+
+          <div className="cert-no-print relative space-y-5">
+            {isCertShielded && (
+              <div
+                role="alert"
+                className="cert-privacy-shield absolute inset-0 z-30 rounded-3xl bg-[#06070D]/95 border border-violet-500/50 shadow-2xl backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-3"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold text-white">
+                  {certShieldReason === 'capture'
+                    ? 'Screenshot & Capture Restricted'
+                    : 'Protected Credential View Paused'}
+                </h3>
+                <p className="text-xs text-zinc-400 max-w-sm">
+                  Screen capture, printing, and saving are restricted to protect Ar-jay Tabangin&apos;s official credentials.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCertShielded(false);
+                    setCertShieldReason(null);
+                  }}
+                  className="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer"
+                >
+                  Resume View
+                </button>
+              </div>
+            )}
+
+            <div
+              ref={certSliderRef}
+              onScroll={handleCertScroll}
+              aria-label="Certificates carousel"
+              className={`relative flex items-stretch gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pt-2 pb-3 ${
+                isCertShielded ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'
+              }`}
+            >
+              {PORTFOLIO_CERTIFICATES.map((cert, idx) => (
+                <div
+                  key={cert.id}
+                  ref={(el) => {
+                    certCardRefs.current[idx] = el;
+                  }}
+                  onMouseEnter={(e) => handleCertHoverStart(cert, e.currentTarget)}
+                  onMouseLeave={handleCertHoverEnd}
+                  onClick={() => {
+                    clearCertHover();
+                    setSelectedCertificate(cert);
+                  }}
+                  className={`ip-glass-card group relative snap-start shrink-0 w-[82vw] max-w-[350px] sm:w-[410px] p-5 rounded-3xl border cursor-pointer transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between space-y-4 ${
+                    isLight
+                      ? 'bg-white border-slate-200 hover:border-indigo-400 shadow-sm'
+                      : 'bg-[#0C1020]/85 border-white/10 hover:border-violet-400/60 shadow-lg'
+                  }`}
+                >
+                  <div className="space-y-4">
+                    <div
+                      onContextMenu={(e) => e.preventDefault()}
+                      onDragStart={(e) => e.preventDefault()}
+                      className="cert-protected relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-zinc-900 border border-white/10 select-none"
+                    >
+                      {!isCertShielded && (
+                        <Image
+                          src={cert.image}
+                          alt={cert.title}
+                          fill
+                          unoptimized
+                          draggable={false}
+                          className="object-cover object-top group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                        />
+                      )}
+                      <div aria-hidden="true" className="absolute inset-0 z-10 bg-transparent" />
+                      <div className="absolute top-3 left-3 z-20 max-w-[85%] truncate px-2.5 py-1 rounded-full bg-[#06070D]/90 text-[10px] font-mono font-bold text-sky-300 border border-indigo-400/30 pointer-events-none">
+                        {cert.badge}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400">
+                        <span>{cert.date}</span>
+                        <span className="truncate">{cert.credentialId}</span>
+                      </div>
+                      <h3
+                        className={`font-bold text-sm sm:text-base leading-snug transition-colors ${
+                          isLight
+                            ? 'text-slate-900 group-hover:text-indigo-700'
+                            : 'text-white group-hover:text-sky-300'
+                        }`}
+                      >
+                        {cert.title}
+                      </h3>
+                      <p className={`text-xs font-medium ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
+                        {cert.issuer}
+                      </p>
+                      <p className={`text-xs line-clamp-2 ${isLight ? 'text-slate-600' : 'text-zinc-300'}`}>
+                        {cert.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                    <span className="text-zinc-500 text-[11px] inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                      <span>View Only · Protected</span>
+                    </span>
+                    <span className="text-indigo-400 font-bold inline-flex items-center gap-1">
+                      Preview <Eye className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <div className="flex items-center gap-2" role="tablist" aria-label="Certificate slides">
+                {PORTFOLIO_CERTIFICATES.map((cert, idx) => {
+                  const isActive = idx === activeCertIndex;
+                  return (
+                    <button
+                      key={cert.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`View certificate ${idx + 1}: ${cert.title}`}
+                      onClick={() => scrollToCertIndex(idx)}
+                      className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
+                        isActive
+                          ? 'w-7 bg-gradient-to-r from-blue-500 to-violet-500'
+                          : 'w-2 bg-zinc-700 hover:bg-zinc-500'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollCertBy(-1)}
+                  disabled={!canScrollCertPrev}
+                  aria-label="Previous certificate"
+                  className={`w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-30 transition-colors ${
+                    isLight
+                      ? 'bg-white border-slate-200 text-slate-800 hover:border-indigo-400'
+                      : 'bg-white/[0.04] border-white/12 text-white hover:border-sky-400'
+                  }`}
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollCertBy(1)}
+                  disabled={!canScrollCertNext}
+                  aria-label="Next certificate"
+                  className={`w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-30 transition-colors ${
+                    isLight
+                      ? 'bg-white border-slate-200 text-slate-800 hover:border-indigo-400'
+                      : 'bg-white/[0.04] border-white/12 text-white hover:border-sky-400'
+                  }`}
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================= */}
+      {/* 6. ABOUT, EXPERIENCE TIMELINE, EDUCATION & ACHIEVEMENTS                   */}
       {/* ========================================================================= */}
       <section
         id="experience"
@@ -1839,233 +2066,6 @@ export default function PortfolioPage() {
                 </div>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 8. CERTIFICATES & ACCREDITATIONS (CAPTURE-PROTECTED GALLERY)              */}
-      {/* ========================================================================= */}
-      <section
-        id="certificates"
-        ref={certSectionRef}
-        onContextMenu={(e) => e.preventDefault()}
-        className="cert-protected relative z-40 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 border-t border-white/8"
-      >
-        <div className="max-w-7xl mx-auto space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-sky-400">
-                  <Award className="w-3.5 h-3.5 text-violet-400" />
-                  Verified Credentials
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/12 border border-indigo-400/30 text-[10px] font-mono font-semibold text-indigo-300">
-                  <ShieldCheck className="w-3 h-3 text-sky-400" />
-                  Capture Protected
-                </span>
-              </div>
-              <h2
-                className={`font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.03em] ${
-                  isLight ? 'text-slate-900' : 'text-white'
-                }`}
-              >
-                Certificates &amp; Accreditations
-              </h2>
-              <p className={`text-xs sm:text-sm max-w-2xl leading-relaxed ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
-                Official certifications, coursework achievements, and verified credentials in Digital Transformation, Cybersecurity, Blockchain, AI-Driven Development, and Corporate Client Care.
-              </p>
-            </div>
-
-            <div
-              className={`inline-flex items-center gap-3 self-start md:self-auto px-4 py-2 rounded-full border text-xs shrink-0 ${
-                isLight ? 'bg-white border-slate-200' : 'bg-white/[0.04] border-white/10'
-              }`}
-            >
-              <span className="font-mono font-bold tabular-nums">
-                {String(activeCertIndex + 1).padStart(2, '0')}
-                <span className="text-zinc-500 font-normal">
-                  {' '}
-                  / {String(PORTFOLIO_CERTIFICATES.length).padStart(2, '0')}
-                </span>
-              </span>
-              <span className="h-3.5 w-px bg-white/15" />
-              <span className="text-zinc-400 inline-flex items-center gap-1">
-                Swipe or slide
-                <ArrowRight className="w-3 h-3 text-sky-400" />
-              </span>
-            </div>
-          </div>
-
-          <div className="cert-print-notice">
-            Protected Credentials — Ar-jay Tabangin&apos;s certificates are restricted from printing and screenshot exports.
-          </div>
-
-          <div className="cert-no-print relative space-y-5">
-            {isCertShielded && (
-              <div
-                role="alert"
-                className="cert-privacy-shield absolute inset-0 z-30 rounded-3xl bg-[#06070D]/95 border border-violet-500/50 shadow-2xl backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-3"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300">
-                  <Lock className="w-6 h-6" />
-                </div>
-                <h3 className="text-base font-bold text-white">
-                  {certShieldReason === 'capture'
-                    ? 'Screenshot & Capture Restricted'
-                    : 'Protected Credential View Paused'}
-                </h3>
-                <p className="text-xs text-zinc-400 max-w-sm">
-                  Screen capture, printing, and saving are restricted to protect Ar-jay Tabangin&apos;s official credentials.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCertShielded(false);
-                    setCertShieldReason(null);
-                  }}
-                  className="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer"
-                >
-                  Resume View
-                </button>
-              </div>
-            )}
-
-            <div
-              ref={certSliderRef}
-              onScroll={handleCertScroll}
-              aria-label="Certificates carousel"
-              className={`relative flex items-stretch gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pt-2 pb-3 ${
-                isCertShielded ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'
-              }`}
-            >
-              {PORTFOLIO_CERTIFICATES.map((cert, idx) => (
-                <div
-                  key={cert.id}
-                  ref={(el) => {
-                    certCardRefs.current[idx] = el;
-                  }}
-                  onMouseEnter={(e) => handleCertHoverStart(cert, e.currentTarget)}
-                  onMouseLeave={handleCertHoverEnd}
-                  onClick={() => {
-                    clearCertHover();
-                    setSelectedCertificate(cert);
-                  }}
-                  className={`ip-glass-card group relative snap-start shrink-0 w-[82vw] max-w-[350px] sm:w-[410px] p-5 rounded-3xl border cursor-pointer transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between space-y-4 ${
-                    isLight
-                      ? 'bg-white border-slate-200 hover:border-indigo-400 shadow-sm'
-                      : 'bg-[#0C1020]/85 border-white/10 hover:border-violet-400/60 shadow-lg'
-                  }`}
-                >
-                  <div className="space-y-4">
-                    <div
-                      onContextMenu={(e) => e.preventDefault()}
-                      onDragStart={(e) => e.preventDefault()}
-                      className="cert-protected relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-zinc-900 border border-white/10 select-none"
-                    >
-                      {!isCertShielded && (
-                        <Image
-                          src={cert.image}
-                          alt={cert.title}
-                          fill
-                          unoptimized
-                          draggable={false}
-                          className="object-cover object-top group-hover:scale-105 transition-transform duration-500 pointer-events-none"
-                        />
-                      )}
-                      <div aria-hidden="true" className="absolute inset-0 z-10 bg-transparent" />
-                      <div className="absolute top-3 left-3 z-20 max-w-[85%] truncate px-2.5 py-1 rounded-full bg-[#06070D]/90 text-[10px] font-mono font-bold text-sky-300 border border-indigo-400/30 pointer-events-none">
-                        {cert.badge}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400">
-                        <span>{cert.date}</span>
-                        <span className="truncate">{cert.credentialId}</span>
-                      </div>
-                      <h3
-                        className={`font-bold text-sm sm:text-base leading-snug transition-colors ${
-                          isLight
-                            ? 'text-slate-900 group-hover:text-indigo-700'
-                            : 'text-white group-hover:text-sky-300'
-                        }`}
-                      >
-                        {cert.title}
-                      </h3>
-                      <p className={`text-xs font-medium ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>
-                        {cert.issuer}
-                      </p>
-                      <p className={`text-xs line-clamp-2 ${isLight ? 'text-slate-600' : 'text-zinc-300'}`}>
-                        {cert.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                    <span className="text-zinc-500 text-[11px] inline-flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
-                      <span>View Only · Protected</span>
-                    </span>
-                    <span className="text-indigo-400 font-bold inline-flex items-center gap-1">
-                      Preview <Eye className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between gap-4 pt-1">
-              <div className="flex items-center gap-2" role="tablist" aria-label="Certificate slides">
-                {PORTFOLIO_CERTIFICATES.map((cert, idx) => {
-                  const isActive = idx === activeCertIndex;
-                  return (
-                    <button
-                      key={cert.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`View certificate ${idx + 1}: ${cert.title}`}
-                      onClick={() => scrollToCertIndex(idx)}
-                      className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
-                        isActive
-                          ? 'w-7 bg-gradient-to-r from-blue-500 to-violet-500'
-                          : 'w-2 bg-zinc-700 hover:bg-zinc-500'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollCertBy(-1)}
-                  disabled={!canScrollCertPrev}
-                  aria-label="Previous certificate"
-                  className={`w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-30 transition-colors ${
-                    isLight
-                      ? 'bg-white border-slate-200 text-slate-800 hover:border-indigo-400'
-                      : 'bg-white/[0.04] border-white/12 text-white hover:border-sky-400'
-                  }`}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollCertBy(1)}
-                  disabled={!canScrollCertNext}
-                  aria-label="Next certificate"
-                  className={`w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-30 transition-colors ${
-                    isLight
-                      ? 'bg-white border-slate-200 text-slate-800 hover:border-indigo-400'
-                      : 'bg-white/[0.04] border-white/12 text-white hover:border-sky-400'
-                  }`}
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </section>

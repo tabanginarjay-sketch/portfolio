@@ -931,10 +931,44 @@ export function StickyProjectStack({
                 </div>
               </div>
 
-              {/* Bento Body Grid: Left Info & Highlights | Right Large Showcase Preview */}
+              {/* Bento Body Grid: Website Screenshot FIRST (Mobile Top / Desktop Left) | Project Details & Stack */}
               <div className="pt-5 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
-                {/* Left Column */}
-                <div className="lg:col-span-5 space-y-4">
+                {/* Visual First: Large Crisp Interactive Website Screenshot */}
+                <div className="lg:col-span-7 order-1">
+                  <div
+                    onClick={() => onQuickPreview(project)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onQuickPreview(project);
+                      }
+                    }}
+                    aria-label={`Quick preview ${project.title}`}
+                    className={`group relative aspect-[16/10] w-full rounded-2xl sm:rounded-[24px] overflow-hidden border cursor-pointer ${
+                      isLight ? 'border-slate-200 bg-slate-100' : 'border-white/14 bg-black'
+                    }`}
+                  >
+                    <Image
+                      src={project.image}
+                      alt={`${project.title} live interface`}
+                      fill
+                      loading="lazy"
+                      sizes="(max-width: 1024px) 100vw, 56vw"
+                      className="object-cover object-top group-hover:scale-[1.035] transition-transform duration-500"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-4">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 text-white text-[11px] font-semibold border border-white/20">
+                        <Eye className="w-3.5 h-3.5 text-sky-400" />
+                        <span>Quick Preview</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Project Info, Highlights & Tech Stack */}
+                <div className="lg:col-span-5 order-2 space-y-4">
                   <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-indigo-400 font-semibold">
                     {project.type}
                   </p>
@@ -974,40 +1008,6 @@ export function StickyProjectStack({
                         {tag}
                       </span>
                     ))}
-                  </div>
-                </div>
-
-                {/* Right Column: Large Crisp Interactive Screenshot */}
-                <div className="lg:col-span-7">
-                  <div
-                    onClick={() => onQuickPreview(project)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onQuickPreview(project);
-                      }
-                    }}
-                    aria-label={`Quick preview ${project.title}`}
-                    className={`group relative aspect-[16/10] w-full rounded-2xl sm:rounded-[24px] overflow-hidden border cursor-pointer ${
-                      isLight ? 'border-slate-200 bg-slate-100' : 'border-white/14 bg-black'
-                    }`}
-                  >
-                    <Image
-                      src={project.image}
-                      alt={`${project.title} live interface`}
-                      fill
-                      loading="lazy"
-                      sizes="(max-width: 1024px) 100vw, 56vw"
-                      className="object-cover object-top group-hover:scale-[1.035] transition-transform duration-500"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 text-white text-[11px] font-semibold border border-white/20">
-                        <Eye className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Quick Preview</span>
-                      </span>
-                    </div>
                   </div>
                 </div>
               </div>
