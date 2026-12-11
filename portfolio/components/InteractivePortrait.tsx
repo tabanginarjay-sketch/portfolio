@@ -16,21 +16,74 @@ export type PortraitFrameKey =
   | 'smile'
   | 'ouch';
 
-// Transparent alpha-matted studio cutouts so the portrait seamlessly adapts to Dark & Light Mode studio backdrops
+// Crisp studio-lit multi-angle portrait frames (pre-mounted on GPU for zero-flicker transitions)
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
-  rest: '/images/portrait/cutout/rest.webp',
-  left: '/images/portrait/cutout/left.webp',
-  right: '/images/portrait/cutout/right.webp',
-  up: '/images/portrait/cutout/up.webp',
-  down: '/images/portrait/cutout/down.webp',
-  upleft: '/images/portrait/cutout/upleft.webp',
-  upright: '/images/portrait/cutout/upright.webp',
-  downleft: '/images/portrait/cutout/downleft.webp',
-  downright: '/images/portrait/cutout/downright.webp',
-  closed: '/images/portrait/cutout/closed.webp',
-  smile: '/images/portrait/cutout/smile.webp',
-  ouch: '/images/portrait/cutout/ouch.webp',
+  rest: '/images/portrait/rest.webp',
+  left: '/images/portrait/left.webp',
+  right: '/images/portrait/right.webp',
+  up: '/images/portrait/up.webp',
+  down: '/images/portrait/down.webp',
+  upleft: '/images/portrait/upleft.webp',
+  upright: '/images/portrait/upright.webp',
+  downleft: '/images/portrait/downleft.webp',
+  downright: '/images/portrait/downright.webp',
+  closed: '/images/portrait/closed.webp',
+  smile: '/images/portrait/smile.webp',
+  ouch: '/images/portrait/ouch.webp',
 };
+
+const FRAME_KEYS = Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[];
+
+// Target angles (degrees) for each of the 8 compass gaze poses
+const DIRECTION_CENTERS: { key: PortraitFrameKey; angle: number }[] = [
+  { key: 'right', angle: 0 },
+  { key: 'downright', angle: 45 },
+  { key: 'down', angle: 90 },
+  { key: 'downleft', angle: 135 },
+  { key: 'left', angle: 180 },
+  { key: 'upleft', angle: -135 },
+  { key: 'up', angle: -90 },
+  { key: 'upright', angle: -45 },
+];
+
+function angularDistanceDeg(a: number, b: number): number {
+  let d = ((a - b + 540) % 360) - 180;
+  return Math.abs(d);
+}
+
+/**
+ * Hysteresis-stabilized gaze resolver:
+ * Prevents rapid back-and-forth flickering when the cursor hovers near a 22.5° sector edge
+ * or near the center deadzone, making gaze transitions feel calm and fluid.
+ */
+function resolveGazeFrameSmooth(
+  nx: number,
+  ny: number,
+  prev: PortraitFrameKey
+): PortraitFrameKey {
+  const dist = Math.hypot(nx, ny);
+  const centerExit = prev === 'rest' ? 0.2 : 0.13;
+  if (dist < centerExit) return 'rest';
+
+  const angle = Math.atan2(ny, nx) * (180 / Math.PI);
+
+  // If already in a directional pose, require crossing past ±28.5° (6° hysteresis) to switch
+  const prevSpec = DIRECTION_CENTERS.find((d) => d.key === prev);
+  if (prevSpec && angularDistanceDeg(angle, prevSpec.angle) < 28.5) {
+    return prev;
+  }
+
+  let best: PortraitFrameKey = 'rest';
+  let minDiff = Infinity;
+  for (const d of DIRECTION_CENTERS) {
+    const diff = angularDistanceDeg(angle, d.angle);
+    if (diff < minDiff) {
+      minDiff = diff;
+      best = d.key;
+    }
+  }
+  return best;
+}
 
 interface InteractivePortraitProps {
   theme: 'dark' | 'light';
@@ -43,27 +96,13 @@ interface RippleWave {
   y: number;
 }
 
-function resolveGazeFrame(nx: number, ny: number): PortraitFrameKey {
-  const dist = Math.hypot(nx, ny);
-  if (dist < 0.16) return 'rest';
-
-  const angle = Math.atan2(ny, nx) * (180 / Math.PI);
-  if (angle >= -22.5 && angle < 22.5) return 'right';
-  if (angle >= 22.5 && angle < 67.5) return 'downright';
-  if (angle >= 67.5 && angle < 112.5) return 'down';
-  if (angle >= 112.5 && angle < 157.5) return 'downleft';
-  if (angle >= 157.5 || angle < -157.5) return 'left';
-  if (angle >= -157.5 && angle < -112.5) return 'upleft';
-  if (angle >= -112.5 && angle < -67.5) return 'up';
-  return 'upright';
-}
-
 export default function InteractivePortrait({
   theme,
   className = '',
 }: InteractivePortraitProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tiltRef = useRef<HTMLDivElement | null>(null);
+  const innerMotionRef = useRef<HTMLDivElement | null>(null);
   const lightSpotRef = useRef<HTMLDivElement | null>(null);
 
   const [activeFrame, setActiveFrame] = useState<PortraitFrameKey>('rest');
@@ -71,17 +110,17 @@ export default function InteractivePortrait({
   const [isBlinking, setIsBlinking] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [ripples, setRipples] = useState<RippleWave[]>([]);
-  const [wobbleKey, setWobbleKey] = useState(0);
 
   const reducedMotionRef = useRef(false);
+  // Spring state (position + velocity) for smooth critically-damped cursor glide
   const targetRef = useRef({ nx: 0, ny: 0 });
-  const currentRef = useRef({ nx: 0, ny: 0 });
+  const currentRef = useRef({ nx: 0, ny: 0, vx: 0, vy: 0 });
+  const activeFrameRef = useRef<PortraitFrameKey>('rest');
   const rafRef = useRef<number | null>(null);
   const pokeTimesRef = useRef<number[]>([]);
   const overrideTimerRef = useRef<number | null>(null);
   const isHoveredRef = useRef(false);
   const overrideRef = useRef<PortraitFrameKey | null>(null);
-  const isLightRef = useRef(theme === 'light');
 
   useEffect(() => {
     isHoveredRef.current = isHovered;
@@ -92,20 +131,7 @@ export default function InteractivePortrait({
   }, [overrideExpression]);
 
   useEffect(() => {
-    isLightRef.current = theme === 'light';
-  }, [theme]);
-
-  // Preload all 12 lightweight transparent WebP frames once on mount for 0ms instant switching
-  useEffect(() => {
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const keys = Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[];
-    keys.forEach((key) => {
-      const img = new window.Image();
-      img.decoding = 'async';
-      img.src = PORTRAIT_FRAMES[key];
-    });
-
     return () => {
       if (overrideTimerRef.current) window.clearTimeout(overrideTimerRef.current);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
@@ -128,7 +154,7 @@ export default function InteractivePortrait({
           closeId = window.setTimeout(() => {
             setIsBlinking(false);
             scheduleBlink();
-          }, 140);
+          }, 135);
         } else {
           scheduleBlink();
         }
@@ -142,48 +168,73 @@ export default function InteractivePortrait({
     };
   }, []);
 
-  // Smooth spring-interpolated head tilt & gaze tracking (auto-sleeps when settled for 0% idle CPU)
+  // Critically-damped spring cursor tracker:
+  // Drives continuous 60fps 3D tilt, inner-photo micro-parallax, cursor rim light,
+  // and hysteresis-stabilized pose switching so movement feels silky between frames!
   const startAnimationLoop = useCallback(() => {
     if (rafRef.current !== null) return;
 
     const tick = () => {
       const cur = currentRef.current;
       const tgt = targetRef.current;
-      const ease = 0.14;
 
-      cur.nx += (tgt.nx - cur.nx) * ease;
-      cur.ny += (tgt.ny - cur.ny) * ease;
+      // Critically damped spring constants (smooth organic head inertia, zero overshoot)
+      const stiffness = 0.085;
+      const damping = 0.62;
 
-      const settled = Math.abs(tgt.nx - cur.nx) < 0.004 && Math.abs(tgt.ny - cur.ny) < 0.004;
+      const ax = (tgt.nx - cur.nx) * stiffness;
+      const ay = (tgt.ny - cur.ny) * stiffness;
+      cur.vx = (cur.vx + ax) * damping;
+      cur.vy = (cur.vy + ay) * damping;
+      cur.nx += cur.vx;
+      cur.ny += cur.vy;
+
+      const settled =
+        Math.abs(tgt.nx - cur.nx) < 0.0025 &&
+        Math.abs(tgt.ny - cur.ny) < 0.0025 &&
+        Math.abs(cur.vx) < 0.001 &&
+        Math.abs(cur.vy) < 0.001;
+
       if (settled) {
         cur.nx = tgt.nx;
         cur.ny = tgt.ny;
+        cur.vx = 0;
+        cur.vy = 0;
       }
 
-      if (tiltRef.current && !reducedMotionRef.current) {
-        const rotY = cur.nx * 7;
-        const rotX = -cur.ny * 6;
-        const tx = cur.nx * 4.5;
-        const ty = cur.ny * 3.5;
-        tiltRef.current.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+      if (!reducedMotionRef.current) {
+        if (tiltRef.current) {
+          const rotY = cur.nx * 6.5;
+          const rotX = -cur.ny * 5.5;
+          const tx = cur.nx * 4;
+          const ty = cur.ny * 3;
+          tiltRef.current.style.transform = `perspective(1100px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+        }
+
+        // Subtle continuous inner-frame head follow bridges every degree between discrete poses
+        if (innerMotionRef.current) {
+          const ix = cur.nx * 7.5;
+          const iy = cur.ny * 5.5;
+          innerMotionRef.current.style.transform = `translate3d(${ix.toFixed(2)}px, ${iy.toFixed(2)}px, 0) scale(1.045)`;
+        }
       }
 
       if (lightSpotRef.current) {
         const lx = 50 + cur.nx * 36;
-        const ly = 42 + cur.ny * 34;
-        if (isLightRef.current) {
-          lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(255, 255, 255, 0.85) 0%, rgba(199, 210, 254, 0.28) 42%, transparent 72%)`;
-        } else {
-          lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(99, 102, 241, 0.26) 0%, rgba(56, 189, 248, 0.12) 40%, transparent 70%)`;
-        }
+        const ly = 44 + cur.ny * 34;
+        lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.1) 38%, transparent 70%)`;
       }
 
       if (!overrideRef.current) {
-        if (isHoveredRef.current && Math.hypot(cur.nx, cur.ny) < 0.42) {
-          setActiveFrame((prev) => (prev === 'smile' ? prev : 'smile'));
+        let next: PortraitFrameKey;
+        if (isHoveredRef.current && Math.hypot(cur.nx, cur.ny) < 0.38) {
+          next = 'smile';
         } else {
-          const next = resolveGazeFrame(cur.nx, cur.ny);
-          setActiveFrame((prev) => (prev === next ? prev : next));
+          next = resolveGazeFrameSmooth(cur.nx, cur.ny, activeFrameRef.current);
+        }
+        if (next !== activeFrameRef.current) {
+          activeFrameRef.current = next;
+          setActiveFrame(next);
         }
       }
 
@@ -197,7 +248,7 @@ export default function InteractivePortrait({
     rafRef.current = window.requestAnimationFrame(tick);
   }, []);
 
-  // Track desktop cursor across viewport while Hero is visible
+  // Desktop cursor tracking across viewport while Hero is visible
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -211,8 +262,8 @@ export default function InteractivePortrait({
 
       const cx = rect.left + rect.width * 0.5;
       const cy = rect.top + rect.height * 0.44;
-      const radiusX = Math.max(rect.width * 1.45, 280);
-      const radiusY = Math.max(rect.height * 1.35, 260);
+      const radiusX = Math.max(rect.width * 1.45, 290);
+      const radiusY = Math.max(rect.height * 1.35, 270);
       const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / radiusX));
       const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / radiusY));
 
@@ -238,7 +289,6 @@ export default function InteractivePortrait({
       if (overrideTimerRef.current) window.clearTimeout(overrideTimerRef.current);
 
       setOverrideExpression(expr);
-      setWobbleKey((k) => k + 1);
 
       if (rippleCoords) {
         const waveId = Date.now() + Math.random();
@@ -256,7 +306,7 @@ export default function InteractivePortrait({
     []
   );
 
-  // Organic non-verbal click / tap interaction (single tap = warm smile, rapid poke = brief wince + subtle ripple)
+  // Clean non-verbal reaction: single click/tap = warm smile, rapid poke = brief wince + subtle ripple
   const handlePortraitInteract = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const rx = ((e.clientX - rect.left) / rect.width) * 100;
@@ -272,7 +322,7 @@ export default function InteractivePortrait({
     }
   };
 
-  // Touch drag gaze tracking for mobile & tablet
+  // Mobile & tablet touch drag tracking
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     const touch = e.touches[0];
     const el = stageRef.current;
@@ -301,17 +351,17 @@ export default function InteractivePortrait({
       ref={stageRef}
       className={`relative flex flex-col items-center select-none ${className}`}
     >
-      {/* Subtle Adaptive Studio Ambient Glow behind Portrait */}
+      {/* Subtle Ambient Backlight */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute -inset-6 sm:-inset-10 rounded-full blur-3xl transition-all duration-500 ${
+        className={`pointer-events-none absolute -inset-6 sm:-inset-10 rounded-full blur-3xl transition-opacity duration-500 ${
           isLight
-            ? 'bg-[radial-gradient(circle_at_45%_35%,rgba(147,197,253,0.32),rgba(199,210,254,0.22)_54%,transparent_76%)] opacity-90'
-            : 'bg-[radial-gradient(circle_at_45%_35%,rgba(59,130,246,0.24),rgba(99,102,241,0.18)_54%,transparent_76%)] opacity-90'
+            ? 'bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.18),rgba(99,102,241,0.12)_52%,transparent_75%)] opacity-85'
+            : 'bg-[radial-gradient(circle_at_35%_30%,rgba(59,130,246,0.28),rgba(99,102,241,0.22)_52%,transparent_74%)] opacity-90'
         }`}
       />
 
-      {/* Clean Adaptive Studio Portrait Frame (Zero AI HUD clutter, background transforms smoothly with theme!) */}
+      {/* Crisp Original Studio Portrait Card with GPU Multi-Layer Cross-Dissolve */}
       <div
         ref={tiltRef}
         onMouseEnter={() => {
@@ -334,63 +384,53 @@ export default function InteractivePortrait({
             triggerTemporaryExpression('smile', 1050, { x: 50, y: 50 });
           }
         }}
-        className={`ip-portrait-stage group relative w-[264px] min-[390px]:w-[290px] sm:w-[340px] md:w-[360px] lg:w-[390px] xl:w-[416px] aspect-square rounded-[28px] sm:rounded-[34px] overflow-hidden cursor-pointer transition-[background,border-color,box-shadow] duration-500 will-change-transform ${
+        className={`group relative w-[264px] min-[390px]:w-[290px] sm:w-[340px] md:w-[360px] lg:w-[390px] xl:w-[416px] aspect-square rounded-[28px] sm:rounded-[34px] overflow-hidden cursor-pointer bg-[#10131C] transition-shadow duration-300 will-change-transform ${
           isLight
-            ? 'border border-slate-200/95 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.18),0_0_0_1px_rgba(255,255,255,0.8)_inset] hover:border-indigo-300'
-            : 'border border-white/15 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.85),0_0_48px_-16px_rgba(99,102,241,0.28)] hover:border-indigo-400/55'
+            ? 'ring-[6px] ring-white/95 border border-slate-300/80 shadow-[0_26px_65px_-18px_rgba(15,23,42,0.24)] hover:border-indigo-400'
+            : 'border border-white/15 shadow-[0_28px_80px_-18px_rgba(0,0,0,0.88),0_0_48px_-16px_rgba(99,102,241,0.3)] hover:border-indigo-400/60'
         } ${overrideExpression === 'ouch' ? 'portrait-poke-shake' : ''}`}
-        style={{
-          background: isLight
-            ? 'radial-gradient(circle at 50% 24%, #ffffff 0%, #eef2f9 58%, #dce4f3 100%)'
-            : 'radial-gradient(circle at 50% 24%, #1a1f34 0%, #0d101c 58%, #070911 100%)',
-        }}
       >
-        {/* Adaptive Cursor-Reactive Studio Key Light behind Subject */}
+        {/* Continuous Micro-Parallax Layer containing all 12 GPU-ready pre-mounted frames */}
+        <div
+          ref={innerMotionRef}
+          style={{ transform: 'translate3d(0px, 0px, 0) scale(1.045)' }}
+          className="relative h-full w-full will-change-transform"
+        >
+          {FRAME_KEYS.map((key) => {
+            const isActive = key === displayedKey;
+            return (
+              <img
+                key={key}
+                src={PORTRAIT_FRAMES[key]}
+                alt={key === 'rest' ? 'Interactive portrait of Ar-jay Tabangin' : ''}
+                aria-hidden={key !== 'rest'}
+                width={640}
+                height={640}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className={`absolute inset-0 h-full w-full object-cover object-top pointer-events-none transition-opacity duration-[80ms] ease-out ${
+                  isActive ? 'opacity-100 z-10' : 'opacity-0 z-0'
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Dynamic Cursor-Following Subtle Studio Rim Light */}
         <div
           ref={lightSpotRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0 z-20 mix-blend-screen transition-opacity duration-300"
         />
 
-        {/* Transparent Alpha-Matted Studio Cutout Portrait (Seamless Dark & Light Mode Backdrop!) */}
-        <img
-          src={PORTRAIT_FRAMES[displayedKey]}
-          alt="Interactive portrait of Ar-jay Tabangin"
-          width={640}
-          height={640}
-          draggable={false}
-          className={`relative z-10 h-full w-full object-cover object-top pointer-events-none transition-transform duration-150 ${
-            isLight
-              ? 'drop-shadow-[0_12px_22px_rgba(15,23,42,0.16)]'
-              : 'drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)]'
-          } ${
-            overrideExpression === 'ouch'
-              ? 'scale-[1.028]'
-              : overrideExpression === 'smile'
-                ? 'scale-[1.012]'
-                : 'scale-100'
-          }`}
-        />
-
-        {/* Subtle Bottom Edge Grounding Feather */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 h-14 transition-opacity duration-500 ${
-            isLight
-              ? 'bg-gradient-to-t from-[#dce4f3]/65 via-[#dce4f3]/15 to-transparent'
-              : 'bg-gradient-to-t from-[#070911]/75 via-[#070911]/20 to-transparent'
-          }`}
-        />
-
-        {/* Restrained Subtle Glass Ripple on Click / Poke (no noisy emoji banner!) */}
+        {/* Restrained Subtle Glass Ripple on Click / Poke (no noisy emoji banner) */}
         {ripples.map((r) => (
           <span
             key={r.id}
             aria-hidden="true"
             style={{ left: `${r.x}%`, top: `${r.y}%` }}
-            className={`portrait-ripple-ring pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border ${
-              isLight ? 'border-indigo-500/45' : 'border-white/40'
-            }`}
+            className="portrait-ripple-ring pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/45"
           />
         ))}
       </div>
