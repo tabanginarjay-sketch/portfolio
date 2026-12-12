@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FaceRubberWarpRenderer } from '../lib/faceRubberWarp';
 import {
   preloadPortraitSounds,
   playPortraitPokeSmileSound,
@@ -251,25 +252,6 @@ interface ImpactBurst {
   y: number;
 }
 
-interface RubberSpringState {
-  tx: number;
-  ty: number;
-  vx: number;
-  vy: number;
-  sx: number;
-  sy: number;
-  vsx: number;
-  vsy: number;
-  skewX: number;
-  skewY: number;
-  vskx: number;
-  vsky: number;
-  rot: number;
-  vrot: number;
-  originX: number;
-  originY: number;
-}
-
 /**
  * 57-position 4-ring x 16-compass video-smooth gaze resolver:
  * Ring 0 (r < 0.08): rest
@@ -313,6 +295,9 @@ export default function InteractivePortrait({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tiltRef = useRef<HTMLDivElement | null>(null);
   const activeImgRef = useRef<HTMLImageElement | null>(null);
+  const warpCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const warpRendererRef = useRef<FaceRubberWarpRenderer | null>(null);
+  const warpActiveRef = useRef(false);
   const lightSpotRef = useRef<HTMLDivElement | null>(null);
   const tensionGlowRef = useRef<HTMLDivElement | null>(null);
 
@@ -332,6 +317,7 @@ export default function InteractivePortrait({
   const displayedFrameRef = useRef<PortraitFrameKey>('rest');
   const decodedFramesRef = useRef<Set<PortraitFrameKey>>(new Set(['rest']));
   const preloadedImgsRef = useRef<HTMLImageElement[]>([]);
+  const preloadedImgMapRef = useRef<Map<PortraitFrameKey, HTMLImageElement>>(new Map());
   const rafRef = useRef<number | null>(null);
   const springRafRef = useRef<number | null>(null);
   const isSpringingRef = useRef(false);
@@ -344,24 +330,15 @@ export default function InteractivePortrait({
   const overrideRef = useRef<PortraitFrameKey | null>(null);
   const blinkFrameRef = useRef<'half_blink' | 'closed' | null>(null);
 
-  // Soft rubber physics state for stretch + multi-oscillation jelly bounce-back (pure GPU transform!)
-  const springRef = useRef<RubberSpringState>({
-    tx: 0,
-    ty: 0,
-    vx: 0,
-    vy: 0,
-    sx: 1,
-    sy: 1,
-    vsx: 0,
-    vsy: 0,
-    skewX: 0,
-    skewY: 0,
-    vskx: 0,
-    vsky: 0,
-    rot: 0,
-    vrot: 0,
-    originX: 50,
-    originY: 50,
+  // Localized WebGL face-putty rubber warp state (Super Mario 64 style cheek/brow/chin stretch!)
+  const faceWarpRef = useRef({
+    grabU: 0.5,
+    grabV: 0.45,
+    pullU: 0,
+    pullV: 0,
+    velU: 0,
+    velV: 0,
+    radius: 0.195,
   });
 
   // Drag / Pull ("nahihila parang rubber -> soft bounce") pointer state
@@ -390,25 +367,88 @@ export default function InteractivePortrait({
     isPullingRef.current = isPulling;
   }, [isPulling]);
 
-  // Zero-re-render direct DOM frame painter (instant 0ms crisp swap backed by decoded GPU bitmaps!)
-  const paintFrameDirect = useCallback((frameKey: PortraitFrameKey) => {
-    if (displayedFrameRef.current === frameKey) return;
-    displayedFrameRef.current = frameKey;
-    const el = activeImgRef.current;
-    if (!el) return;
-    el.src = PORTRAIT_FRAMES[frameKey];
-    const sc =
-      frameKey === 'ouch' || frameKey === 'ouch_squint' || frameKey === 'ouch_left' || frameKey === 'ouch_right'
-        ? '1.03'
-        : frameKey === 'ouch_3' || frameKey === 'mid_ouch' || frameKey === 'shocked' || frameKey === 'shock_3'
-          ? '1.022'
-          : frameKey === 'smile' || frameKey === 'wink' || frameKey === 'shock_upleft' || frameKey === 'shock_upright'
-            ? '1.014'
-            : frameKey === 'soft_smile' || frameKey === 'smile_3' || frameKey === 'half_wink' || frameKey === 'mid_shocked' || frameKey === 'ouch_1' || frameKey === 'shock_1'
-              ? '1.008'
-              : '1';
-    el.style.transform = sc === '1' ? '' : `scale(${sc})`;
+  // Lazy WebGL localized face-warp helper (initializes ONLY on first grab/poke -> 0% idle GPU cost!)
+  const ensureWarpRenderer = useCallback((): FaceRubberWarpRenderer | null => {
+    if (reducedMotionRef.current) return null;
+    if (warpRendererRef.current?.isReady()) return warpRendererRef.current;
+    const canvas = warpCanvasRef.current;
+    if (!canvas) return null;
+    const renderer = new FaceRubberWarpRenderer(canvas);
+    if (!renderer.isReady()) return null;
+    warpRendererRef.current = renderer;
+    return renderer;
   }, []);
+
+  const uploadFrameToWarp = useCallback(
+    (frameKey: PortraitFrameKey, force = false): boolean => {
+      const renderer = warpRendererRef.current;
+      if (!renderer?.isReady()) return false;
+      const cached = preloadedImgMapRef.current.get(frameKey);
+      if (cached && cached.complete && cached.naturalWidth > 0) {
+        return renderer.uploadImage(cached, force);
+      }
+      const domImg = activeImgRef.current;
+      if (domImg && domImg.complete && domImg.naturalWidth > 0) {
+        return renderer.uploadImage(domImg, force);
+      }
+      return false;
+    },
+    []
+  );
+
+  const setWarpCanvasVisible = useCallback((visible: boolean) => {
+    warpActiveRef.current = visible;
+    if (warpCanvasRef.current) {
+      warpCanvasRef.current.style.opacity = visible ? '1' : '0';
+    }
+  }, []);
+
+  // Zero-re-render direct DOM frame painter (also live-syncs WebGL texture when face putty is bouncing!)
+  const paintFrameDirect = useCallback(
+    (frameKey: PortraitFrameKey) => {
+      const changed = displayedFrameRef.current !== frameKey;
+      if (changed) {
+        displayedFrameRef.current = frameKey;
+        const el = activeImgRef.current;
+        if (el) {
+          el.src = PORTRAIT_FRAMES[frameKey];
+          const sc =
+            frameKey === 'ouch' ||
+            frameKey === 'ouch_squint' ||
+            frameKey === 'ouch_left' ||
+            frameKey === 'ouch_right'
+              ? '1.03'
+              : frameKey === 'ouch_3' ||
+                  frameKey === 'mid_ouch' ||
+                  frameKey === 'shocked' ||
+                  frameKey === 'shock_3'
+                ? '1.022'
+                : frameKey === 'smile' ||
+                    frameKey === 'wink' ||
+                    frameKey === 'shock_upleft' ||
+                    frameKey === 'shock_upright'
+                  ? '1.014'
+                  : frameKey === 'soft_smile' ||
+                      frameKey === 'smile_3' ||
+                      frameKey === 'half_wink' ||
+                      frameKey === 'mid_shocked' ||
+                      frameKey === 'ouch_1' ||
+                      frameKey === 'shock_1'
+                    ? '1.008'
+                    : '1';
+          el.style.transform = sc === '1' ? '' : `scale(${sc})`;
+        }
+      }
+
+      if (warpActiveRef.current && warpRendererRef.current?.isReady()) {
+        if (uploadFrameToWarp(frameKey)) {
+          const fw = faceWarpRef.current;
+          warpRendererRef.current.render(fw.grabU, fw.grabV, fw.pullU, fw.pullV, fw.radius);
+        }
+      }
+    },
+    [uploadFrameToWarp]
+  );
 
   useEffect(() => {
     overrideRef.current = overrideExpression;
@@ -444,21 +484,16 @@ export default function InteractivePortrait({
     isSpringingRef.current = false;
   }, []);
 
-  const applyRubberTransform = useCallback((s: RubberSpringState) => {
-    const el = tiltRef.current;
-    if (!el || reducedMotionRef.current) return;
-    el.style.transformOrigin = `${s.originX.toFixed(1)}% ${s.originY.toFixed(1)}%`;
-    el.style.transform = `translate3d(${s.tx.toFixed(2)}px, ${s.ty.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg) skew(${s.skewX.toFixed(2)}deg, ${s.skewY.toFixed(2)}deg) scale(${s.sx.toFixed(4)}, ${s.sy.toFixed(4)})`;
-  }, []);
-
-  // 60fps Hooke's Law soft elastic rubber bounce-back (100% GPU compositor transform!)
-  const launchRubberSpring = useCallback(
+  // 60fps Hooke's Law localized face-putty spring bounce-back inside WebGL (frame stays rock-solid still!)
+  const launchFaceWarpSpring = useCallback(
     (onSettled?: () => void) => {
-      if (reducedMotionRef.current) {
-        if (tiltRef.current) {
-          tiltRef.current.style.transform = '';
-          tiltRef.current.style.transformOrigin = '50% 50%';
-        }
+      const renderer = warpRendererRef.current;
+      if (reducedMotionRef.current || !renderer?.isReady()) {
+        faceWarpRef.current.pullU = 0;
+        faceWarpRef.current.pullV = 0;
+        faceWarpRef.current.velU = 0;
+        faceWarpRef.current.velV = 0;
+        setWarpCanvasVisible(false);
         onSettled?.();
         return;
       }
@@ -470,84 +505,38 @@ export default function InteractivePortrait({
       }
 
       isSpringingRef.current = true;
+      setWarpCanvasVisible(true);
       let lastTime = performance.now();
 
-      // Soft silicone-rubber spring constants (zeta ~ 0.29 on scale = silky multi-bounce wobble!)
-      const kPos = 215;
-      const cPos = 11.4;
-      const kScale = 235;
-      const cScale = 9.0;
-      const kAngle = 195;
-      const cAngle = 10.2;
+      // Juicy silicone-rubber snap-back constants (snappy first return + 3 soft jelly wobbles!)
+      const k = 335;
+      const c = 10.8;
 
       const step = (now: number) => {
         if (!isSpringingRef.current) return;
         const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000));
         lastTime = now;
 
-        const s = springRef.current;
+        const fw = faceWarpRef.current;
+        fw.velU += (-k * fw.pullU - c * fw.velU) * dt;
+        fw.velV += (-k * fw.pullV - c * fw.velV) * dt;
+        fw.pullU += fw.velU * dt;
+        fw.pullV += fw.velV * dt;
 
-        s.vx += (-kPos * s.tx - cPos * s.vx) * dt;
-        s.vy += (-kPos * s.ty - cPos * s.vy) * dt;
-        s.tx += s.vx * dt;
-        s.ty += s.vy * dt;
-
-        const dsx = s.sx - 1;
-        const dsy = s.sy - 1;
-        s.vsx += (-kScale * dsx - cScale * s.vsx) * dt;
-        s.vsy += (-kScale * dsy - cScale * s.vsy) * dt;
-        s.sx += s.vsx * dt;
-        s.sy += s.vsy * dt;
-
-        s.vskx += (-kAngle * s.skewX - cAngle * s.vskx) * dt;
-        s.vsky += (-kAngle * s.skewY - cAngle * s.vsky) * dt;
-        s.vrot += (-kAngle * s.rot - cAngle * s.vrot) * dt;
-        s.skewX += s.vskx * dt;
-        s.skewY += s.vsky * dt;
-        s.rot += s.vrot * dt;
-
-        s.originX += (50 - s.originX) * Math.min(1, dt * 8.5);
-        s.originY += (50 - s.originY) * Math.min(1, dt * 8.5);
-
-        applyRubberTransform(s);
+        uploadFrameToWarp(displayedFrameRef.current);
+        renderer.render(fw.grabU, fw.grabV, fw.pullU, fw.pullV, fw.radius);
 
         const energy =
-          Math.abs(s.tx) +
-          Math.abs(s.ty) +
-          Math.abs(s.vx) * 0.08 +
-          Math.abs(s.vy) * 0.08 +
-          Math.abs(s.sx - 1) * 140 +
-          Math.abs(s.sy - 1) * 140 +
-          Math.abs(s.vsx) * 14 +
-          Math.abs(s.vsy) * 14 +
-          Math.abs(s.skewX) +
-          Math.abs(s.skewY) +
-          Math.abs(s.rot);
+          Math.hypot(fw.pullU, fw.pullV) + Math.hypot(fw.velU, fw.velV) * 0.04;
 
-        if (energy < 0.35) {
-          s.tx = 0;
-          s.ty = 0;
-          s.vx = 0;
-          s.vy = 0;
-          s.sx = 1;
-          s.sy = 1;
-          s.vsx = 0;
-          s.vsy = 0;
-          s.skewX = 0;
-          s.skewY = 0;
-          s.vskx = 0;
-          s.vsky = 0;
-          s.rot = 0;
-          s.vrot = 0;
-          s.originX = 50;
-          s.originY = 50;
+        if (energy < 0.0009) {
+          fw.pullU = 0;
+          fw.pullV = 0;
+          fw.velU = 0;
+          fw.velV = 0;
           isSpringingRef.current = false;
           springRafRef.current = null;
-          if (tiltRef.current) {
-            tiltRef.current.style.transformOrigin = '50% 50%';
-            tiltRef.current.style.transform =
-              'perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0)';
-          }
+          setWarpCanvasVisible(false);
           onSettled?.();
           return;
         }
@@ -557,23 +546,51 @@ export default function InteractivePortrait({
 
       springRafRef.current = window.requestAnimationFrame(step);
     },
-    [applyRubberTransform, stopRubberSpring]
+    [setWarpCanvasVisible, stopRubberSpring, uploadFrameToWarp]
   );
 
-  // 2-Wave Progressive GPU-Decoded Preloader (0ms LCP block for rest.webp, silky 65-frame video cache!)
+  // Trigger a tiny localized jelly cheek poke ripple on click/double-click without distorting the card box!
+  const triggerPokeJelly = useCallback(
+    (pctX: number, pctY: number, strength = 0.045) => {
+      const renderer = ensureWarpRenderer();
+      if (!renderer?.isReady()) return;
+      const fw = faceWarpRef.current;
+      fw.grabU = Math.max(0.15, Math.min(0.85, pctX / 100));
+      fw.grabV = Math.max(0.15, Math.min(0.85, pctY / 100));
+      fw.radius = 0.22;
+      fw.pullU = (pctX < 50 ? 1 : -1) * strength;
+      fw.pullV = strength * 0.55;
+      fw.velU = -fw.pullU * 8;
+      fw.velV = -fw.pullV * 8;
+      uploadFrameToWarp(displayedFrameRef.current, true);
+      launchFaceWarpSpring();
+    },
+    [ensureWarpRenderer, launchFaceWarpSpring, uploadFrameToWarp]
+  );
+
+  // 2-Wave Progressive GPU-Decoded Preloader (0ms LCP block for rest.webp, silky 82-frame bitmap cache!)
   useEffect(() => {
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cancelled = false;
     const retained: HTMLImageElement[] = [];
+    const imgMap = preloadedImgMapRef.current;
+
+    // Cache rest.webp handle immediately for zero-stall WebGL uploads
+    const restImg = new window.Image();
+    restImg.decoding = 'async';
+    restImg.src = PORTRAIT_FRAMES.rest;
+    imgMap.set('rest', restImg);
+    retained.push(restImg);
 
     const preloadKeys = (keys: PortraitFrameKey[]) => {
       keys.forEach((key) => {
-        if (decodedFramesRef.current.has(key)) return;
+        if (decodedFramesRef.current.has(key) && imgMap.has(key)) return;
         const img = new window.Image();
         img.decoding = 'async';
         const markReady = () => {
           if (cancelled) return;
           decodedFramesRef.current.add(key);
+          imgMap.set(key, img);
         };
         img.onload = () => {
           if (typeof img.decode === 'function') {
@@ -587,12 +604,12 @@ export default function InteractivePortrait({
       });
     };
 
-    // Wave 1: Core 24 poses + multi-stage expressions right after initial paint
+    // Wave 1: Core poses + multi-stage reactions right after initial paint
     const wave1Timer = window.setTimeout(() => {
       preloadKeys(WAVE_1_FRAMES);
     }, 120);
 
-    // Wave 2: All 40 extra 4-ring x 16-compass video-smooth intermediate frames
+    // Wave 2: All extra 4-ring x 16-compass video-smooth intermediate frames
     const wave2Keys = (Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[]).filter(
       (k) => k !== 'rest' && !WAVE_1_FRAMES.includes(k)
     );
@@ -612,6 +629,9 @@ export default function InteractivePortrait({
       window.clearTimeout(wave2Timer);
       window.clearTimeout(soundPreloadTimer);
       preloadedImgsRef.current = [];
+      imgMap.clear();
+      warpRendererRef.current?.dispose();
+      warpRendererRef.current = null;
       clearScheduledTimers();
       stopRubberSpring();
       if (touchRelaxTimerRef.current !== null) {
@@ -667,6 +687,7 @@ export default function InteractivePortrait({
 
     clearScheduledTimers();
     stopRubberSpring();
+    setWarpCanvasVisible(false);
     setIsPulling(false);
     if (tensionGlowRef.current) tensionGlowRef.current.style.opacity = '0';
 
@@ -1008,12 +1029,15 @@ export default function InteractivePortrait({
   );
 
   // ============================================================================
-  // TRUE RUBBER STRETCHABLE PHYSICS ("PARANG RUBBER") + SOFT JELLO BOUNCE-BACK!
-  // Zero React re-renders while dragging -> silky 60fps on desktop & mobile!
+  // SUPER MARIO 64-STYLE LOCALIZED ELASTIC FACE-PUTTY STRETCH + JELLY SNAP-BACK!
+  // Card frame stays 100% locked still; ONLY the grabbed cheek/brow/chin stretches
+  // smoothly in WebGL at 60fps, then jelly-bounces back into a tight ouch wince!
   // ============================================================================
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
+    const pctX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const pctY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
 
     dragRef.current = {
       pointerId: e.pointerId,
@@ -1024,15 +1048,13 @@ export default function InteractivePortrait({
       startY: e.clientY,
       maxDist: 0,
       lastDistForSfx: 0,
-      lastX: ((e.clientX - rect.left) / rect.width) * 100,
-      lastY: ((e.clientY - rect.top) / rect.height) * 100,
+      lastX: pctX,
+      lastY: pctY,
     };
 
-    if (e.pointerType === 'mouse') {
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {}
-    }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
   };
 
   const handlePointerMoveCard = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1043,23 +1065,37 @@ export default function InteractivePortrait({
     const dy = e.clientY - d.startY;
     const dist = Math.hypot(dx, dy);
 
-    // On touch screens, keep vertical page scrolling effortless unless user pulls horizontally
     if (!d.engaged) {
-      if (e.pointerType === 'touch') {
-        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.15) {
-          d.active = false;
-          return;
-        }
-        if (dist < 10) return;
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {}
-      } else if (dist < 7) {
-        return;
-      }
+      if (dist < (e.pointerType === 'touch' ? 8 : 6)) return;
 
       d.engaged = true;
       stopRubberSpring();
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      // Lock the outer card frame completely flat & still — ONLY the face putty stretches!
+      if (tiltRef.current) {
+        tiltRef.current.style.transformOrigin = '50% 50%';
+        tiltRef.current.style.transform =
+          'perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0px, 0px, 0)';
+      }
+
+      const fw = faceWarpRef.current;
+      fw.grabU = Math.max(0.14, Math.min(0.86, d.lastX / 100));
+      fw.grabV = Math.max(0.14, Math.min(0.86, d.lastY / 100));
+      fw.radius = 0.195;
+      fw.pullU = 0;
+      fw.pullV = 0;
+      fw.velU = 0;
+      fw.velV = 0;
+
+      const renderer = ensureWarpRenderer();
+      if (renderer?.isReady()) {
+        uploadFrameToWarp(displayedFrameRef.current, true);
+        setWarpCanvasVisible(true);
+      }
+
       setIsPulling(true);
       clearScheduledTimers();
     }
@@ -1067,14 +1103,14 @@ export default function InteractivePortrait({
     if (dist > d.maxDist) d.maxDist = dist;
 
     // Direct ref opacity mutation (ZERO React re-render per drag pixel!)
-    const tension = Math.min(1, dist / 165);
+    const tension = Math.min(1, dist / 150);
     if (tensionGlowRef.current) {
-      tensionGlowRef.current.style.opacity = Math.min(0.9, 0.24 + tension * 0.66).toFixed(2);
+      tensionGlowRef.current.style.opacity = Math.min(0.88, 0.2 + tension * 0.68).toFixed(2);
     }
 
     // Real voice reaction once pulled into stretch ("Huy, wag mo 'ko hilahin!") + soft rubber creak
     if (soundEnabledRef.current) {
-      if (dist > 28 && !d.spokeStretch) {
+      if (dist > 26 && !d.spokeStretch) {
         d.spokeStretch = true;
         playPortraitStretchVoice();
       }
@@ -1084,62 +1120,34 @@ export default function InteractivePortrait({
       }
     }
 
-    // Genuine soft silicone/rubber stretch math (anchored opposite side + volume-preserving squash & stretch!)
-    const nx = Math.tanh(dx / 135);
-    const ny = Math.tanh(dy / 135);
-    const ax = Math.abs(nx);
-    const ay = Math.abs(ny);
+    // Sticky 1:1 elastic UV pull near origin, smoothly saturating like high-tension silicone putty!
+    const rect = e.currentTarget.getBoundingClientRect();
+    const maxPull = 0.36;
+    const rawU = (dx / Math.max(180, rect.width)) * 0.94;
+    const rawV = (dy / Math.max(180, rect.height)) * 0.94;
+    const pullU = Math.tanh(rawU / maxPull) * maxPull;
+    const pullV = Math.tanh(rawV / maxPull) * maxPull;
 
-    const tx = nx * 46;
-    const ty = ny * 34;
-    const sx = Math.max(0.76, Math.min(1.34, 1 + ax * 0.34 - ay * 0.19));
-    const sy = Math.max(0.76, Math.min(1.30, 1 + ay * 0.30 - ax * 0.22));
-    const skewX = -nx * 10.5;
-    const skewY = ny * 5.2;
-    const rot = nx * 6.5 - ny * 2.0;
+    const fw = faceWarpRef.current;
+    fw.pullU = pullU;
+    fw.pullV = pullV;
+    fw.radius = 0.195 + Math.min(0.035, Math.hypot(pullU, pullV) * 0.1);
 
-    const originX = 50 - nx * 36;
-    const originY = 50 - ny * 36;
+    // Match the reference video: while stretched, Ar-jay's eyes stay OPEN looking right at the pulled spot!
+    const idealFollow = resolveFourRingGaze(
+      Math.max(-1, Math.min(1, dx / 90)),
+      Math.max(-1, Math.min(1, dy / 90))
+    );
+    const liveFollowKey = decodedFramesRef.current.has(idealFollow)
+      ? idealFollow
+      : resolveCoreFallback(dx / 90, dy / 90);
 
-    const s = springRef.current;
-    s.tx = tx;
-    s.ty = ty;
-    s.vx = 0;
-    s.vy = 0;
-    s.sx = sx;
-    s.sy = sy;
-    s.vsx = 0;
-    s.vsy = 0;
-    s.skewX = skewX;
-    s.skewY = skewY;
-    s.vskx = 0;
-    s.vsky = 0;
-    s.rot = rot;
-    s.vrot = 0;
-    s.originX = originX;
-    s.originY = originY;
-
-    applyRubberTransform(s);
-
-    // Progressive 6-stage rubber pull pain escalation ("Huy, wag mo 'ko hilahin!")
-    let stretchExpr: PortraitFrameKey;
-    if (dist > 102) {
-      stretchExpr = 'ouch_squint';
-    } else if (dist > 76) {
-      stretchExpr = dx < 0 ? 'ouch_right' : 'ouch_left';
-    } else if (dist > 56) {
-      stretchExpr = 'ouch_3';
-    } else if (dist > 38) {
-      stretchExpr = 'mid_ouch';
-    } else if (dist > 22) {
-      stretchExpr = 'ouch_1';
-    } else {
-      const idealResist = resolveFourRingGaze(-dx / 75, -dy / 75);
-      stretchExpr = decodedFramesRef.current.has(idealResist)
-        ? idealResist
-        : resolveCoreFallback(-dx / 75, -dy / 75);
+    // Direct zero-re-render DOM + WebGL texture update
+    paintFrameDirect(liveFollowKey);
+    if (warpRendererRef.current?.isReady()) {
+      uploadFrameToWarp(liveFollowKey);
+      warpRendererRef.current.render(fw.grabU, fw.grabV, fw.pullU, fw.pullV, fw.radius);
     }
-    setOverrideExpression((prev) => (prev === stretchExpr ? prev : stretchExpr));
   };
 
   const finishPointerInteraction = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
@@ -1157,52 +1165,40 @@ export default function InteractivePortrait({
       setIsPulling(false);
       if (tensionGlowRef.current) tensionGlowRef.current.style.opacity = '0';
 
-      const s = springRef.current;
-      s.vsx = -(s.sx - 1) * 4.5;
-      s.vsy = -(s.sy - 1) * 4.5;
+      const fw = faceWarpRef.current;
+      // Kick initial snap-back velocity inward for juicy rubber rebound!
+      fw.velU = -fw.pullU * 5.2;
+      fw.velV = -fw.pullV * 5.2;
 
-      const intensity = Math.min(1.2, Math.max(0.55, d.maxDist / 120));
+      const intensity = Math.min(1.25, Math.max(0.55, d.maxDist / 115));
+      const snapSideX = fw.pullU < 0 ? 32 : 68;
 
-      launchRubberSpring(() => {
-        targetRef.current = { nx: 0, ny: 0 };
-        currentRef.current = { nx: 0, ny: 0 };
-      });
-
-      if (!cancelled && d.maxDist > 16) {
-        const snapSideX = s.tx < 0 ? 35 : 65;
-        triggerReaction('ouch', 980, 'ouch', { x: snapSideX, y: 48 }, true, intensity);
+      if (!cancelled && d.maxDist > 14) {
+        // Right as the stretched cheek snaps back -> squeezed-shut ouch_squint ("Aray ko!") + jelly wobble!
+        triggerReaction('ouch', 980, 'ouch', { x: snapSideX, y: d.lastY }, true, intensity);
       } else {
         setOverrideExpression(null);
       }
+
+      launchFaceWarpSpring(() => {
+        targetRef.current = { nx: 0, ny: 0 };
+        currentRef.current = { nx: 0, ny: 0 };
+      });
       return;
     }
 
     if (cancelled) return;
 
-    // Simple click / tap directly on portrait:
+    // Simple click / tap directly on portrait (localized micro-jelly poke, card frame stays steady!):
     const now = Date.now();
     pokeTimesRef.current = [...pokeTimesRef.current.filter((t) => now - t < 1600), now];
-    const s = springRef.current;
-    s.originX = d.lastX;
-    s.originY = d.lastY;
 
     if (pokeTimesRef.current.length >= 2) {
-      s.sx = 0.88;
-      s.sy = 1.13;
-      s.vsx = 2.6;
-      s.vsy = -2.4;
-      s.rot = d.lastX < 50 ? 4.8 : -4.8;
-      s.skewX = d.lastX < 50 ? -5.5 : 5.5;
-      launchRubberSpring();
       triggerReaction('ouch', 980, 'ouch', { x: d.lastX, y: d.lastY }, false, 0.85);
+      triggerPokeJelly(d.lastX, d.lastY, 0.075);
     } else {
-      s.sx = 1.075;
-      s.sy = 0.925;
-      s.vsx = -1.4;
-      s.vsy = 1.4;
-      s.rot = d.lastX < 50 ? -2.2 : 2.2;
-      launchRubberSpring();
       triggerReaction('smile', 1050, 'none', { x: d.lastX, y: d.lastY }, false, 0.5);
+      triggerPokeJelly(d.lastX, d.lastY, 0.04);
     }
   };
 
@@ -1249,18 +1245,16 @@ export default function InteractivePortrait({
         onPointerCancel={(e) => finishPointerInteraction(e, true)}
         role="button"
         tabIndex={0}
-        aria-label="Interactive 65-frame rubber-elastic portrait of Ar-jay Tabangin. Move cursor or tap anywhere on mobile to track eyes, click or double-click to react, drag and pull to stretch like rubber."
+        aria-label="Interactive 82-frame elastic face-putty portrait of Ar-jay Tabangin. Move cursor or tap anywhere on mobile to track eyes, click or double-click to react, grab and stretch any part of his face like rubber."
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            springRef.current.sx = 1.075;
-            springRef.current.sy = 0.925;
-            launchRubberSpring();
             triggerReaction('smile', 1050, 'none', { x: 50, y: 50 }, false);
+            triggerPokeJelly(50, 48, 0.045);
           }
         }}
         style={{
-          touchAction: 'pan-y',
+          touchAction: 'none',
           transition: 'box-shadow 260ms ease, border-color 260ms ease',
         }}
         className={`group relative w-[248px] min-[390px]:w-[272px] sm:w-[308px] md:w-[324px] lg:w-[324px] xl:w-[356px] 2xl:w-[392px] aspect-square rounded-[26px] sm:rounded-[32px] overflow-hidden bg-[#10131C] will-change-transform ${
@@ -1295,6 +1289,16 @@ export default function InteractivePortrait({
           height={640}
           draggable={false}
           className="relative z-10 h-full w-full object-cover object-top pointer-events-none transition-transform duration-150"
+        />
+
+        {/* Lazy-Initialized 60fps WebGL Localized Elastic Face-Putty Warp Overlay (0% idle GPU cost!) */}
+        <canvas
+          ref={warpCanvasRef}
+          width={640}
+          height={640}
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-0 z-[15] h-full w-full block"
         />
 
         {/* Dynamic Cursor/Touch-Following Subtle Studio Rim Light */}
