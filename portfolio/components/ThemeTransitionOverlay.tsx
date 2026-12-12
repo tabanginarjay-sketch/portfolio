@@ -222,8 +222,8 @@ function paintLightningOnce(
     ctx.restore();
   }
 
-  const tierWidths = isMobile ? [2.35, 1.25, 0.62] : [2.9, 1.5, 0.72];
-  const tierAlphas = [1.0, 0.84, 0.56];
+  const tierWidths = isMobile ? [2.6, 1.35, 0.7] : [3.2, 1.65, 0.8];
+  const tierAlphas = [1.0, 0.88, 0.62];
 
   ctx.save();
   ctx.lineCap = 'round';
@@ -247,16 +247,22 @@ function paintLightningOnce(
     const w = tierWidths[tier];
     const a = tierAlphas[tier];
 
-    ctx.strokeStyle = `rgba(125, 211, 252, ${(a * 0.32).toFixed(3)})`;
-    ctx.lineWidth = w * 5.6;
+    // 4-pass electric storm bolt: deep cobalt-violet outer aura -> electric cyan corona -> ice sky -> pure incandescent white core
+    // Guaranteed vivid contrast over BOTH midnight dark and atmospheric daylight!
+    ctx.strokeStyle = `rgba(59, 130, 246, ${(a * 0.44).toFixed(3)})`;
+    ctx.lineWidth = w * 8.4;
     ctx.stroke();
 
-    ctx.strokeStyle = `rgba(207, 240, 255, ${(a * 0.84).toFixed(3)})`;
-    ctx.lineWidth = w * 2.25;
+    ctx.strokeStyle = `rgba(56, 189, 248, ${(a * 0.68).toFixed(3)})`;
+    ctx.lineWidth = w * 4.2;
     ctx.stroke();
 
-    ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, a * 1.12).toFixed(3)})`;
-    ctx.lineWidth = Math.max(0.65, w);
+    ctx.strokeStyle = `rgba(191, 219, 254, ${(a * 0.92).toFixed(3)})`;
+    ctx.lineWidth = w * 2.1;
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, a * 1.15).toFixed(3)})`;
+    ctx.lineWidth = Math.max(0.75, w);
     ctx.stroke();
   }
 
@@ -275,10 +281,11 @@ function paintBloomBitmapOnce(canvas: HTMLCanvasElement) {
   if (!ctx) return;
   const c = BLOOM_BITMAP_SIZE * 0.5;
   const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
-  grad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-  grad.addColorStop(0.48, 'rgba(248, 250, 252, 0.88)');
-  grad.addColorStop(0.78, 'rgba(219, 234, 254, 0.44)');
-  grad.addColorStop(1, 'rgba(248, 250, 252, 0)');
+  // Cool electric sky-indigo daylight dawn wave (never harsh blinding flat white!)
+  grad.addColorStop(0, 'rgba(232, 242, 255, 0.94)');
+  grad.addColorStop(0.45, 'rgba(204, 222, 250, 0.84)');
+  grad.addColorStop(0.76, 'rgba(165, 180, 252, 0.42)');
+  grad.addColorStop(1, 'rgba(220, 229, 244, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, BLOOM_BITMAP_SIZE, BLOOM_BITMAP_SIZE);
 }
@@ -407,8 +414,8 @@ export default function ThemeTransitionOverlay({
       const flipY = i % 3 === 0 ? -1 : 1;
       const rot0 = (Math.random() - 0.5) * 28;
       const drift = (i % 2 === 0 ? 1 : -1) * (8 + Math.random() * 9);
-      const alpha = (isHaze ? 0.68 + Math.random() * 0.16 : 0.58 + Math.random() * 0.22).toFixed(3);
-      const delayMs = isHaze ? (i % 3) * 35 : 55 + (i % 4) * 45;
+      const alpha = (isHaze ? 0.82 + Math.random() * 0.14 : 0.78 + Math.random() * 0.18).toFixed(3);
+      const delayMs = isHaze ? (i % 3) * 25 : 30 + (i % 4) * 35;
       const spriteList = isHaze ? PREBAKED_SMOKE_HAZE : PREBAKED_SMOKE_DETAIL;
 
       return {
@@ -542,9 +549,9 @@ export default function ThemeTransitionOverlay({
       paintSmokeEmbersOnce(embersCanvasRef.current, W, H, isMobile);
     }
 
-    // Commit dark tokens cleanly at 320ms right as the midnight smoke veil crosses twilight -> text glides seamlessly into crisp white!
-    const commitTimer = window.setTimeout(() => commitRef.current('dark'), 320);
-    const doneTimer = window.setTimeout(() => completeRef.current(), 1480);
+    // Commit dark tokens at 520ms AFTER the silky dark smoke billows visibly surge across Light Mode!
+    const commitTimer = window.setTimeout(() => commitRef.current('dark'), 520);
+    const doneTimer = window.setTimeout(() => completeRef.current(), 1500);
     return () => {
       window.clearTimeout(commitTimer);
       window.clearTimeout(doneTimer);
@@ -562,6 +569,12 @@ export default function ThemeTransitionOverlay({
     >
       {transition.direction === 'to-light' ? (
         <>
+          {/* Expanding daylight dawn bloom underneath so electric bolts crackle vividly OVER the brightening sky! */}
+          <canvas
+            ref={bloomCanvasRef}
+            style={radialWaveStyle}
+            className="theme-bloom-canvas block"
+          />
           <canvas
             ref={primaryBoltRef}
             className="theme-bolt-primary absolute inset-0 block h-full w-full"
@@ -569,11 +582,6 @@ export default function ThemeTransitionOverlay({
           <canvas
             ref={restrikeBoltRef}
             className="theme-bolt-restrike absolute inset-0 block h-full w-full"
-          />
-          <canvas
-            ref={bloomCanvasRef}
-            style={radialWaveStyle}
-            className="theme-bloom-canvas block"
           />
         </>
       ) : (

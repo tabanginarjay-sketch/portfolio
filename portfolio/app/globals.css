@@ -757,41 +757,52 @@ html.theme-transitioning button {
 }
 
 /* ========================================================================= */
-/* LIGHT MODE THEME SYSTEM (Editorial High-Contrast Clean Luxury Look)       */
+/* LIGHT MODE THEME SYSTEM (Atmospheric Architectural Cyber-Daylight Look)   */
 /* ========================================================================= */
 html.light,
 .light-theme {
-  --background: #f8fafc;
-  --foreground: #111111;
-  background-color: #f8fafc !important;
-  color: #111111 !important;
+  --background: #dce5f4;
+  --foreground: #0b1120;
+  background-color: #dce5f4 !important;
+  color: #0b1120 !important;
   color-scheme: light;
 }
 
 html.light body,
-.light-theme body,
-.light-theme {
-  background-color: #f8fafc !important;
-  color: #111111 !important;
+.light-theme body {
+  background-color: #dce5f4 !important;
+  color: #0b1120 !important;
+}
+
+/* Layered atmospheric studio canvas in Light Mode (cool slate-indigo daylight — never blinding flat white!) */
+#portfolio-stage.light-theme,
+html.light #portfolio-stage {
+  background-color: #dce5f4 !important;
+  background-image:
+    radial-gradient(ellipse 84% 52% at 14% 5%, rgba(59, 130, 246, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 76% 48% at 86% 10%, rgba(124, 58, 237, 0.2) 0%, transparent 60%),
+    radial-gradient(ellipse 72% 44% at 50% 42%, rgba(255, 255, 255, 0.5) 0%, transparent 72%),
+    linear-gradient(180deg, #d5e1f4 0%, #dfe7f6 34%, #d7e1f2 70%, #cedaef 100%) !important;
+  color: #0b1120 !important;
 }
 
 /* Scrollbars in Light Mode */
 html.light ::-webkit-scrollbar-track,
 .light-theme ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #d5e0f2;
 }
 
 html.light ::-webkit-scrollbar-thumb,
 .light-theme ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #94a3c4;
 }
 
 html.light ::-webkit-scrollbar-thumb:hover,
 .light-theme ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #6366f1;
 }
 
-/* Base section backgrounds stay translucent so z-[2] background transitions shine behind content */
+/* Base section backgrounds stay translucent so z-[1]/[3] cyber atmosphere & z-[12] transitions shine behind content */
 html.light section,
 .light-theme section {
   background-color: transparent !important;
@@ -806,19 +817,21 @@ html.light .bg-\[\#06070D\],
 .light-theme .bg-\[\#000000\],
 .light-theme .bg-\[\#050505\],
 .light-theme .bg-\[\#06070D\] {
-  background-color: #f4f6fb !important;
+  background-color: #dce5f4 !important;
 }
 
-/* All dark cards (Clean white surface, subtle indigo border, soft shadow) */
+/* All dark cards (Crisp floating porcelain-white surface with cool indigo edge & architectural depth shadow) */
 html.light [class*="bg-zinc-950"],
 html.light [class*="bg-\[\#0B0E1A\]"],
 html.light [class*="bg-\[\#0C1020\]"],
 .light-theme [class*="bg-zinc-950"],
 .light-theme [class*="bg-\[\#0B0E1A\]"],
 .light-theme [class*="bg-\[\#0C1020\]"] {
-  background-color: #ffffff !important;
-  box-shadow: 0 8px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  border-color: #e2e8f0 !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  box-shadow:
+    0 14px 36px -14px rgba(30, 41, 89, 0.16),
+    0 3px 10px -2px rgba(79, 70, 229, 0.08);
+  border-color: rgba(99, 102, 241, 0.22) !important;
 }
 
 html.light [class*="bg-zinc-950"]:hover,
@@ -827,15 +840,18 @@ html.light [class*="bg-\[\#0C1020\]"]:hover,
 .light-theme [class*="bg-zinc-950"]:hover,
 .light-theme [class*="bg-\[\#0B0E1A\]"]:hover,
 .light-theme [class*="bg-\[\#0C1020\]"]:hover {
-  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.14), 0 4px 14px -2px rgba(99, 102, 241, 0.14);
+  box-shadow:
+    0 20px 44px -14px rgba(30, 41, 89, 0.22),
+    0 6px 18px -4px rgba(79, 70, 229, 0.18);
+  border-color: rgba(79, 70, 229, 0.45) !important;
 }
 
-/* All secondary badges, pills, and small controls */
+/* All secondary badges, pills, and small controls (distinct cool-indigo surface, zero white-on-white!) */
 html.light [class*="bg-zinc-900"],
 .light-theme [class*="bg-zinc-900"] {
-  background-color: #f1f5f9 !important;
-  color: #1f2937 !important;
-  border-color: #cbd5e1 !important;
+  background-color: #e8eefb !important;
+  color: #1e293b !important;
+  border-color: rgba(99, 102, 241, 0.24) !important;
 }
 
 html.light .bg-white\/\[0\.025\],
@@ -844,8 +860,8 @@ html.light .bg-white\/10,
 .light-theme .bg-white\/\[0\.025\],
 .light-theme .bg-white\/5,
 .light-theme .bg-white\/10 {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+  background-color: #eef3fc !important;
+  border-color: rgba(99, 102, 241, 0.2) !important;
 }
 
 /* Hover adjustments */
@@ -853,10 +869,10 @@ html.light [class*="hover:bg-zinc-900"]:hover,
 .light-theme [class*="hover:bg-zinc-900"]:hover,
 html.light [class*="hover:bg-zinc-800"]:hover,
 .light-theme [class*="hover:bg-zinc-800"]:hover {
-  background-color: #e2e8f0 !important;
+  background-color: #dbe4f7 !important;
 }
 
-/* High-Contrast Light Mode Typography (Headings #111111, Body #333333, Secondary #4b5563) */
+/* High-Contrast Light Mode Typography (Midnight Slate #0b1120, Body #273549, Secondary #475569) */
 html.light h1,
 html.light h2,
 html.light h3,
@@ -867,17 +883,17 @@ html.light .text-white,
 .light-theme h3,
 .light-theme h4,
 .light-theme .text-white {
-  color: #111111 !important;
+  color: #0b1120 !important;
 }
 
 html.light .text-zinc-100,
 .light-theme .text-zinc-100 {
-  color: #111111 !important;
+  color: #0f172a !important;
 }
 
 html.light .text-zinc-200,
 .light-theme .text-zinc-200 {
-  color: #222222 !important;
+  color: #1e293b !important;
 }
 
 html.light .text-zinc-300,
@@ -886,22 +902,22 @@ html.light .text-zinc-300\/90,
 .light-theme .text-zinc-300,
 .light-theme .text-zinc-300\/85,
 .light-theme .text-zinc-300\/90 {
-  color: #333333 !important;
+  color: #273549 !important;
 }
 
 html.light .text-zinc-400,
 .light-theme .text-zinc-400 {
-  color: #4b5563 !important;
+  color: #475569 !important;
 }
 
 html.light .text-zinc-500,
 .light-theme .text-zinc-500 {
-  color: #52525b !important;
+  color: #475569 !important;
 }
 
 html.light .text-zinc-600,
 .light-theme .text-zinc-600 {
-  color: #52525b !important;
+  color: #475569 !important;
 }
 
 /* High contrast accent typography in Light Mode */
@@ -909,7 +925,7 @@ html.light [class*="text-cyan-300"],
 .light-theme [class*="text-cyan-300"],
 html.light [class*="text-cyan-400"],
 .light-theme [class*="text-cyan-400"] {
-  color: #0284c7 !important;
+  color: #0369a1 !important;
 }
 
 html.light [class*="text-amber-300"],
@@ -921,16 +937,16 @@ html.light [class*="text-amber-400"],
 
 html.light [class*="text-purple-400"],
 .light-theme [class*="text-purple-400"] {
-  color: #7e22ce !important;
+  color: #6d28d9 !important;
 }
 
 /* Hover text adjustments */
 html.light .hover\:text-white:hover,
 .light-theme .hover\:text-white:hover {
-  color: #111111 !important;
+  color: #0b1120 !important;
 }
 
-/* CRITICAL: Keep buttons with coral or LinkedIn blue background text pure white! */
+/* CRITICAL: Keep buttons with gradient, coral, or LinkedIn blue background text pure white! */
 html.light a.bg-gradient-to-r,
 html.light button.bg-gradient-to-r,
 html.light .bg-\[\#FF5A5F\],
@@ -955,18 +971,20 @@ html.light [class*="border-zinc-700"],
 .light-theme [class*="border-zinc-800"],
 .light-theme [class*="border-zinc-900"],
 .light-theme [class*="border-zinc-700"] {
-  border-color: #e2e8f0 !important;
+  border-color: rgba(99, 102, 241, 0.22) !important;
 }
 
+html.light .border-white\/8,
 html.light .border-white\/10,
 html.light .border-white\/15,
 html.light .border-white\/20,
 html.light .border-white\/30,
+.light-theme .border-white\/8,
 .light-theme .border-white\/10,
 .light-theme .border-white\/15,
 .light-theme .border-white\/20,
 .light-theme .border-white\/30 {
-  border-color: rgba(15, 23, 42, 0.12) !important;
+  border-color: rgba(51, 65, 115, 0.16) !important;
 }
 
 /* Inputs & Form controls in Light Mode */
@@ -976,120 +994,139 @@ html.light select,
 .light-theme input,
 .light-theme textarea,
 .light-theme select {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+  background-color: #f3f6fd !important;
+  color: #0b1120 !important;
+  border-color: rgba(99, 102, 241, 0.26) !important;
 }
 
 html.light input::placeholder,
 html.light textarea::placeholder,
 .light-theme input::placeholder,
 .light-theme textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 
 /* Modals & Backdrops in Light Mode */
+html.light .bg-black\/75,
 html.light .bg-black\/80,
 html.light .bg-black\/85,
 html.light .bg-black\/90,
+.light-theme .bg-black\/75,
 .light-theme .bg-black\/80,
 .light-theme .bg-black\/85,
 .light-theme .bg-black\/90 {
-  background-color: rgba(15, 23, 42, 0.45) !important;
+  background-color: rgba(15, 23, 42, 0.52) !important;
 }
 
 /* Navigation Drawer in Light Mode */
 html.light .bg-zinc-950\/95,
 .light-theme .bg-zinc-950\/95 {
-  background-color: #ffffff !important;
+  background-color: #f4f7fe !important;
 }
 
-/* Smoke Atmosphere in Light Mode (Pre-baked graphite sprites inside SmokeAtmosphere canvas — ZERO CSS filter/blend GPU lag!) */
+/* Smoke Atmosphere Edge Feathering (pure CSS mask — ZERO opaque edge boxes blocking z-[12] transitions!) */
+.smoke-atmosphere-container {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 14%,
+    #000000 32%,
+    #000000 72%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 14%,
+    #000000 32%,
+    #000000 72%,
+    transparent 100%
+  );
+}
+
 html.light .smoke-canvas,
 .light-theme .smoke-canvas {
-  opacity: 0.92;
+  opacity: 0.96;
 }
 
-html.light .smoke-vignette-top,
-.light-theme .smoke-vignette-top {
-  background: linear-gradient(to bottom, #f8fafc, transparent) !important;
+/* Subtle Electric Cobalt & Violet Hero Atmosphere Tint (matches Dark & Light identity!) */
+.smoke-tint {
+  background:
+    radial-gradient(ellipse 46% 62% at 14% 52%, rgba(56, 189, 248, 0.14), transparent 72%),
+    radial-gradient(ellipse 46% 62% at 86% 52%, rgba(139, 92, 246, 0.14), transparent 72%);
 }
 
-html.light .smoke-vignette-bottom,
-.light-theme .smoke-vignette-bottom {
-  background: linear-gradient(to top, #f8fafc, rgba(248, 250, 252, 0.7), transparent) !important;
-}
-
-html.light .smoke-vignette-left,
-.light-theme .smoke-vignette-left {
-  background: linear-gradient(to right, #f8fafc, transparent) !important;
-}
-
-html.light .smoke-vignette-right,
-.light-theme .smoke-vignette-right {
-  background: linear-gradient(to left, #f8fafc, transparent) !important;
+html.light .smoke-tint,
+.light-theme .smoke-tint {
+  background:
+    radial-gradient(ellipse 48% 64% at 14% 48%, rgba(37, 99, 235, 0.16), transparent 72%),
+    radial-gradient(ellipse 48% 64% at 86% 48%, rgba(124, 58, 237, 0.14), transparent 72%);
 }
 
 /* Vignette Gradients Across the Page */
 html.light .bg-gradient-to-t.from-black,
 .light-theme .bg-gradient-to-t.from-black {
-  background-image: linear-gradient(to top, #f8fafc, transparent) !important;
+  background-image: linear-gradient(to top, #dce5f4, transparent) !important;
 }
 
 html.light .bg-gradient-to-b.from-black,
 .light-theme .bg-gradient-to-b.from-black {
-  background-image: linear-gradient(to bottom, #f8fafc, transparent) !important;
+  background-image: linear-gradient(to bottom, #dce5f4, transparent) !important;
 }
 
 /* Status Badges */
 html.light .text-emerald-400,
 .light-theme .text-emerald-400 {
-  color: #059669 !important;
+  color: #047857 !important;
 }
 
 html.light .bg-emerald-500\/10,
+html.light .bg-emerald-500\/12,
 html.light .bg-emerald-500\/15,
 .light-theme .bg-emerald-500\/10,
+.light-theme .bg-emerald-500\/12,
 .light-theme .bg-emerald-500\/15 {
-  background-color: rgba(16, 185, 129, 0.12) !important;
-  border-color: rgba(16, 185, 129, 0.3) !important;
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(5, 150, 105, 0.32) !important;
 }
 
 /* Back to Top Button in Light Mode */
 html.light .back-to-top-btn,
 .light-theme .back-to-top-btn {
-  background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(99, 102, 241, 0.28) !important;
   color: #0f172a !important;
-  box-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.12), 0 4px 6px -2px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 12px 28px -4px rgba(30, 41, 89, 0.18), 0 4px 10px -2px rgba(79, 70, 229, 0.1) !important;
 }
 
 html.light .back-to-top-btn:hover,
 .light-theme .back-to-top-btn:hover {
-  border-color: #6366f1 !important;
-  color: #4f46e5 !important;
-  box-shadow: 0 12px 30px -3px rgba(99, 102, 241, 0.25) !important;
+  border-color: #4f46e5 !important;
+  color: #4338ca !important;
+  box-shadow: 0 14px 32px -4px rgba(79, 70, 229, 0.28) !important;
 }
 
 html.light .back-to-top-btn circle.stroke-white\/10,
 .light-theme .back-to-top-btn circle.stroke-white\/10 {
-  stroke: rgba(15, 23, 42, 0.12) !important;
+  stroke: rgba(79, 70, 229, 0.18) !important;
 }
 
 /* Scroll-Following Floating Nav Dock in Light Mode */
 html.light .floating-nav-dock,
 .light-theme .floating-nav-dock {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-color: rgba(203, 213, 225, 0.95) !important;
-  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(99, 102, 241, 0.28) !important;
+  box-shadow:
+    0 14px 32px -6px rgba(30, 41, 89, 0.2),
+    0 4px 12px -2px rgba(79, 70, 229, 0.12) !important;
 }
 
 html.light .floating-dock-icon-btn,
 html.light .floating-dock-theme-btn,
 .light-theme .floating-dock-icon-btn,
 .light-theme .floating-dock-theme-btn {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
+  background-color: #eef3fc !important;
+  border-color: rgba(99, 102, 241, 0.24) !important;
   color: #0f172a !important;
 }
 
@@ -1097,28 +1134,28 @@ html.light .floating-dock-icon-btn:hover,
 html.light .floating-dock-theme-btn:hover,
 .light-theme .floating-dock-icon-btn:hover,
 .light-theme .floating-dock-theme-btn:hover {
-  background-color: #f1f5f9 !important;
-  border-color: rgba(8, 145, 178, 0.55) !important;
+  background-color: #e0e9fb !important;
+  border-color: rgba(79, 70, 229, 0.55) !important;
   color: #0f172a !important;
 }
 
 html.light .floating-dock-divider,
 .light-theme .floating-dock-divider {
-  background-color: rgba(15, 23, 42, 0.14) !important;
+  background-color: rgba(51, 65, 115, 0.2) !important;
 }
 
 html.light .floating-dock-menu-btn,
 .light-theme .floating-dock-menu-btn {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
+  background-color: #eef3fc !important;
+  border-color: rgba(99, 102, 241, 0.24) !important;
   color: #0f172a !important;
 }
 
 html.light .floating-dock-menu-btn:hover,
 .light-theme .floating-dock-menu-btn:hover {
-  background-color: rgba(99, 102, 241, 0.1) !important;
-  border-color: rgba(99, 102, 241, 0.6) !important;
-  color: #4f46e5 !important;
+  background-color: rgba(79, 70, 229, 0.14) !important;
+  border-color: rgba(79, 70, 229, 0.6) !important;
+  color: #4338ca !important;
 }
 
 /* ========================================================================= */
@@ -1740,13 +1777,15 @@ html.light .boot-panel .bg-zinc-900,
 html.light .cyber-grid-plane,
 .light-theme .cyber-grid-plane {
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(2, 132, 199, 0.068) 1px, transparent 1px);
+    linear-gradient(to right, rgba(37, 99, 235, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 58, 237, 0.14) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 84% 78% at 50% 42%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.52) 64%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 42%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.52) 64%, transparent 100%);
 }
 
 html.light .cyber-section-charcoal,
 .light-theme .cyber-section-charcoal {
-  background-color: rgba(241, 245, 249, 0.28) !important;
+  background-color: rgba(209, 221, 242, 0.34) !important;
 }
 
 html.light .cyber-section-black,
@@ -1757,16 +1796,16 @@ html.light .cyber-section-black,
 /* Drawer theme switcher button contrast in Light Mode */
 html.light .bg-zinc-800,
 .light-theme .bg-zinc-800 {
-  background-color: #e2e8f0 !important;
-  color: #111111 !important;
+  background-color: #dbe4f7 !important;
+  color: #0b1120 !important;
 }
 
 html.light .cyber-mouse-spotlight,
 .light-theme .cyber-mouse-spotlight {
   background: radial-gradient(
     circle at center,
-    rgba(59, 130, 246, 0.08) 0%,
-    rgba(139, 92, 246, 0.055) 38%,
+    rgba(37, 99, 235, 0.18) 0%,
+    rgba(124, 58, 237, 0.12) 38%,
     transparent 70%
   );
   mix-blend-mode: normal;
@@ -1966,33 +2005,33 @@ html.light .theme-bg-fx-layer,
 
 @keyframes themeBoltPrimary {
   0% { opacity: 0; }
-  5% { opacity: 1; }
-  16% { opacity: 0.84; }
+  4% { opacity: 1; }
+  16% { opacity: 0.86; }
   26% { opacity: 1; }
-  40% { opacity: 0.88; }
-  48% { opacity: 0.96; }
-  72% { opacity: 0; }
+  42% { opacity: 0.9; }
+  54% { opacity: 0.98; }
+  78% { opacity: 0; }
   100% { opacity: 0; }
 }
 
 @keyframes themeBoltRestrike {
-  0%, 20% { opacity: 0; }
-  28% { opacity: 0.86; }
-  44% { opacity: 0.42; }
-  62%, 100% { opacity: 0; }
+  0%, 18% { opacity: 0; }
+  28% { opacity: 0.94; }
+  46% { opacity: 0.54; }
+  72%, 100% { opacity: 0; }
 }
 
 @keyframes themeBloomExpand {
-  0%, 28% {
+  0%, 32% {
     opacity: 0;
-    transform: translate3d(var(--bx), var(--by), 0) scale(0.4);
+    transform: translate3d(var(--bx), var(--by), 0) scale(0.36);
   }
-  52% {
-    opacity: 0.94;
+  56% {
+    opacity: 0.92;
     transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-mid));
   }
-  68% {
-    opacity: 0.9;
+  74% {
+    opacity: 0.86;
     transform: translate3d(var(--bx), var(--by), 0) scale(var(--bscale-max));
   }
   100% {
@@ -2001,11 +2040,11 @@ html.light .theme-bg-fx-layer,
   }
 }
 
+/* Midnight veil swells AFTER the dark volumetric smoke rolls across the Light Mode sky! */
 @keyframes themeSmokeHaze {
-  0% { opacity: 0; }
-  22% { opacity: 0.78; }
-  36% { opacity: 0.98; }
-  54% { opacity: 0.92; }
+  0%, 16% { opacity: 0; }
+  40% { opacity: 0.92; }
+  62% { opacity: 0.9; }
   100% { opacity: 0; }
 }
 
@@ -2028,20 +2067,21 @@ html.light .theme-bg-fx-layer,
   }
 }
 
+/* Silky volumetric smoke billows surge unmistakably over Light Mode from 0% -> 48%, then drift away */
 @keyframes themeSmokeWisp {
   0% {
     opacity: 0;
     transform: translate3d(var(--sx), var(--sy), 0) rotate(var(--r0)) scale(var(--fx0), var(--fy0));
   }
-  26% {
+  18% {
     opacity: var(--op);
   }
-  52% {
+  54% {
     opacity: var(--op);
     transform: translate3d(var(--mx), var(--my), 0) rotate(var(--r1)) scale(var(--fx1), var(--fy1));
   }
   78% {
-    opacity: calc(var(--op) * 0.42);
+    opacity: calc(var(--op) * 0.48);
   }
   100% {
     opacity: 0;
@@ -2050,20 +2090,20 @@ html.light .theme-bg-fx-layer,
 }
 
 @keyframes themeSmokeEmbers {
-  0%, 18% {
+  0%, 24% {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.98);
+    transform: translate3d(0, 20px, 0) scale(0.98);
   }
-  48% {
-    opacity: 0.85;
+  50% {
+    opacity: 0.95;
     transform: translate3d(0, 0px, 0) scale(1);
   }
-  78% {
-    opacity: 0.55;
+  80% {
+    opacity: 0.62;
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -28px, 0) scale(1.03);
+    transform: translate3d(0, -30px, 0) scale(1.04);
   }
 }
 
@@ -2368,36 +2408,42 @@ html.theme-fx-active .timeline-node-current::after {
   background-color: #38BDF8 !important;
 }
 
-/* Light-mode refinements for the new Interactive Portfolio surfaces */
+/* Light-mode refinements for the Interactive Portfolio surfaces */
 html.light .ip-hero-wordmark {
-  color: rgba(15, 23, 42, 0.92) !important;
+  color: #0b1120 !important;
 }
 
 html.light .ip-gradient-text,
 html.light .ip-number-gradient,
 .light-theme .ip-gradient-text,
 .light-theme .ip-number-gradient {
+  background-image: linear-gradient(115deg, #1d4ed8 0%, #4f46e5 52%, #7c3aed 100%) !important;
   -webkit-text-fill-color: transparent !important;
   color: transparent !important;
 }
 
 html.light .ip-glass-card,
 .light-theme .ip-glass-card {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-  border-color: rgba(99, 102, 241, 0.18) !important;
-  box-shadow: 0 14px 36px -18px rgba(30, 41, 59, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(99, 102, 241, 0.24) !important;
+  box-shadow:
+    0 16px 38px -16px rgba(30, 41, 89, 0.18),
+    0 3px 10px -2px rgba(79, 70, 229, 0.08) !important;
 }
 
 html.light .ip-glass-card:hover,
 .light-theme .ip-glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.45) !important;
+  border-color: rgba(79, 70, 229, 0.5) !important;
+  box-shadow:
+    0 22px 46px -16px rgba(30, 41, 89, 0.24),
+    0 6px 18px -4px rgba(79, 70, 229, 0.16) !important;
 }
 
 html.light .ip-services-sheet,
 .light-theme .ip-services-sheet {
-  background-color: #ffffff !important;
-  border-color: rgba(99, 102, 241, 0.18) !important;
-  box-shadow: 0 24px 64px -22px rgba(15, 23, 42, 0.14) !important;
+  background-color: rgba(244, 248, 255, 0.94) !important;
+  border-color: rgba(99, 102, 241, 0.24) !important;
+  box-shadow: 0 24px 64px -22px rgba(30, 41, 89, 0.16) !important;
 }
 
 /* Readable indigo / sky / violet ink on Light Mode surfaces */
@@ -2405,7 +2451,7 @@ html.light .text-sky-300,
 html.light .text-sky-400,
 .light-theme .text-sky-300,
 .light-theme .text-sky-400 {
-  color: #0369a1 !important;
+  color: #1d4ed8 !important;
 }
 
 html.light .text-indigo-300,
@@ -2422,7 +2468,7 @@ html.light .text-violet-400,
   color: #6d28d9 !important;
 }
 
-/* Protect white/sky HUD overlays sitting directly over dark photos in Light Mode */
+/* Protect dark-surface HUD badges, hover pills & modal close buttons in Light Mode */
 html.light .ip-portrait-hud,
 html.light .ip-portrait-hud span,
 .light-theme .ip-portrait-hud,
@@ -2460,7 +2506,30 @@ html.light .edit-category-badge,
 .light-theme .edit-category-badge,
 html.light .cert-badge-pill,
 .light-theme .cert-badge-pill {
+  background-color: rgba(11, 17, 32, 0.9) !important;
+  border-color: rgba(129, 140, 248, 0.4) !important;
   color: #7dd3fc !important;
+}
+
+html.light .project-preview-pill,
+.light-theme .project-preview-pill,
+html.light .project-preview-pill span,
+.light-theme .project-preview-pill span {
+  background-color: rgba(11, 17, 32, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+html.light .project-preview-pill svg,
+.light-theme .project-preview-pill svg {
+  color: #38bdf8 !important;
+}
+
+html.light .modal-close-dark-btn,
+.light-theme .modal-close-dark-btn {
+  background-color: rgba(11, 17, 32, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
 }
 
 /* Disable CSS smooth scroll when custom 60fps inertial scroll engine is active so they never fight */
@@ -2468,25 +2537,49 @@ html.inertial-scroll-active {
   scroll-behavior: auto !important;
 }
 
-/* Video-matched physical curtain sheet slide-overs (must stay opaque in BOTH Dark & Light Mode!) */
+/* Video-matched physical curtain sheets: richly toned architectural layers that turn translucent during z-[12] transitions! */
 .ip-curtain-services {
   background-color: #f4f6fb !important;
   color: #0f172a;
+  transition: background-color 280ms ease;
 }
 
 html.light .ip-curtain-services,
 .light-theme .ip-curtain-services {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
+  background-color: rgba(232, 239, 252, 0.86) !important;
+  background-image:
+    radial-gradient(ellipse 76% 42% at 50% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 66%),
+    linear-gradient(180deg, rgba(240, 245, 255, 0.9) 0%, rgba(226, 235, 251, 0.84) 100%) !important;
+  color: #0b1120 !important;
 }
 
 .ip-curtain-projects {
   background-color: #06070d !important;
+  transition: background-color 280ms ease;
 }
 
 html.light .ip-curtain-projects,
 .light-theme .ip-curtain-projects {
-  background-color: #eef2fa !important;
+  background-color: rgba(203, 215, 238, 0.9) !important;
+  background-image:
+    radial-gradient(ellipse 78% 45% at 50% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(212, 223, 243, 0.92) 0%, rgba(200, 213, 237, 0.88) 100%) !important;
+}
+
+/* Open curtains to soft translucency during the 1.4s Lightning/Smoke transition so z-[12] FX sweep visibly BEHIND every section! */
+html.theme-fx-active .ip-curtain-services {
+  background-color: rgba(244, 248, 255, 0.34) !important;
+  background-image: none !important;
+}
+
+html.theme-fx-active .ip-curtain-projects {
+  background-color: rgba(15, 23, 42, 0.24) !important;
+  background-image: none !important;
+}
+
+html.light.theme-fx-active .ip-curtain-projects {
+  background-color: rgba(203, 215, 238, 0.32) !important;
+  background-image: none !important;
 }
 
 /* Keep sticky deck project cards opaque solid surfaces so covered cards never bleed through! */

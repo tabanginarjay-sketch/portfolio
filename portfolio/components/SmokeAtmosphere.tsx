@@ -96,14 +96,14 @@ export default function SmokeAtmosphere() {
     };
 
     // Dark Mode uses original silky photographic tendrils (screen blend);
-    // Light Mode uses offline pre-baked 640px true-alpha graphite WebP sprites (0 CSS filter, 0 runtime pixel processing!)
+    // Light Mode uses silky volumetric graphite-indigo photographic smoke wisps (0 CSS filter, 0 runtime pixel processing!)
     const darkImages = ['/images/smoke-tendril-1.png', '/images/smoke-tendril-2.png'].map((src) => {
       const img = new Image();
       img.decoding = 'async';
       img.src = src;
       return img;
     });
-    const lightImages = ['/images/smoke-light-1.webp', '/images/smoke-light-2.webp'].map((src) => {
+    const lightImages = ['/images/smoke-vol-detail-1.webp?v=3', '/images/smoke-vol-detail-2.webp?v=3'].map((src) => {
       const img = new Image();
       img.decoding = 'async';
       img.src = src;
@@ -139,10 +139,10 @@ export default function SmokeAtmosphere() {
       }
 
       ctx.clearRect(0, 0, width, height);
-      // Dark mode: pure photographic screen blend; Light mode: pre-baked alpha graphite source-over (ZERO CSS filter!)
+      // Dark mode: pure photographic screen blend; Light mode: silky volumetric slate-indigo wisps (ZERO CSS filter!)
       ctx.globalCompositeOperation = isLightMode ? 'source-over' : 'screen';
       const activeSet = isLightMode ? lightImages : darkImages;
-      const alphaBoost = isLightMode ? 0.88 : 1;
+      const alphaBoost = isLightMode ? 1.55 : 1;
 
       const drawCount = Math.min(ribbons.length, activeRibbonCount);
       for (let i = 0; i < drawCount; i++) {
@@ -309,22 +309,13 @@ export default function SmokeAtmosphere() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full h-full block opacity-90 smoke-canvas"
+        className="w-full h-full block opacity-95 smoke-canvas"
       />
-      {/* Ultra-lightweight static cyan/coral ambient tint (ZERO mix-blend-mode GPU readback!) */}
+      {/* Ultra-lightweight static electric cobalt & violet ambient tint (ZERO mix-blend-mode GPU readback & ZERO opaque edge blockers!) */}
       <div
         aria-hidden="true"
         className="smoke-tint pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 46% 62% at 14% 52%, rgba(34, 211, 238, 0.14), transparent 72%), radial-gradient(ellipse 46% 62% at 86% 52%, rgba(255, 90, 95, 0.12), transparent 72%)',
-        }}
       />
-      {/* Seamless 4-edge vignette fade into canvas */}
-      <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black to-transparent pointer-events-none smoke-vignette-top" />
-      <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black via-black/70 to-transparent pointer-events-none smoke-vignette-bottom" />
-      <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-black to-transparent pointer-events-none smoke-vignette-left" />
-      <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-black to-transparent pointer-events-none smoke-vignette-right" />
     </div>
   );
 }

@@ -866,7 +866,7 @@ export default function InteractivePortrait({
         aria-hidden="true"
         className={`pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full ${
           isLight
-            ? 'bg-[radial-gradient(circle_at_50%_48%,rgba(59,130,246,0.16)_0%,rgba(99,102,241,0.1)_42%,transparent_72%)]'
+            ? 'bg-[radial-gradient(circle_at_50%_48%,rgba(59,130,246,0.24)_0%,rgba(124,58,237,0.16)_44%,transparent_72%)]'
             : 'bg-[radial-gradient(circle_at_50%_48%,rgba(59,130,246,0.24)_0%,rgba(99,102,241,0.16)_42%,transparent_72%)]'
         }`}
       />
@@ -1022,7 +1022,7 @@ export default function InteractivePortrait({
       <div
         className={`mt-2.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[10.5px] sm:text-[11px] font-mono tracking-wide transition-colors ${
           isLight
-            ? 'bg-white/95 border-slate-200/95 text-slate-700 shadow-xs'
+            ? 'bg-white/95 border-indigo-200/90 text-slate-800 shadow-[0_8px_20px_-8px_rgba(30,41,89,0.22)]'
             : 'bg-[#0B0E1A]/92 border-white/14 text-zinc-200'
         }`}
       >

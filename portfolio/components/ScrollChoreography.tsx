@@ -312,20 +312,20 @@ export function DualScrollMarquee({
       ref={wrapRef}
       aria-label="Scroll-linked certificates and works showcase"
       className={`showcase-marquee-wrap relative z-20 w-full py-8 sm:py-11 overflow-hidden space-y-6 sm:space-y-8 border-y ${
-        isLight ? 'border-slate-200/90' : 'border-white/8'
+        isLight ? 'border-indigo-300/45 bg-white/25' : 'border-white/8'
       }`}
     >
       {/* Edge soft fades */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-28 bg-gradient-to-r ${
-          isLight ? 'from-[#F4F6FB] to-transparent' : 'from-[#06070D] to-transparent'
+          isLight ? 'from-[#DCE5F4] to-transparent' : 'from-[#06070D] to-transparent'
         }`}
       />
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-28 bg-gradient-to-l ${
-          isLight ? 'from-[#F4F6FB] to-transparent' : 'from-[#06070D] to-transparent'
+          isLight ? 'from-[#DCE5F4] to-transparent' : 'from-[#06070D] to-transparent'
         }`}
       />
 
@@ -734,7 +734,7 @@ export function ScrollFocusServiceRow({
   return (
     <div
       ref={rowRef}
-      className="group py-8 sm:py-11 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start transition-colors hover:bg-indigo-50/55 -mx-3 px-3 sm:-mx-5 sm:px-5 rounded-2xl will-change-transform"
+      className="group py-8 sm:py-11 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start transition-all hover:bg-white/80 hover:shadow-[0_14px_34px_-18px_rgba(30,41,89,0.2)] -mx-3 px-3 sm:-mx-5 sm:px-5 rounded-2xl will-change-transform"
     >
       <div className="md:col-span-2 flex items-center gap-3">
         <span className="ip-number-gradient font-display text-5xl sm:text-6xl lg:text-[68px] font-bold tracking-tight leading-none tabular-nums">
@@ -756,7 +756,7 @@ export function ScrollFocusServiceRow({
         {capabilities.map((cap) => (
           <span
             key={cap}
-            className="px-3 py-1 rounded-full bg-slate-100 group-hover:bg-white border border-slate-200/90 text-[11px] font-semibold text-slate-700"
+            className="px-3 py-1 rounded-full bg-indigo-50/90 group-hover:bg-white border border-indigo-200/80 text-[11px] font-semibold text-indigo-900"
           >
             {cap}
           </span>
@@ -959,7 +959,7 @@ export function StickyProjectStack({
                       className="object-cover object-top group-hover:scale-[1.035] transition-transform duration-500"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 text-white text-[11px] font-semibold border border-white/20">
+                      <span className="project-preview-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 text-white text-[11px] font-semibold border border-white/20">
                         <Eye className="w-3.5 h-3.5 text-sky-400" />
                         <span>Quick Preview</span>
                       </span>
@@ -1001,7 +1001,7 @@ export function StickyProjectStack({
                         key={tag}
                         className={`px-2.5 py-1 rounded-lg text-[10.5px] font-mono font-medium border ${
                           isLight
-                            ? 'bg-slate-100 border-slate-200 text-slate-700'
+                            ? 'bg-indigo-50/90 border-indigo-200/90 text-indigo-900'
                             : 'bg-white/[0.04] border-white/10 text-zinc-300'
                         }`}
                       >

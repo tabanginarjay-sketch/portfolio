@@ -315,27 +315,29 @@ export default function CyberAtmosphere() {
         let rgb: string;
         let finalAlpha: number;
         if (p.color === 'cyan') {
-          rgb = isLightMode ? '37, 99, 235' : '56, 189, 248';
-          finalAlpha = Math.min(0.85, baseAlpha * (isLightMode ? 1.48 : 1.1));
+          rgb = isLightMode ? '29, 78, 216' : '56, 189, 248';
+          finalAlpha = Math.min(0.92, baseAlpha * (isLightMode ? 1.78 : 1.1));
         } else if (p.color === 'red') {
-          rgb = isLightMode ? '124, 58, 237' : '168, 85, 247';
-          finalAlpha = Math.min(0.8, baseAlpha * (isLightMode ? 1.4 : 1.06));
+          rgb = isLightMode ? '109, 40, 217' : '168, 85, 247';
+          finalAlpha = Math.min(0.88, baseAlpha * (isLightMode ? 1.68 : 1.06));
         } else {
-          rgb = isLightMode ? '51, 65, 85' : '248, 250, 252';
-          finalAlpha = Math.min(0.78, baseAlpha * (isLightMode ? 1.38 : 1.0));
+          rgb = isLightMode ? '30, 41, 89' : '248, 250, 252';
+          finalAlpha = Math.min(0.84, baseAlpha * (isLightMode ? 1.62 : 1.0));
         }
+
+        const drawRadius = isLightMode ? p.radius * 1.12 : p.radius;
 
         // Delicate 4-point starlight crosshairs on hero depth-2 stars (crisp & zero shadowBlur)
         if (p.isGlint) {
-          const arm = p.radius * (2.6 + 1.15 * twinkle);
-          ctx.fillStyle = `rgba(${rgb}, ${(finalAlpha * (isLightMode ? 0.36 : 0.46)).toFixed(3)})`;
-          ctx.fillRect(p.x - arm, p.y - 0.55, arm * 2, 1.1);
-          ctx.fillRect(p.x - 0.55, p.y - arm, 1.1, arm * 2);
+          const arm = drawRadius * (2.8 + 1.2 * twinkle);
+          ctx.fillStyle = `rgba(${rgb}, ${(finalAlpha * (isLightMode ? 0.56 : 0.46)).toFixed(3)})`;
+          ctx.fillRect(p.x - arm, p.y - 0.6, arm * 2, 1.2);
+          ctx.fillRect(p.x - 0.6, p.y - arm, 1.2, arm * 2);
         }
 
         ctx.fillStyle = `rgba(${rgb}, ${finalAlpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, drawRadius, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -361,7 +363,7 @@ export default function CyberAtmosphere() {
             : lifeRatio > 0.65
               ? Math.max(0, (1 - lifeRatio) / 0.35)
               : 1;
-        const alpha = m.maxAlpha * envelope * (isLightMode ? 0.9 : 1);
+        const alpha = m.maxAlpha * envelope;
 
         const speedMag = Math.hypot(m.vx, m.vy) || 1;
         const ux = m.vx / speedMag;

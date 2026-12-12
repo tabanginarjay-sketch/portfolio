@@ -660,7 +660,7 @@ export default function PortfolioPage() {
       ref={pageRootRef}
       className={`relative isolate min-h-screen overflow-x-clip selection:bg-violet-500/30 selection:text-sky-200 ${
         isLight
-          ? 'light-theme bg-[#F4F6FB] text-[#0F172A]'
+          ? 'light-theme bg-[#DCE5F4] text-[#0B1120]'
           : 'bg-[#06070D] text-white'
       }`}
     >
@@ -744,7 +744,7 @@ export default function PortfolioPage() {
           aria-label="Primary navigation"
           className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full border ${
             isLight
-              ? 'bg-white/95 border-slate-200/90 shadow-xs'
+              ? 'bg-white/92 border-indigo-200/80 shadow-[0_8px_24px_-10px_rgba(30,41,89,0.16)]'
               : 'bg-[#0B0E1A]/90 border-white/12'
           }`}
         >
@@ -845,7 +845,11 @@ export default function PortfolioPage() {
           onClick={() => setIsMenuOpen(false)}
         />
         <div
-          className={`absolute top-0 right-0 bottom-0 w-full max-w-[330px] sm:max-w-[360px] bg-[#090B14]/96 border-l border-indigo-500/20 shadow-2xl p-6 flex flex-col justify-between transition-transform duration-300 ease-out transform ${
+          className={`absolute top-0 right-0 bottom-0 w-full max-w-[330px] sm:max-w-[360px] border-l shadow-2xl p-6 flex flex-col justify-between transition-transform duration-300 ease-out transform ${
+            isLight
+              ? 'bg-[#F3F7FE] border-indigo-200/90 text-slate-900'
+              : 'bg-[#090B14]/96 border-indigo-500/20 text-white'
+          } ${
             isMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
@@ -961,15 +965,19 @@ export default function PortfolioPage() {
         id="hero"
         className="relative z-20 w-full pt-1 sm:pt-1.5 lg:pt-2 pb-8 sm:pb-10 overflow-x-clip"
       >
-        {/* Full-bleed Subtle Atmospheric Smoke Layer strictly behind Hero content (softened so foreground copy stays razor-readable) */}
-        <div className="pointer-events-none opacity-45">
+        {/* Full-bleed Atmospheric Smoke Layer strictly behind Hero content (vivid wisps in Light Mode, balanced in Dark Mode) */}
+        <div className={`pointer-events-none transition-opacity duration-300 ${isLight ? 'opacity-92' : 'opacity-48'}`}>
           <SmokeAtmosphere />
         </div>
 
         {/* Subtle Ambient Electric Blue / Violet Studio Glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[900px] max-w-[115vw] h-[440px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.16)_0%,rgba(139,92,246,0.12)_45%,transparent_72%)]"
+          className={`pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[920px] max-w-[115vw] h-[460px] rounded-full ${
+            isLight
+              ? 'bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.22)_0%,rgba(124,58,237,0.16)_46%,transparent_72%)]'
+              : 'bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.16)_0%,rgba(139,92,246,0.12)_45%,transparent_72%)]'
+          }`}
         />
 
         <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex flex-col items-center">
@@ -989,7 +997,7 @@ export default function PortfolioPage() {
                 <div
                   className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[11px] font-medium ${
                     isLight
-                      ? 'bg-white/95 border-slate-200/95 text-slate-800 shadow-xs'
+                      ? 'bg-white/95 border-indigo-200/90 text-slate-800 shadow-[0_6px_18px_-8px_rgba(30,41,89,0.2)]'
                       : 'bg-[#0B0E1A]/92 border-white/16 text-zinc-100 shadow-sm'
                   }`}
                 >
@@ -1266,7 +1274,7 @@ export default function PortfolioPage() {
             </p>
           </div>
 
-          <div className="divide-y divide-slate-200/90">
+          <div className={`divide-y ${isLight ? 'divide-indigo-300/45' : 'divide-slate-200/90'}`}>
             {PORTFOLIO_SERVICES.map((svc) => (
               <ScrollFocusServiceRow
                 key={svc.num}
@@ -1489,7 +1497,7 @@ export default function PortfolioPage() {
                         />
                       )}
                       <div aria-hidden="true" className="absolute inset-0 z-10 bg-transparent" />
-                      <div className="absolute top-3 left-3 z-20 max-w-[85%] truncate px-2.5 py-1 rounded-full bg-[#06070D]/90 text-[10px] font-mono font-bold text-sky-300 border border-indigo-400/30 pointer-events-none">
+                      <div className="cert-badge-pill absolute top-3 left-3 z-20 max-w-[85%] truncate px-2.5 py-1 rounded-full bg-[#06070D]/90 text-[10px] font-mono font-bold text-sky-300 border border-indigo-400/30 pointer-events-none">
                         {cert.badge}
                       </div>
                     </div>
@@ -1946,20 +1954,20 @@ export default function PortfolioPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {cat.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className={`px-3 py-1 rounded-xl text-xs font-medium border transition-colors ${
-                        isLight
-                          ? 'bg-slate-50 border-slate-200 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/70'
-                          : 'bg-white/[0.04] border-white/10 text-zinc-200 hover:border-sky-400/50 hover:bg-blue-500/10'
-                      }`}
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {cat.skills.map((skill) => (
+                <span
+                  key={skill}
+                  className={`px-3 py-1 rounded-xl text-xs font-medium border transition-colors ${
+                    isLight
+                      ? 'bg-indigo-50/80 border-indigo-200/85 text-indigo-950 hover:border-indigo-400 hover:bg-indigo-100/80'
+                      : 'bg-white/[0.04] border-white/10 text-zinc-200 hover:border-sky-400/50 hover:bg-blue-500/10'
+                  }`}
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
               </div>
             ))}
           </div>
@@ -2429,7 +2437,7 @@ export default function PortfolioPage() {
                   type="button"
                   onClick={() => setSelectedCertificate(null)}
                   aria-label="Close certificate preview"
-                  className="absolute top-3 right-3 p-2 rounded-full bg-black/80 border border-white/15 text-white hover:bg-zinc-900 cursor-pointer z-30"
+                  className="modal-close-dark-btn absolute top-3 right-3 p-2 rounded-full bg-black/80 border border-white/15 text-white hover:bg-zinc-900 cursor-pointer z-30"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2536,7 +2544,7 @@ export default function PortfolioPage() {
                 type="button"
                 onClick={() => setSelectedProject(null)}
                 aria-label="Close project preview"
-                className="absolute top-3 right-3 p-2 rounded-full bg-black/70 text-white hover:bg-black cursor-pointer"
+                className="modal-close-dark-btn absolute top-3 right-3 p-2 rounded-full bg-black/70 text-white hover:bg-black cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
