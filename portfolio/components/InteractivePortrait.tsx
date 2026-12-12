@@ -73,17 +73,34 @@ export type PortraitFrameKey =
   | 'nne'
   | 'upright'
   | 'ene'
-  // Expressive live states & smooth multi-stage video transitions
+  // Expressive live states & cinematic multi-stage video reactions (25 expressive frames!)
   | 'half_blink'
   | 'closed'
+  | 'smile_1'
   | 'soft_smile'
+  | 'smile_3'
   | 'smile'
+  | 'half_wink'
+  | 'wink'
+  | 'smile_left'
+  | 'smile_right'
+  | 'ouch_1'
   | 'mid_ouch'
+  | 'ouch_3'
   | 'ouch'
+  | 'ouch_squint'
+  | 'ouch_left'
+  | 'ouch_right'
+  | 'shock_1'
   | 'mid_shocked'
-  | 'shocked';
+  | 'shock_3'
+  | 'shocked'
+  | 'shock_upleft'
+  | 'shock_upright'
+  | 'shock_left'
+  | 'shock_right';
 
-// 65 pixel-locked 640x640 studio portrait frames (4 rings x 16 compass angles + multi-stage video expressions)
+// 82 pixel-locked 640x640 studio portrait frames (4 rings x 16 compass angles + 25 cinematic reaction frames!)
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
   rest: '/images/portrait/rest.webp',
   eye_right: '/images/portrait/eye_right.webp',
@@ -144,19 +161,38 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
   ene: '/images/portrait/ene.webp',
   half_blink: '/images/portrait/half_blink.webp',
   closed: '/images/portrait/closed.webp',
+  smile_1: '/images/portrait/smile_1.webp',
   soft_smile: '/images/portrait/soft_smile.webp',
+  smile_3: '/images/portrait/smile_3.webp',
   smile: '/images/portrait/smile.webp',
+  half_wink: '/images/portrait/half_wink.webp',
+  wink: '/images/portrait/wink.webp',
+  smile_left: '/images/portrait/smile_left.webp',
+  smile_right: '/images/portrait/smile_right.webp',
+  ouch_1: '/images/portrait/ouch_1.webp',
   mid_ouch: '/images/portrait/mid_ouch.webp',
+  ouch_3: '/images/portrait/ouch_3.webp',
   ouch: '/images/portrait/ouch.webp',
+  ouch_squint: '/images/portrait/ouch_squint.webp',
+  ouch_left: '/images/portrait/ouch_left.webp',
+  ouch_right: '/images/portrait/ouch_right.webp',
+  shock_1: '/images/portrait/shock_1.webp',
   mid_shocked: '/images/portrait/mid_shocked.webp',
+  shock_3: '/images/portrait/shock_3.webp',
   shocked: '/images/portrait/shocked.webp',
+  shock_upleft: '/images/portrait/shock_upleft.webp',
+  shock_upright: '/images/portrait/shock_upright.webp',
+  shock_left: '/images/portrait/shock_left.webp',
+  shock_right: '/images/portrait/shock_right.webp',
 };
 
-// Priority Wave 1 (core 25 frames preloaded immediately after paint); Wave 2 preloads remaining 40 in background!
+// Priority Wave 1 (core gaze + primary reaction anchors preloaded immediately after paint); Wave 2 preloads remaining frames cleanly in background!
 const WAVE_1_FRAMES: PortraitFrameKey[] = [
   'mid_right', 'mid_downright', 'mid_down', 'mid_downleft', 'mid_left', 'mid_upleft', 'mid_up', 'mid_upright',
   'right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright',
-  'half_blink', 'closed', 'soft_smile', 'smile', 'mid_ouch', 'ouch', 'mid_shocked', 'shocked',
+  'half_blink', 'closed', 'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink',
+  'ouch_1', 'mid_ouch', 'ouch_3', 'ouch', 'ouch_squint', 'ouch_left', 'ouch_right',
+  'shock_1', 'mid_shocked', 'shock_3', 'shocked', 'shock_upleft', 'shock_upright', 'shock_left', 'shock_right',
 ];
 
 const RING_1_KEYS: PortraitFrameKey[] = [
@@ -301,6 +337,7 @@ export default function InteractivePortrait({
   const isSpringingRef = useRef(false);
   const touchRelaxTimerRef = useRef<number | null>(null);
   const pokeTimesRef = useRef<number[]>([]);
+  const friendlyTapCountRef = useRef(0);
   const timersRef = useRef<number[]>([]);
   const isHoveredRef = useRef(false);
   const isPullingRef = useRef(false);
@@ -361,13 +398,13 @@ export default function InteractivePortrait({
     if (!el) return;
     el.src = PORTRAIT_FRAMES[frameKey];
     const sc =
-      frameKey === 'ouch'
+      frameKey === 'ouch' || frameKey === 'ouch_squint' || frameKey === 'ouch_left' || frameKey === 'ouch_right'
         ? '1.03'
-        : frameKey === 'mid_ouch' || frameKey === 'shocked'
+        : frameKey === 'ouch_3' || frameKey === 'mid_ouch' || frameKey === 'shocked' || frameKey === 'shock_3'
           ? '1.022'
-          : frameKey === 'smile'
+          : frameKey === 'smile' || frameKey === 'wink' || frameKey === 'shock_upleft' || frameKey === 'shock_upright'
             ? '1.014'
-            : frameKey === 'soft_smile' || frameKey === 'mid_shocked'
+            : frameKey === 'soft_smile' || frameKey === 'smile_3' || frameKey === 'half_wink' || frameKey === 'mid_shocked' || frameKey === 'ouch_1' || frameKey === 'shock_1'
               ? '1.008'
               : '1';
     el.style.transform = sc === '1' ? '' : `scale(${sc})`;
@@ -634,60 +671,52 @@ export default function InteractivePortrait({
     if (tensionGlowRef.current) tensionGlowRef.current.style.opacity = '0';
 
     if (themeTransitionDirection === 'to-light') {
+      // 13-frame cinematic electric startle arc ("Gagi, nakakatakot!" — eyes fly open & track lightning bolts!)
       schedule(() => {
-        setOverrideExpression('mid_shocked');
+        setOverrideExpression('shock_1');
         setAnimFx('lightning');
         if (soundEnabledRef.current) playPortraitStartleSound();
-      }, 35);
-
-      schedule(() => {
-        setOverrideExpression('shocked');
-      }, 90);
-
-      schedule(() => {
-        setOverrideExpression('half_blink');
-      }, 1670);
-
-      schedule(() => {
-        setOverrideExpression('closed');
-      }, 1720);
-
-      schedule(() => {
-        setOverrideExpression('half_blink');
-      }, 1815);
-
+      }, 28);
+      schedule(() => setOverrideExpression('mid_shocked'), 68);
+      schedule(() => setOverrideExpression('shock_3'), 112);
+      schedule(() => setOverrideExpression('shocked'), 162);
+      schedule(() => setOverrideExpression('shock_upright'), 470);
+      schedule(() => setOverrideExpression('shock_upleft'), 770);
+      schedule(() => setOverrideExpression('shocked'), 1050);
+      schedule(() => setOverrideExpression('shock_3'), 1330);
+      schedule(() => setOverrideExpression('mid_shocked'), 1470);
+      schedule(() => setOverrideExpression('shock_1'), 1580);
+      schedule(() => setOverrideExpression('half_blink'), 1665);
+      schedule(() => setOverrideExpression('closed'), 1715);
+      schedule(() => setOverrideExpression('half_blink'), 1815);
       schedule(() => {
         setOverrideExpression(null);
         setAnimFx('none');
-      }, 1865);
+      }, 1870);
     } else if (themeTransitionDirection === 'to-dark') {
+      // 15-frame nervous darkness look-around arc ("Hala, dilim!" — genuinely scared wide eyes sweeping the dark!)
       schedule(() => {
-        setOverrideExpression('mid_shocked');
+        setOverrideExpression('shock_1');
         setAnimFx('fear');
         if (soundEnabledRef.current) playPortraitFearSound();
-      }, 45);
-
-      schedule(() => {
-        setOverrideExpression('shocked');
-      }, 105);
-
-      // Video-smooth nervous glance sweeping left -> up -> right across the darkening sky!
-      schedule(() => setOverrideExpression('deep_upleft'), 320);
-      schedule(() => setOverrideExpression('upleft'), 410);
-      schedule(() => setOverrideExpression('nnw'), 540);
-      schedule(() => setOverrideExpression('up'), 630);
-      schedule(() => setOverrideExpression('nne'), 710);
-      schedule(() => setOverrideExpression('upright'), 790);
-      schedule(() => setOverrideExpression('mid_shocked'), 940);
-      schedule(() => setOverrideExpression('shocked'), 1005);
+      }, 35);
+      schedule(() => setOverrideExpression('mid_shocked'), 78);
+      schedule(() => setOverrideExpression('shock_3'), 125);
+      schedule(() => setOverrideExpression('shocked'), 175);
+      schedule(() => setOverrideExpression('shock_left'), 300);
+      schedule(() => setOverrideExpression('shock_upleft'), 440);
+      schedule(() => setOverrideExpression('shock_3'), 590);
+      schedule(() => setOverrideExpression('shock_upright'), 710);
+      schedule(() => setOverrideExpression('shock_right'), 850);
+      schedule(() => setOverrideExpression('shocked'), 985);
+      schedule(() => setOverrideExpression('ouch_squint'), 1120);
       schedule(() => setOverrideExpression('half_blink'), 1295);
       schedule(() => setOverrideExpression('closed'), 1345);
       schedule(() => setOverrideExpression('half_blink'), 1435);
-
       schedule(() => {
         setOverrideExpression(null);
         setAnimFx('none');
-      }, 1485);
+      }, 1490);
     }
   }, [themeTransitionDirection, clearScheduledTimers, schedule, stopRubberSpring]);
 
@@ -733,10 +762,19 @@ export default function InteractivePortrait({
       if (!overrideRef.current && !blinkFrameRef.current) {
         const dist = Math.hypot(cur.nx, cur.ny);
         let next: PortraitFrameKey;
-        if (isHoveredRef.current && dist < 0.09) {
+        if (isHoveredRef.current && dist < 0.08) {
           next = decodedFramesRef.current.has('smile') ? 'smile' : 'rest';
-        } else if (isHoveredRef.current && dist < 0.17) {
+        } else if (isHoveredRef.current && dist < 0.14) {
+          next = decodedFramesRef.current.has('smile_3') ? 'smile_3' : 'smile';
+        } else if (isHoveredRef.current && dist < 0.20) {
           next = decodedFramesRef.current.has('soft_smile') ? 'soft_smile' : 'rest';
+        } else if (isHoveredRef.current && dist < 0.27) {
+          if (Math.abs(cur.nx) > Math.abs(cur.ny) * 1.15) {
+            const sideSmile: PortraitFrameKey = cur.nx < 0 ? 'smile_left' : 'smile_right';
+            next = decodedFramesRef.current.has(sideSmile) ? sideSmile : 'smile_1';
+          } else {
+            next = decodedFramesRef.current.has('smile_1') ? 'smile_1' : 'rest';
+          }
         } else {
           const ideal = resolveFourRingGaze(cur.nx, cur.ny);
           if (decodedFramesRef.current.has(ideal)) {
@@ -890,25 +928,80 @@ export default function InteractivePortrait({
           spawnRipple(rippleCoords.x, rippleCoords.y, 'impact');
           spawnImpactBurst(rippleCoords.x, rippleCoords.y);
         }
-        setOverrideExpression('mid_ouch');
-        schedule(() => setOverrideExpression('ouch'), 42);
-        schedule(() => setOverrideExpression('half_blink'), durationMs - 40);
+        // Directional 11-frame video wince & recoil away from the poke/pull side ("Aray ko!")
+        const recoilDir: PortraitFrameKey =
+          (rippleCoords?.x ?? 50) < 50 ? 'ouch_right' : 'ouch_left';
+
+        if (fromStretch) {
+          setOverrideExpression('ouch_squint');
+          schedule(() => setOverrideExpression('ouch'), 110);
+          schedule(() => setOverrideExpression(recoilDir), 255);
+          schedule(() => setOverrideExpression('ouch_3'), 430);
+          schedule(() => setOverrideExpression('mid_ouch'), 590);
+          schedule(() => setOverrideExpression('ouch_1'), 730);
+        } else {
+          setOverrideExpression('ouch_1');
+          schedule(() => setOverrideExpression('mid_ouch'), 38);
+          schedule(() => setOverrideExpression('ouch_3'), 78);
+          schedule(() => setOverrideExpression('ouch_squint'), 125);
+          schedule(() => setOverrideExpression(recoilDir), 270);
+          schedule(() => setOverrideExpression('ouch'), 440);
+          schedule(() => setOverrideExpression('mid_ouch'), 625);
+          schedule(() => setOverrideExpression('ouch_1'), 755);
+        }
+
+        schedule(() => setOverrideExpression('half_blink'), durationMs - 45);
         schedule(() => setOverrideExpression('closed'), durationMs);
         schedule(() => setOverrideExpression('half_blink'), durationMs + 95);
         schedule(() => {
           setOverrideExpression(null);
           setAnimFx('none');
-        }, durationMs + 145);
+        }, durationMs + 148);
       } else {
         if (soundEnabledRef.current) playPortraitPokeSmileSound();
         if (rippleCoords) spawnRipple(rippleCoords.x, rippleCoords.y, 'soft');
-        setOverrideExpression('soft_smile');
-        schedule(() => setOverrideExpression('smile'), 65);
-        schedule(() => setOverrideExpression('soft_smile'), Math.max(180, durationMs - 85));
-        schedule(() => {
-          setOverrideExpression(null);
-          setAnimFx('none');
-        }, durationMs);
+        friendlyTapCountRef.current += 1;
+
+        // Every 2nd friendly click/tap (or tapping near the eyes) triggers a cheeky studio wink!
+        const shouldWink =
+          friendlyTapCountRef.current % 2 === 0 || (rippleCoords ? rippleCoords.y < 46 : false);
+
+        if (shouldWink) {
+          setOverrideExpression('smile_1');
+          schedule(() => setOverrideExpression('soft_smile'), 45);
+          schedule(() => setOverrideExpression('smile_3'), 95);
+          schedule(() => setOverrideExpression('smile'), 145);
+          schedule(() => setOverrideExpression('half_wink'), 250);
+          schedule(() => setOverrideExpression('wink'), 305);
+          schedule(() => setOverrideExpression('half_wink'), 645);
+          schedule(() => setOverrideExpression('smile'), 705);
+          schedule(() => setOverrideExpression('smile_3'), 840);
+          schedule(() => setOverrideExpression('soft_smile'), 925);
+          schedule(() => setOverrideExpression('smile_1'), 1000);
+          schedule(() => {
+            setOverrideExpression(null);
+            setAnimFx('none');
+          }, 1075);
+        } else {
+          const tapSideSmile: PortraitFrameKey =
+            rippleCoords && rippleCoords.x < 40
+              ? 'smile_left'
+              : rippleCoords && rippleCoords.x > 60
+                ? 'smile_right'
+                : 'smile';
+          setOverrideExpression('smile_1');
+          schedule(() => setOverrideExpression('soft_smile'), 48);
+          schedule(() => setOverrideExpression('smile_3'), 105);
+          schedule(() => setOverrideExpression('smile'), 165);
+          schedule(() => setOverrideExpression(tapSideSmile), 415);
+          schedule(() => setOverrideExpression('smile_3'), 740);
+          schedule(() => setOverrideExpression('soft_smile'), 855);
+          schedule(() => setOverrideExpression('smile_1'), 950);
+          schedule(() => {
+            setOverrideExpression(null);
+            setAnimFx('none');
+          }, durationMs);
+        }
       }
     },
     [clearScheduledTimers, schedule, spawnRipple, spawnImpactBurst]
@@ -1028,17 +1121,25 @@ export default function InteractivePortrait({
 
     applyRubberTransform(s);
 
-    if (dist > 46) {
-      setOverrideExpression((prev) => (prev === 'ouch' ? prev : 'ouch'));
-    } else if (dist > 30) {
-      setOverrideExpression((prev) => (prev === 'mid_ouch' ? prev : 'mid_ouch'));
+    // Progressive 6-stage rubber pull pain escalation ("Huy, wag mo 'ko hilahin!")
+    let stretchExpr: PortraitFrameKey;
+    if (dist > 102) {
+      stretchExpr = 'ouch_squint';
+    } else if (dist > 76) {
+      stretchExpr = dx < 0 ? 'ouch_right' : 'ouch_left';
+    } else if (dist > 56) {
+      stretchExpr = 'ouch_3';
+    } else if (dist > 38) {
+      stretchExpr = 'mid_ouch';
+    } else if (dist > 22) {
+      stretchExpr = 'ouch_1';
     } else {
       const idealResist = resolveFourRingGaze(-dx / 75, -dy / 75);
-      const resistFrame = decodedFramesRef.current.has(idealResist)
+      stretchExpr = decodedFramesRef.current.has(idealResist)
         ? idealResist
         : resolveCoreFallback(-dx / 75, -dy / 75);
-      setOverrideExpression((prev) => (prev === resistFrame ? prev : resistFrame));
     }
+    setOverrideExpression((prev) => (prev === stretchExpr ? prev : stretchExpr));
   };
 
   const finishPointerInteraction = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
@@ -1068,7 +1169,8 @@ export default function InteractivePortrait({
       });
 
       if (!cancelled && d.maxDist > 16) {
-        triggerReaction('ouch', 980, 'ouch', { x: 50, y: 48 }, true, intensity);
+        const snapSideX = s.tx < 0 ? 35 : 65;
+        triggerReaction('ouch', 980, 'ouch', { x: snapSideX, y: 48 }, true, intensity);
       } else {
         setOverrideExpression(null);
       }
