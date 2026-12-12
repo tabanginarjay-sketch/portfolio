@@ -13,54 +13,187 @@ import {
 
 export type PortraitFrameKey =
   | 'rest'
-  // Inner half-turn gaze ring (8 subtle directions for silky 2-ring cursor/touch tracking)
-  | 'mid_left'
+  // Ring 1 (r: 0.08..0.25): 8 subtle eye-lead frames (eyes glide before head turns!)
+  | 'eye_right'
+  | 'eye_downright'
+  | 'eye_down'
+  | 'eye_downleft'
+  | 'eye_left'
+  | 'eye_upleft'
+  | 'eye_up'
+  | 'eye_upright'
+  // Ring 2 (r: 0.25..0.50): 16-compass half-turn gaze ring (every 22.5°)
   | 'mid_right'
-  | 'mid_up'
-  | 'mid_down'
-  | 'mid_upleft'
-  | 'mid_upright'
-  | 'mid_downleft'
+  | 'mid_ese'
   | 'mid_downright'
-  // Outer full-turn gaze ring (8 full directions)
-  | 'left'
+  | 'mid_sse'
+  | 'mid_down'
+  | 'mid_ssw'
+  | 'mid_downleft'
+  | 'mid_wsw'
+  | 'mid_left'
+  | 'mid_wnw'
+  | 'mid_upleft'
+  | 'mid_nnw'
+  | 'mid_up'
+  | 'mid_nne'
+  | 'mid_upright'
+  | 'mid_ene'
+  // Ring 3 (r: 0.50..0.76): 16-compass deep-mid transition ring (every 22.5°)
+  | 'deep_right'
+  | 'deep_ese'
+  | 'deep_downright'
+  | 'deep_sse'
+  | 'deep_down'
+  | 'deep_ssw'
+  | 'deep_downleft'
+  | 'deep_wsw'
+  | 'deep_left'
+  | 'deep_wnw'
+  | 'deep_upleft'
+  | 'deep_nnw'
+  | 'deep_up'
+  | 'deep_nne'
+  | 'deep_upright'
+  | 'deep_ene'
+  // Ring 4 (r >= 0.76): 16-compass full-turn outer gaze ring (every 22.5°)
   | 'right'
-  | 'up'
-  | 'down'
-  | 'upleft'
-  | 'upright'
-  | 'downleft'
+  | 'ese'
   | 'downright'
-  // Expressive live states
+  | 'sse'
+  | 'down'
+  | 'ssw'
+  | 'downleft'
+  | 'wsw'
+  | 'left'
+  | 'wnw'
+  | 'upleft'
+  | 'nnw'
+  | 'up'
+  | 'nne'
+  | 'upright'
+  | 'ene'
+  // Expressive live states & smooth multi-stage video transitions
+  | 'half_blink'
   | 'closed'
+  | 'soft_smile'
   | 'smile'
+  | 'mid_ouch'
   | 'ouch'
+  | 'mid_shocked'
   | 'shocked';
 
-// 21 genuine pixel-aligned studio portrait frames (0ms instant crisp switch, zero AI ghosting)
+// 65 pixel-locked 640x640 studio portrait frames (4 rings x 16 compass angles + multi-stage video expressions)
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
   rest: '/images/portrait/rest.webp',
-  mid_left: '/images/portrait/mid_left.webp',
+  eye_right: '/images/portrait/eye_right.webp',
+  eye_downright: '/images/portrait/eye_downright.webp',
+  eye_down: '/images/portrait/eye_down.webp',
+  eye_downleft: '/images/portrait/eye_downleft.webp',
+  eye_left: '/images/portrait/eye_left.webp',
+  eye_upleft: '/images/portrait/eye_upleft.webp',
+  eye_up: '/images/portrait/eye_up.webp',
+  eye_upright: '/images/portrait/eye_upright.webp',
   mid_right: '/images/portrait/mid_right.webp',
-  mid_up: '/images/portrait/mid_up.webp',
-  mid_down: '/images/portrait/mid_down.webp',
-  mid_upleft: '/images/portrait/mid_upleft.webp',
-  mid_upright: '/images/portrait/mid_upright.webp',
-  mid_downleft: '/images/portrait/mid_downleft.webp',
+  mid_ese: '/images/portrait/mid_ese.webp',
   mid_downright: '/images/portrait/mid_downright.webp',
-  left: '/images/portrait/left.webp',
+  mid_sse: '/images/portrait/mid_sse.webp',
+  mid_down: '/images/portrait/mid_down.webp',
+  mid_ssw: '/images/portrait/mid_ssw.webp',
+  mid_downleft: '/images/portrait/mid_downleft.webp',
+  mid_wsw: '/images/portrait/mid_wsw.webp',
+  mid_left: '/images/portrait/mid_left.webp',
+  mid_wnw: '/images/portrait/mid_wnw.webp',
+  mid_upleft: '/images/portrait/mid_upleft.webp',
+  mid_nnw: '/images/portrait/mid_nnw.webp',
+  mid_up: '/images/portrait/mid_up.webp',
+  mid_nne: '/images/portrait/mid_nne.webp',
+  mid_upright: '/images/portrait/mid_upright.webp',
+  mid_ene: '/images/portrait/mid_ene.webp',
+  deep_right: '/images/portrait/deep_right.webp',
+  deep_ese: '/images/portrait/deep_ese.webp',
+  deep_downright: '/images/portrait/deep_downright.webp',
+  deep_sse: '/images/portrait/deep_sse.webp',
+  deep_down: '/images/portrait/deep_down.webp',
+  deep_ssw: '/images/portrait/deep_ssw.webp',
+  deep_downleft: '/images/portrait/deep_downleft.webp',
+  deep_wsw: '/images/portrait/deep_wsw.webp',
+  deep_left: '/images/portrait/deep_left.webp',
+  deep_wnw: '/images/portrait/deep_wnw.webp',
+  deep_upleft: '/images/portrait/deep_upleft.webp',
+  deep_nnw: '/images/portrait/deep_nnw.webp',
+  deep_up: '/images/portrait/deep_up.webp',
+  deep_nne: '/images/portrait/deep_nne.webp',
+  deep_upright: '/images/portrait/deep_upright.webp',
+  deep_ene: '/images/portrait/deep_ene.webp',
   right: '/images/portrait/right.webp',
-  up: '/images/portrait/up.webp',
-  down: '/images/portrait/down.webp',
-  upleft: '/images/portrait/upleft.webp',
-  upright: '/images/portrait/upright.webp',
-  downleft: '/images/portrait/downleft.webp',
+  ese: '/images/portrait/ese.webp',
   downright: '/images/portrait/downright.webp',
+  sse: '/images/portrait/sse.webp',
+  down: '/images/portrait/down.webp',
+  ssw: '/images/portrait/ssw.webp',
+  downleft: '/images/portrait/downleft.webp',
+  wsw: '/images/portrait/wsw.webp',
+  left: '/images/portrait/left.webp',
+  wnw: '/images/portrait/wnw.webp',
+  upleft: '/images/portrait/upleft.webp',
+  nnw: '/images/portrait/nnw.webp',
+  up: '/images/portrait/up.webp',
+  nne: '/images/portrait/nne.webp',
+  upright: '/images/portrait/upright.webp',
+  ene: '/images/portrait/ene.webp',
+  half_blink: '/images/portrait/half_blink.webp',
   closed: '/images/portrait/closed.webp',
+  soft_smile: '/images/portrait/soft_smile.webp',
   smile: '/images/portrait/smile.webp',
+  mid_ouch: '/images/portrait/mid_ouch.webp',
   ouch: '/images/portrait/ouch.webp',
+  mid_shocked: '/images/portrait/mid_shocked.webp',
   shocked: '/images/portrait/shocked.webp',
 };
+
+// Priority Wave 1 (core 25 frames preloaded immediately after paint); Wave 2 preloads remaining 40 in background!
+const WAVE_1_FRAMES: PortraitFrameKey[] = [
+  'mid_right', 'mid_downright', 'mid_down', 'mid_downleft', 'mid_left', 'mid_upleft', 'mid_up', 'mid_upright',
+  'right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright',
+  'half_blink', 'closed', 'soft_smile', 'smile', 'mid_ouch', 'ouch', 'mid_shocked', 'shocked',
+];
+
+const RING_1_KEYS: PortraitFrameKey[] = [
+  'eye_right', 'eye_downright', 'eye_down', 'eye_downleft',
+  'eye_left', 'eye_upleft', 'eye_up', 'eye_upright',
+];
+
+const RING_2_KEYS: PortraitFrameKey[] = [
+  'mid_right', 'mid_ese', 'mid_downright', 'mid_sse',
+  'mid_down', 'mid_ssw', 'mid_downleft', 'mid_wsw',
+  'mid_left', 'mid_wnw', 'mid_upleft', 'mid_nnw',
+  'mid_up', 'mid_nne', 'mid_upright', 'mid_ene',
+];
+
+const RING_3_KEYS: PortraitFrameKey[] = [
+  'deep_right', 'deep_ese', 'deep_downright', 'deep_sse',
+  'deep_down', 'deep_ssw', 'deep_downleft', 'deep_wsw',
+  'deep_left', 'deep_wnw', 'deep_upleft', 'deep_nnw',
+  'deep_up', 'deep_nne', 'deep_upright', 'deep_ene',
+];
+
+const RING_4_KEYS: PortraitFrameKey[] = [
+  'right', 'ese', 'downright', 'sse',
+  'down', 'ssw', 'downleft', 'wsw',
+  'left', 'wnw', 'upleft', 'nnw',
+  'up', 'nne', 'upright', 'ene',
+];
+
+const CORE_MID_8: PortraitFrameKey[] = [
+  'mid_right', 'mid_downright', 'mid_down', 'mid_downleft',
+  'mid_left', 'mid_upleft', 'mid_up', 'mid_upright',
+];
+
+const CORE_OUTER_8: PortraitFrameKey[] = [
+  'right', 'downright', 'down', 'downleft',
+  'left', 'upleft', 'up', 'upright',
+];
 
 interface InteractivePortraitProps {
   theme: 'dark' | 'light';
@@ -102,26 +235,37 @@ interface RubberSpringState {
 }
 
 /**
- * 17-position two-ring gaze resolver:
- * Ring 0 (center): rest
- * Ring 1 (0.13..0.44): 8 subtle half-gaze mid_* poses
- * Ring 2 (>= 0.44): 8 full-gaze outer poses
+ * 57-position 4-ring x 16-compass video-smooth gaze resolver:
+ * Ring 0 (r < 0.08): rest
+ * Ring 1 (0.08..0.25): 8 subtle eye-lead poses (eyes glide before head turns!)
+ * Ring 2 (0.25..0.50): 16-compass half-turn poses (22.5° steps)
+ * Ring 3 (0.50..0.76): 16-compass deep-mid poses (22.5° steps)
+ * Ring 4 (r >= 0.76):  16-compass full-turn outer poses (22.5° steps)
  */
-function resolveTwoRingGaze(nx: number, ny: number): PortraitFrameKey {
+function resolveFourRingGaze(nx: number, ny: number): PortraitFrameKey {
+  const dist = Math.hypot(nx, ny);
+  if (dist < 0.08) return 'rest';
+
+  const deg = ((Math.atan2(ny, nx) * (180 / Math.PI)) + 360) % 360;
+
+  if (dist < 0.25) {
+    const idx8 = Math.round(deg / 45) % 8;
+    return RING_1_KEYS[idx8];
+  }
+
+  const idx16 = Math.round(deg / 22.5) % 16;
+  if (dist < 0.50) return RING_2_KEYS[idx16];
+  if (dist < 0.76) return RING_3_KEYS[idx16];
+  return RING_4_KEYS[idx16];
+}
+
+/** Graceful core 2-ring fallback while Wave 2 intermediate frames are still decoding */
+function resolveCoreFallback(nx: number, ny: number): PortraitFrameKey {
   const dist = Math.hypot(nx, ny);
   if (dist < 0.13) return 'rest';
-
-  const isInnerRing = dist < 0.44;
-  const angle = Math.atan2(ny, nx) * (180 / Math.PI);
-
-  if (angle >= -22.5 && angle < 22.5) return isInnerRing ? 'mid_right' : 'right';
-  if (angle >= 22.5 && angle < 67.5) return isInnerRing ? 'mid_downright' : 'downright';
-  if (angle >= 67.5 && angle < 112.5) return isInnerRing ? 'mid_down' : 'down';
-  if (angle >= 112.5 && angle < 157.5) return isInnerRing ? 'mid_downleft' : 'downleft';
-  if (angle >= 157.5 || angle < -157.5) return isInnerRing ? 'mid_left' : 'left';
-  if (angle >= -157.5 && angle < -112.5) return isInnerRing ? 'mid_upleft' : 'upleft';
-  if (angle >= -112.5 && angle < -67.5) return isInnerRing ? 'mid_up' : 'up';
-  return isInnerRing ? 'mid_upright' : 'upright';
+  const deg = ((Math.atan2(ny, nx) * (180 / Math.PI)) + 360) % 360;
+  const idx8 = Math.round(deg / 45) % 8;
+  return dist < 0.48 ? CORE_MID_8[idx8] : CORE_OUTER_8[idx8];
 }
 
 export default function InteractivePortrait({
@@ -132,12 +276,12 @@ export default function InteractivePortrait({
 }: InteractivePortraitProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tiltRef = useRef<HTMLDivElement | null>(null);
+  const activeImgRef = useRef<HTMLImageElement | null>(null);
   const lightSpotRef = useRef<HTMLDivElement | null>(null);
   const tensionGlowRef = useRef<HTMLDivElement | null>(null);
 
-  const [activeFrame, setActiveFrame] = useState<PortraitFrameKey>('rest');
   const [overrideExpression, setOverrideExpression] = useState<PortraitFrameKey | null>(null);
-  const [isBlinking, setIsBlinking] = useState(false);
+  const [blinkFrame, setBlinkFrame] = useState<'half_blink' | 'closed' | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
   const [animFx, setAnimFx] = useState<'none' | 'ouch' | 'lightning' | 'fear'>('none');
@@ -148,6 +292,10 @@ export default function InteractivePortrait({
   const soundEnabledRef = useRef(soundEnabled);
   const targetRef = useRef({ nx: 0, ny: 0 });
   const currentRef = useRef({ nx: 0, ny: 0 });
+  const gazeFrameRef = useRef<PortraitFrameKey>('rest');
+  const displayedFrameRef = useRef<PortraitFrameKey>('rest');
+  const decodedFramesRef = useRef<Set<PortraitFrameKey>>(new Set(['rest']));
+  const preloadedImgsRef = useRef<HTMLImageElement[]>([]);
   const rafRef = useRef<number | null>(null);
   const springRafRef = useRef<number | null>(null);
   const isSpringingRef = useRef(false);
@@ -157,6 +305,7 @@ export default function InteractivePortrait({
   const isHoveredRef = useRef(false);
   const isPullingRef = useRef(false);
   const overrideRef = useRef<PortraitFrameKey | null>(null);
+  const blinkFrameRef = useRef<'half_blink' | 'closed' | null>(null);
 
   // Soft rubber physics state for stretch + multi-oscillation jelly bounce-back (pure GPU transform!)
   const springRef = useRef<RubberSpringState>({
@@ -204,9 +353,37 @@ export default function InteractivePortrait({
     isPullingRef.current = isPulling;
   }, [isPulling]);
 
+  // Zero-re-render direct DOM frame painter (instant 0ms crisp swap backed by decoded GPU bitmaps!)
+  const paintFrameDirect = useCallback((frameKey: PortraitFrameKey) => {
+    if (displayedFrameRef.current === frameKey) return;
+    displayedFrameRef.current = frameKey;
+    const el = activeImgRef.current;
+    if (!el) return;
+    el.src = PORTRAIT_FRAMES[frameKey];
+    const sc =
+      frameKey === 'ouch'
+        ? '1.03'
+        : frameKey === 'mid_ouch' || frameKey === 'shocked'
+          ? '1.022'
+          : frameKey === 'smile'
+            ? '1.014'
+            : frameKey === 'soft_smile' || frameKey === 'mid_shocked'
+              ? '1.008'
+              : '1';
+    el.style.transform = sc === '1' ? '' : `scale(${sc})`;
+  }, []);
+
   useEffect(() => {
     overrideRef.current = overrideExpression;
-  }, [overrideExpression]);
+    const nextKey = overrideExpression ?? blinkFrameRef.current ?? gazeFrameRef.current;
+    paintFrameDirect(nextKey);
+  }, [overrideExpression, paintFrameDirect]);
+
+  useEffect(() => {
+    blinkFrameRef.current = blinkFrame;
+    const nextKey = overrideRef.current ?? blinkFrame ?? gazeFrameRef.current;
+    paintFrameDirect(nextKey);
+  }, [blinkFrame, paintFrameDirect]);
 
   const clearScheduledTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -346,22 +523,58 @@ export default function InteractivePortrait({
     [applyRubberTransform, stopRubberSpring]
   );
 
-  // Preload all 21 lightweight WebP frames immediately; defer vocal MP3 preload until after first paint
+  // 2-Wave Progressive GPU-Decoded Preloader (0ms LCP block for rest.webp, silky 65-frame video cache!)
   useEffect(() => {
     reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cancelled = false;
+    const retained: HTMLImageElement[] = [];
 
-    (Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[]).forEach((key) => {
-      const img = new window.Image();
-      img.decoding = 'async';
-      img.src = PORTRAIT_FRAMES[key];
-    });
+    const preloadKeys = (keys: PortraitFrameKey[]) => {
+      keys.forEach((key) => {
+        if (decodedFramesRef.current.has(key)) return;
+        const img = new window.Image();
+        img.decoding = 'async';
+        const markReady = () => {
+          if (cancelled) return;
+          decodedFramesRef.current.add(key);
+        };
+        img.onload = () => {
+          if (typeof img.decode === 'function') {
+            img.decode().then(markReady).catch(markReady);
+          } else {
+            markReady();
+          }
+        };
+        img.src = PORTRAIT_FRAMES[key];
+        retained.push(img);
+      });
+    };
+
+    // Wave 1: Core 24 poses + multi-stage expressions right after initial paint
+    const wave1Timer = window.setTimeout(() => {
+      preloadKeys(WAVE_1_FRAMES);
+    }, 120);
+
+    // Wave 2: All 40 extra 4-ring x 16-compass video-smooth intermediate frames
+    const wave2Keys = (Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[]).filter(
+      (k) => k !== 'rest' && !WAVE_1_FRAMES.includes(k)
+    );
+    const wave2Timer = window.setTimeout(() => {
+      preloadKeys(wave2Keys);
+    }, 520);
+
+    preloadedImgsRef.current = retained;
 
     const soundPreloadTimer = window.setTimeout(() => {
       preloadPortraitSounds();
     }, 1200);
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(wave1Timer);
+      window.clearTimeout(wave2Timer);
       window.clearTimeout(soundPreloadTimer);
+      preloadedImgsRef.current = [];
       clearScheduledTimers();
       stopRubberSpring();
       if (touchRelaxTimerRef.current !== null) {
@@ -371,23 +584,31 @@ export default function InteractivePortrait({
     };
   }, [clearScheduledTimers, stopRubberSpring]);
 
-  // Natural quiet idle blinking every 3.4s - 6.2s
+  // Natural 3-phase video-smooth idle blinking (open -> half_blink -> closed -> half_blink -> open)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    let timeoutId: number;
-    let closeId: number;
+    let waitId: number;
+    let phase1Id: number;
+    let phase2Id: number;
+    let phase3Id: number;
 
     const scheduleBlink = () => {
       const waitMs = 3400 + Math.random() * 2800;
-      timeoutId = window.setTimeout(() => {
+      waitId = window.setTimeout(() => {
         if (!overrideRef.current && !isPullingRef.current && !document.hidden) {
-          setIsBlinking(true);
-          closeId = window.setTimeout(() => {
-            setIsBlinking(false);
-            scheduleBlink();
-          }, 140);
+          setBlinkFrame('half_blink');
+          phase1Id = window.setTimeout(() => {
+            setBlinkFrame('closed');
+            phase2Id = window.setTimeout(() => {
+              setBlinkFrame('half_blink');
+              phase3Id = window.setTimeout(() => {
+                setBlinkFrame(null);
+                scheduleBlink();
+              }, 48);
+            }, 92);
+          }, 42);
         } else {
           scheduleBlink();
         }
@@ -396,12 +617,14 @@ export default function InteractivePortrait({
 
     scheduleBlink();
     return () => {
-      window.clearTimeout(timeoutId);
-      window.clearTimeout(closeId);
+      window.clearTimeout(waitId);
+      window.clearTimeout(phase1Id);
+      window.clearTimeout(phase2Id);
+      window.clearTimeout(phase3Id);
     };
   }, []);
 
-  // Theme-Synced Emotional Reactions + Real Vocal SFX
+  // Theme-Synced Emotional Reactions + Real Vocal SFX (with smooth multi-frame video arcs!)
   useEffect(() => {
     if (!themeTransitionDirection) return;
 
@@ -412,50 +635,63 @@ export default function InteractivePortrait({
 
     if (themeTransitionDirection === 'to-light') {
       schedule(() => {
-        setOverrideExpression('shocked');
+        setOverrideExpression('mid_shocked');
         setAnimFx('lightning');
         if (soundEnabledRef.current) playPortraitStartleSound();
-      }, 45);
+      }, 35);
+
+      schedule(() => {
+        setOverrideExpression('shocked');
+      }, 90);
+
+      schedule(() => {
+        setOverrideExpression('half_blink');
+      }, 1670);
 
       schedule(() => {
         setOverrideExpression('closed');
       }, 1720);
 
       schedule(() => {
+        setOverrideExpression('half_blink');
+      }, 1815);
+
+      schedule(() => {
         setOverrideExpression(null);
         setAnimFx('none');
-      }, 1860);
+      }, 1865);
     } else if (themeTransitionDirection === 'to-dark') {
       schedule(() => {
-        setOverrideExpression('shocked');
+        setOverrideExpression('mid_shocked');
         setAnimFx('fear');
         if (soundEnabledRef.current) playPortraitFearSound();
-      }, 60);
-
-      schedule(() => {
-        setOverrideExpression('upleft');
-      }, 360);
-
-      schedule(() => {
-        setOverrideExpression('upright');
-      }, 680);
+      }, 45);
 
       schedule(() => {
         setOverrideExpression('shocked');
-      }, 980);
+      }, 105);
 
-      schedule(() => {
-        setOverrideExpression('closed');
-      }, 1340);
+      // Video-smooth nervous glance sweeping left -> up -> right across the darkening sky!
+      schedule(() => setOverrideExpression('deep_upleft'), 320);
+      schedule(() => setOverrideExpression('upleft'), 410);
+      schedule(() => setOverrideExpression('nnw'), 540);
+      schedule(() => setOverrideExpression('up'), 630);
+      schedule(() => setOverrideExpression('nne'), 710);
+      schedule(() => setOverrideExpression('upright'), 790);
+      schedule(() => setOverrideExpression('mid_shocked'), 940);
+      schedule(() => setOverrideExpression('shocked'), 1005);
+      schedule(() => setOverrideExpression('half_blink'), 1295);
+      schedule(() => setOverrideExpression('closed'), 1345);
+      schedule(() => setOverrideExpression('half_blink'), 1435);
 
       schedule(() => {
         setOverrideExpression(null);
         setAnimFx('none');
-      }, 1480);
+      }, 1485);
     }
   }, [themeTransitionDirection, clearScheduledTimers, schedule, stopRubberSpring]);
 
-  // Crisp 60fps interpolated 3D tilt + 17-position two-ring instant 0ms gaze swap (auto-sleeps when settled!)
+  // Ultra-smooth 60fps 3D tilt + 57-position 4-ring x 16-compass ZERO-RE-RENDER frame scrub (auto-sleeps when settled!)
   const startAnimationLoop = useCallback(() => {
     if (rafRef.current !== null || isPullingRef.current || isSpringingRef.current) return;
 
@@ -467,12 +703,13 @@ export default function InteractivePortrait({
 
       const cur = currentRef.current;
       const tgt = targetRef.current;
-      const ease = 0.2;
+      // Silky cinema-grade follow easing so quick mouse sweeps step smoothly through EVERY intermediate ring & 22.5° angle!
+      const ease = 0.16;
 
       cur.nx += (tgt.nx - cur.nx) * ease;
       cur.ny += (tgt.ny - cur.ny) * ease;
 
-      const settled = Math.abs(tgt.nx - cur.nx) < 0.004 && Math.abs(tgt.ny - cur.ny) < 0.004;
+      const settled = Math.abs(tgt.nx - cur.nx) < 0.003 && Math.abs(tgt.ny - cur.ny) < 0.003;
       if (settled) {
         cur.nx = tgt.nx;
         cur.ny = tgt.ny;
@@ -493,13 +730,24 @@ export default function InteractivePortrait({
         lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.1) 36%, transparent 70%)`;
       }
 
-      if (!overrideRef.current) {
-        if (isHoveredRef.current && Math.hypot(cur.nx, cur.ny) < 0.13) {
-          setActiveFrame((prev) => (prev === 'smile' ? prev : 'smile'));
+      if (!overrideRef.current && !blinkFrameRef.current) {
+        const dist = Math.hypot(cur.nx, cur.ny);
+        let next: PortraitFrameKey;
+        if (isHoveredRef.current && dist < 0.09) {
+          next = decodedFramesRef.current.has('smile') ? 'smile' : 'rest';
+        } else if (isHoveredRef.current && dist < 0.17) {
+          next = decodedFramesRef.current.has('soft_smile') ? 'soft_smile' : 'rest';
         } else {
-          const next = resolveTwoRingGaze(cur.nx, cur.ny);
-          setActiveFrame((prev) => (prev === next ? prev : next));
+          const ideal = resolveFourRingGaze(cur.nx, cur.ny);
+          if (decodedFramesRef.current.has(ideal)) {
+            next = ideal;
+          } else {
+            const fallback = resolveCoreFallback(cur.nx, cur.ny);
+            next = decodedFramesRef.current.has(fallback) ? fallback : 'rest';
+          }
         }
+        gazeFrameRef.current = next;
+        paintFrameDirect(next);
       }
 
       if (!settled) {
@@ -510,7 +758,7 @@ export default function InteractivePortrait({
     };
 
     rafRef.current = window.requestAnimationFrame(tick);
-  }, []);
+  }, [paintFrameDirect]);
 
   // UNIFIED DESKTOP CURSOR + MOBILE TAP/TOUCH GAZE TRACKING!
   // - Desktop: tracks mouse cursor smoothly across viewport
@@ -642,14 +890,21 @@ export default function InteractivePortrait({
           spawnRipple(rippleCoords.x, rippleCoords.y, 'impact');
           spawnImpactBurst(rippleCoords.x, rippleCoords.y);
         }
+        setOverrideExpression('mid_ouch');
+        schedule(() => setOverrideExpression('ouch'), 42);
+        schedule(() => setOverrideExpression('half_blink'), durationMs - 40);
         schedule(() => setOverrideExpression('closed'), durationMs);
+        schedule(() => setOverrideExpression('half_blink'), durationMs + 95);
         schedule(() => {
           setOverrideExpression(null);
           setAnimFx('none');
-        }, durationMs + 135);
+        }, durationMs + 145);
       } else {
         if (soundEnabledRef.current) playPortraitPokeSmileSound();
         if (rippleCoords) spawnRipple(rippleCoords.x, rippleCoords.y, 'soft');
+        setOverrideExpression('soft_smile');
+        schedule(() => setOverrideExpression('smile'), 65);
+        schedule(() => setOverrideExpression('soft_smile'), Math.max(180, durationMs - 85));
         schedule(() => {
           setOverrideExpression(null);
           setAnimFx('none');
@@ -773,10 +1028,15 @@ export default function InteractivePortrait({
 
     applyRubberTransform(s);
 
-    if (dist > 42) {
+    if (dist > 46) {
       setOverrideExpression((prev) => (prev === 'ouch' ? prev : 'ouch'));
+    } else if (dist > 30) {
+      setOverrideExpression((prev) => (prev === 'mid_ouch' ? prev : 'mid_ouch'));
     } else {
-      const resistFrame = resolveTwoRingGaze(-dx / 75, -dy / 75);
+      const idealResist = resolveFourRingGaze(-dx / 75, -dy / 75);
+      const resistFrame = decodedFramesRef.current.has(idealResist)
+        ? idealResist
+        : resolveCoreFallback(-dx / 75, -dy / 75);
       setOverrideExpression((prev) => (prev === resistFrame ? prev : resistFrame));
     }
   };
@@ -844,9 +1104,6 @@ export default function InteractivePortrait({
     }
   };
 
-  const displayedKey: PortraitFrameKey =
-    overrideExpression ?? (isBlinking ? 'closed' : activeFrame);
-
   const isLight = theme === 'light';
 
   const fxClass =
@@ -871,14 +1128,16 @@ export default function InteractivePortrait({
         }`}
       />
 
-      {/* Crisp 21-Pose Studio Portrait Card with True Rubber Stretch & Soft Jello Bounce */}
+      {/* Crisp 65-Frame Studio Portrait Card with True Rubber Stretch & Video-Smooth 4-Ring Tracking */}
       <div
         ref={tiltRef}
         onMouseEnter={() => {
+          isHoveredRef.current = true;
           setIsHovered(true);
           startAnimationLoop();
         }}
         onMouseLeave={() => {
+          isHoveredRef.current = false;
           setIsHovered(false);
           startAnimationLoop();
         }}
@@ -888,7 +1147,7 @@ export default function InteractivePortrait({
         onPointerCancel={(e) => finishPointerInteraction(e, true)}
         role="button"
         tabIndex={0}
-        aria-label="Interactive rubber-elastic portrait of Ar-jay Tabangin. Move cursor or tap anywhere on mobile to track eyes, click or double-click to react, drag and pull to stretch like rubber."
+        aria-label="Interactive 65-frame rubber-elastic portrait of Ar-jay Tabangin. Move cursor or tap anywhere on mobile to track eyes, click or double-click to react, drag and pull to stretch like rubber."
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -916,7 +1175,7 @@ export default function InteractivePortrait({
                   : 'border border-white/15 shadow-[0_26px_76px_-18px_rgba(0,0,0,0.88),0_0_44px_-16px_rgba(99,102,241,0.3)] hover:border-indigo-400/60'
         } ${fxClass}`}
       >
-        {/* Base neutral frame underneath + Instant 0ms active frame on top (zero flicker, zero crossfade ghosting) */}
+        {/* Base neutral frame underneath + Direct-DOM 0ms active frame on top (ZERO React re-render per gaze step!) */}
         <img
           src={PORTRAIT_FRAMES.rest}
           alt=""
@@ -927,20 +1186,13 @@ export default function InteractivePortrait({
           className="absolute inset-0 h-full w-full object-cover object-top pointer-events-none"
         />
         <img
-          src={PORTRAIT_FRAMES[displayedKey]}
+          ref={activeImgRef}
+          src={PORTRAIT_FRAMES.rest}
           alt="Interactive portrait of Ar-jay Tabangin"
           width={640}
           height={640}
           draggable={false}
-          className={`relative z-10 h-full w-full object-cover object-top pointer-events-none transition-transform duration-150 ${
-            displayedKey === 'ouch'
-              ? 'scale-[1.03]'
-              : displayedKey === 'shocked'
-                ? 'scale-[1.022]'
-                : displayedKey === 'smile'
-                  ? 'scale-[1.014]'
-                  : 'scale-100'
-          }`}
+          className="relative z-10 h-full w-full object-cover object-top pointer-events-none transition-transform duration-150"
         />
 
         {/* Dynamic Cursor/Touch-Following Subtle Studio Rim Light */}
