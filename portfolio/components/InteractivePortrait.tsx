@@ -19,21 +19,33 @@ const COMPASS_16 = [
   'up', 'nne', 'upright', 'ene',
 ] as const;
 
+const DIRS_8 = [
+  'right', 'downright', 'down', 'downleft',
+  'left', 'upleft', 'up', 'upright',
+] as const;
+
 type Compass16 = (typeof COMPASS_16)[number];
+type Dir8 = (typeof DIRS_8)[number];
 type RadialPrefix = 'r1' | 'r2' | 'r3' | 'r4' | 'r5';
 type RadialFrameKey = `${RadialPrefix}_${Compass16}`;
+type DirectionalAliveKey =
+  | `closed_${Dir8}`
+  | `closed_r3_${Dir8}`
+  | `smile_${Dir8}`
+  | `smile_r3_${Dir8}`
+  | `closed_smile_${Dir8}`
+  | `closed_smile_r3_${Dir8}`;
 
 type ReactionFrameKey =
   | 'half_blink'
   | 'closed'
+  | 'closed_smile'
   | 'smile_1'
   | 'soft_smile'
   | 'smile_3'
   | 'smile'
   | 'half_wink'
   | 'wink'
-  | 'smile_left'
-  | 'smile_right'
   | 'ouch_1'
   | 'mid_ouch'
   | 'ouch_3'
@@ -50,14 +62,21 @@ type ReactionFrameKey =
   | 'shock_left'
   | 'shock_right';
 
-export type PortraitFrameKey = 'rest' | Compass16 | RadialFrameKey | ReactionFrameKey;
+export type PortraitFrameKey = 'rest' | Compass16 | RadialFrameKey | DirectionalAliveKey | ReactionFrameKey;
 
 const REACTION_KEYS: ReactionFrameKey[] = [
-  'half_blink', 'closed',
-  'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink', 'smile_left', 'smile_right',
+  'half_blink', 'closed', 'closed_smile',
+  'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink',
   'ouch_1', 'mid_ouch', 'ouch_3', 'ouch', 'ouch_squint', 'ouch_left', 'ouch_right',
   'shock_1', 'mid_shocked', 'shock_3', 'shocked', 'shock_upleft', 'shock_upright', 'shock_left', 'shock_right',
 ];
+
+const CLOSED_OUTER_8 = DIRS_8.map((d) => `closed_${d}` as PortraitFrameKey);
+const CLOSED_MID_8 = DIRS_8.map((d) => `closed_r3_${d}` as PortraitFrameKey);
+const SMILE_OUTER_8 = DIRS_8.map((d) => `smile_${d}` as PortraitFrameKey);
+const SMILE_MID_8 = DIRS_8.map((d) => `smile_r3_${d}` as PortraitFrameKey);
+const CLOSED_SMILE_OUTER_8 = DIRS_8.map((d) => `closed_smile_${d}` as PortraitFrameKey);
+const CLOSED_SMILE_MID_8 = DIRS_8.map((d) => `closed_smile_r3_${d}` as PortraitFrameKey);
 
 const RING_1_KEYS = COMPASS_16.map((c) => `r1_${c}` as PortraitFrameKey);
 const RING_2_KEYS = COMPASS_16.map((c) => `r2_${c}` as PortraitFrameKey);
@@ -76,8 +95,9 @@ const CORE_OUTER_8: PortraitFrameKey[] = [
   'left', 'upleft', 'up', 'upright',
 ];
 
-// 122 identity-locked & tripod-locked 640x640 studio frames (6 rings x 16 compass angles + 25 cinematic reactions!)
-// ?v=5 locks unified-identity gaze frames; ?v=6 busts browser/CDN cache for the updated orthodontic braces reactions.
+// 169 identity-locked & tripod-locked 640x640 studio frames:
+// 97 gaze poses (6 rings x 16 compass) + 24 core reactions + 48 full-directional blink/smile/closed-smile frames!
+// ?v=5 locks V5 gaze; ?v=6 locks V6 braces reactions; ?v=7 busts cache for all 49 directional alive blink/smile frames.
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
   const map = { rest: '/images/portrait/rest.webp' } as Record<PortraitFrameKey, string>;
   for (const c of COMPASS_16) {
@@ -87,26 +107,45 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
     }
   }
   for (const r of REACTION_KEYS) {
-    map[r] = `/images/portrait/${r}.webp?v=6`;
+    map[r] = `/images/portrait/${r}.webp?v=${r === 'closed_smile' ? '7' : '6'}`;
+  }
+  for (const d of DIRS_8) {
+    map[`closed_${d}`] = `/images/portrait/closed_${d}.webp?v=7`;
+    map[`closed_r3_${d}`] = `/images/portrait/closed_r3_${d}.webp?v=7`;
+    map[`smile_${d}`] = `/images/portrait/smile_${d}.webp?v=7`;
+    map[`smile_r3_${d}`] = `/images/portrait/smile_r3_${d}.webp?v=7`;
+    map[`closed_smile_${d}`] = `/images/portrait/closed_smile_${d}.webp?v=7`;
+    map[`closed_smile_r3_${d}`] = `/images/portrait/closed_smile_r3_${d}.webp?v=7`;
   }
   return map;
 })();
 
-// 3-wave progressive preloader (0ms LCP for rest.webp -> Wave 1 core -> Wave 2 fine -> Wave 3 ultra-fine)
+// 4-wave progressive preloader (0ms LCP for rest.webp -> Wave 1 core -> Wave 2 directional blink/smile -> Wave 3 mid alive -> Wave 4 ultra-fine rings)
 const WAVE_1_FRAMES: PortraitFrameKey[] = [
   ...CORE_MID_8,
   ...CORE_OUTER_8,
   ...REACTION_KEYS,
+  'smile_left',
+  'smile_right',
 ];
 
 const WAVE_2_FRAMES: PortraitFrameKey[] = [
   ...RING_6_KEYS.filter((k) => !CORE_OUTER_8.includes(k)),
   ...RING_3_KEYS.filter((k) => !CORE_MID_8.includes(k)),
+  ...CLOSED_OUTER_8,
+  ...SMILE_OUTER_8.filter((k) => k !== 'smile_left' && k !== 'smile_right'),
   ...RING_1_KEYS,
   ...RING_5_KEYS,
 ];
 
 const WAVE_3_FRAMES: PortraitFrameKey[] = [
+  ...CLOSED_MID_8,
+  ...SMILE_MID_8,
+  ...CLOSED_SMILE_OUTER_8,
+  ...CLOSED_SMILE_MID_8,
+];
+
+const WAVE_4_FRAMES: PortraitFrameKey[] = [
   ...RING_2_KEYS,
   ...RING_4_KEYS,
 ];
@@ -165,6 +204,41 @@ function resolveCoreFallback(nx: number, ny: number): PortraitFrameKey {
   return dist < 0.52 ? CORE_MID_8[idx8] : CORE_OUTER_8[idx8];
 }
 
+function resolveDir8(nx: number, ny: number): Dir8 {
+  const deg = ((Math.atan2(ny, nx) * (180 / Math.PI)) + 360) % 360;
+  return DIRS_8[Math.round(deg / 45) % 8];
+}
+
+/** Resolves a zero-head-snap directional braces smile matching the current gaze angle */
+function resolveDirectionalSmile(nx: number, ny: number): PortraitFrameKey {
+  const dist = Math.hypot(nx, ny);
+  if (dist < 0.24) return 'smile';
+  const d = resolveDir8(nx, ny);
+  return dist < 0.66 ? (`smile_r3_${d}` as PortraitFrameKey) : (`smile_${d}` as PortraitFrameKey);
+}
+
+/** Resolves a zero-head-snap directional blink matching the current gaze angle (works both neutral and while smiling!) */
+function resolveDirectionalBlink(
+  nx: number,
+  ny: number,
+  isSmiling: boolean,
+  phase: 'half' | 'closed'
+): PortraitFrameKey {
+  const dist = Math.hypot(nx, ny);
+  if (isSmiling) {
+    if (dist < 0.24) return 'closed_smile';
+    const d = resolveDir8(nx, ny);
+    return dist < 0.66
+      ? (`closed_smile_r3_${d}` as PortraitFrameKey)
+      : (`closed_smile_${d}` as PortraitFrameKey);
+  }
+  if (dist < 0.24) {
+    return phase === 'half' ? 'half_blink' : 'closed';
+  }
+  const d = resolveDir8(nx, ny);
+  return dist < 0.66 ? (`closed_r3_${d}` as PortraitFrameKey) : (`closed_${d}` as PortraitFrameKey);
+}
+
 export default function InteractivePortrait({
   theme,
   soundEnabled = true,
@@ -181,7 +255,6 @@ export default function InteractivePortrait({
   const tensionGlowRef = useRef<HTMLDivElement | null>(null);
 
   const [overrideExpression, setOverrideExpression] = useState<PortraitFrameKey | null>(null);
-  const [blinkFrame, setBlinkFrame] = useState<'half_blink' | 'closed' | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
   const [animFx, setAnimFx] = useState<'none' | 'ouch' | 'lightning' | 'fear'>('none');
@@ -208,7 +281,8 @@ export default function InteractivePortrait({
   const isHoveredRef = useRef(false);
   const isPullingRef = useRef(false);
   const overrideRef = useRef<PortraitFrameKey | null>(null);
-  const blinkFrameRef = useRef<'half_blink' | 'closed' | null>(null);
+  const blinkPhaseRef = useRef<'half' | 'closed' | null>(null);
+  const idleSmileStageRef = useRef<'lead' | 'full' | null>(null);
 
   // Localized WebGL face-putty rubber warp state (Super Mario 64 style cheek/brow/chin stretch!)
   const faceWarpRef = useRef({
@@ -323,17 +397,90 @@ export default function InteractivePortrait({
     [uploadFrameToWarp]
   );
 
-  useEffect(() => {
-    overrideRef.current = overrideExpression;
-    const nextKey = overrideExpression ?? blinkFrameRef.current ?? gazeFrameRef.current;
-    paintFrameDirect(nextKey);
-  }, [overrideExpression, paintFrameDirect]);
+  // Single deterministic live frame resolver:
+  // Priority: active reaction override > directional blink (works at ANY angle & while smiling!) >
+  // spontaneous directional braces smile (works at ANY angle!) > hover smile > 97-pose 6-ring gaze.
+  const resolveAndPaintLiveFrame = useCallback(() => {
+    if (overrideRef.current) {
+      paintFrameDirect(overrideRef.current);
+      return;
+    }
+
+    const cur = currentRef.current;
+    const dist = Math.hypot(cur.nx, cur.ny);
+    const decoded = decodedFramesRef.current;
+
+    // Resolve open-eyed base frame (either smiling across all sides or neutral 6-ring gaze)
+    let baseFrame: PortraitFrameKey;
+    const smileStage = idleSmileStageRef.current;
+    const isSmilingNow = smileStage === 'full' || (isHoveredRef.current && dist < 0.14);
+
+    if (smileStage === 'lead') {
+      if (dist < 0.24) {
+        baseFrame = decoded.has('smile_3') ? 'smile_3' : decoded.has('soft_smile') ? 'soft_smile' : 'rest';
+      } else {
+        const dirSmile = resolveDirectionalSmile(cur.nx, cur.ny);
+        baseFrame = decoded.has(dirSmile) ? dirSmile : resolveCoreFallback(cur.nx, cur.ny);
+      }
+    } else if (smileStage === 'full') {
+      const dirSmile = resolveDirectionalSmile(cur.nx, cur.ny);
+      if (decoded.has(dirSmile)) {
+        baseFrame = dirSmile;
+      } else {
+        const outerFallback = dist < 0.24 ? 'smile' : (`smile_${resolveDir8(cur.nx, cur.ny)}` as PortraitFrameKey);
+        baseFrame = decoded.has(outerFallback)
+          ? outerFallback
+          : decoded.has('smile') && dist < 0.35
+            ? 'smile'
+            : resolveCoreFallback(cur.nx, cur.ny);
+      }
+    } else if (isHoveredRef.current && dist < 0.08) {
+      baseFrame = decoded.has('smile') ? 'smile' : 'rest';
+    } else if (isHoveredRef.current && dist < 0.14) {
+      baseFrame = decoded.has('smile_3') ? 'smile_3' : 'smile';
+    } else if (isHoveredRef.current && dist < 0.20) {
+      baseFrame = decoded.has('soft_smile') ? 'soft_smile' : 'rest';
+    } else if (isHoveredRef.current && dist < 0.27) {
+      const sideSmile = resolveDirectionalSmile(cur.nx, cur.ny);
+      baseFrame = decoded.has(sideSmile) ? sideSmile : decoded.has('smile_1') ? 'smile_1' : 'rest';
+    } else {
+      const ideal = resolveSixRingGaze(cur.nx, cur.ny);
+      if (decoded.has(ideal)) {
+        baseFrame = ideal;
+      } else {
+        const fallback = resolveCoreFallback(cur.nx, cur.ny);
+        baseFrame = decoded.has(fallback) ? fallback : 'rest';
+      }
+    }
+
+    gazeFrameRef.current = baseFrame;
+
+    // Apply zero-head-snap directional blink on top of ANY gaze angle (neutral OR smiling!)
+    const blinkPhase = blinkPhaseRef.current;
+    if (blinkPhase) {
+      const idealBlink = resolveDirectionalBlink(cur.nx, cur.ny, isSmilingNow, blinkPhase);
+      if (decoded.has(idealBlink)) {
+        paintFrameDirect(idealBlink);
+        return;
+      }
+      // Graceful outer fallback if mid-ring blink isn't decoded yet
+      if (dist >= 0.24) {
+        const d = resolveDir8(cur.nx, cur.ny);
+        const outerBlink = (isSmilingNow ? `closed_smile_${d}` : `closed_${d}`) as PortraitFrameKey;
+        if (decoded.has(outerBlink)) {
+          paintFrameDirect(outerBlink);
+          return;
+        }
+      }
+    }
+
+    paintFrameDirect(baseFrame);
+  }, [paintFrameDirect]);
 
   useEffect(() => {
-    blinkFrameRef.current = blinkFrame;
-    const nextKey = overrideRef.current ?? blinkFrame ?? gazeFrameRef.current;
-    paintFrameDirect(nextKey);
-  }, [blinkFrame, paintFrameDirect]);
+    overrideRef.current = overrideExpression;
+    resolveAndPaintLiveFrame();
+  }, [overrideExpression, resolveAndPaintLiveFrame]);
 
   const clearScheduledTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -477,32 +624,38 @@ export default function InteractivePortrait({
       });
     };
 
-    // Wave 1: Core poses + multi-stage reactions right after initial paint
+    // Wave 1: Core poses + multi-stage reactions + center closed_smile right after initial paint
     const wave1Timer = window.setTimeout(() => {
       preloadKeys(WAVE_1_FRAMES);
     }, 90);
 
-    // Wave 2: Outer half-angles + Ring 1 & Ring 5 for crisp immediate transitions
+    // Wave 2: Outer half-angles + directional outer blinks & smiles + Ring 1 & Ring 5
     const wave2Timer = window.setTimeout(() => {
       preloadKeys(WAVE_2_FRAMES);
-    }, 380);
+    }, 340);
 
-    // Wave 3: Ultra-fine Ring 2 & Ring 4 intermediate frames completing all 122 studio frames
+    // Wave 3: Mid-ring directional blinks, smiles, and blink-while-smiling frames
     const wave3Timer = window.setTimeout(() => {
       preloadKeys(WAVE_3_FRAMES);
-    }, 760);
+    }, 680);
+
+    // Wave 4: Ultra-fine Ring 2 & Ring 4 intermediate frames completing all 169 studio frames
+    const wave4Timer = window.setTimeout(() => {
+      preloadKeys(WAVE_4_FRAMES);
+    }, 1050);
 
     preloadedImgsRef.current = retained;
 
     const soundPreloadTimer = window.setTimeout(() => {
       preloadPortraitSounds();
-    }, 1200);
+    }, 1250);
 
     return () => {
       cancelled = true;
       window.clearTimeout(wave1Timer);
       window.clearTimeout(wave2Timer);
       window.clearTimeout(wave3Timer);
+      window.clearTimeout(wave4Timer);
       window.clearTimeout(soundPreloadTimer);
       preloadedImgsRef.current = [];
       imgMap.clear();
@@ -520,53 +673,183 @@ export default function InteractivePortrait({
     };
   }, [clearScheduledTimers, stopRubberSpring]);
 
-  // Natural 3-phase video-smooth idle blinking (open -> half_blink -> closed -> half_blink -> open)
+  // Natural Anywhere-Angle Idle Blinking (works at center AND every side angle, neutral OR while smiling!)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    let waitId: number;
-    let phase1Id: number;
-    let phase2Id: number;
-    let phase3Id: number;
+    const subTimers = new Set<number>();
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        subTimers.delete(id);
+        fn();
+      }, ms);
+      subTimers.add(id);
+      return id;
+    };
+
+    const runSingleBlink = (onDone: () => void) => {
+      const dist = Math.hypot(currentRef.current.nx, currentRef.current.ny);
+      const isSmilingNow =
+        idleSmileStageRef.current === 'full' || (isHoveredRef.current && dist < 0.14);
+
+      if (!isSmilingNow && dist < 0.24) {
+        // Silky 3-phase center blink (half_blink -> closed -> half_blink -> open)
+        blinkPhaseRef.current = 'half';
+        resolveAndPaintLiveFrame();
+        later(() => {
+          blinkPhaseRef.current = 'closed';
+          resolveAndPaintLiveFrame();
+          later(() => {
+            blinkPhaseRef.current = 'half';
+            resolveAndPaintLiveFrame();
+            later(() => {
+              blinkPhaseRef.current = null;
+              resolveAndPaintLiveFrame();
+              onDone();
+            }, 46);
+          }, 96);
+        }, 42);
+      } else {
+        // Zero-head-snap directional blink (works while looking ANY side OR while smiling!)
+        blinkPhaseRef.current = 'closed';
+        resolveAndPaintLiveFrame();
+        later(() => {
+          blinkPhaseRef.current = null;
+          resolveAndPaintLiveFrame();
+          onDone();
+        }, isSmilingNow ? 135 : 118);
+      }
+    };
 
     const scheduleBlink = (customWaitMs?: number) => {
-      const waitMs = customWaitMs ?? 3400 + Math.random() * 2800;
-      waitId = window.setTimeout(() => {
-        const nearCenter = Math.hypot(currentRef.current.nx, currentRef.current.ny) < 0.25;
+      const waitMs = customWaitMs ?? 2800 + Math.random() * 2400;
+      later(() => {
         if (
-          nearCenter &&
           !overrideRef.current &&
           !isPullingRef.current &&
           !isSpringingRef.current &&
           !document.hidden
         ) {
-          setBlinkFrame('half_blink');
-          phase1Id = window.setTimeout(() => {
-            setBlinkFrame('closed');
-            phase2Id = window.setTimeout(() => {
-              setBlinkFrame('half_blink');
-              phase3Id = window.setTimeout(() => {
-                setBlinkFrame(null);
-                scheduleBlink();
-              }, 48);
-            }, 92);
-          }, 42);
+          const doDoubleBlink = Math.random() < 0.22;
+          runSingleBlink(() => {
+            if (
+              doDoubleBlink &&
+              !overrideRef.current &&
+              !isPullingRef.current &&
+              !isSpringingRef.current &&
+              !document.hidden
+            ) {
+              later(() => runSingleBlink(() => scheduleBlink()), 175);
+            } else {
+              scheduleBlink();
+            }
+          });
         } else {
-          // If looking off-center or busy reacting, check again soon so blinks stay seamlessly aligned
-          scheduleBlink(900);
+          scheduleBlink(850);
         }
       }, waitMs);
     };
 
-    scheduleBlink();
+    scheduleBlink(2400 + Math.random() * 1400);
     return () => {
-      window.clearTimeout(waitId);
-      window.clearTimeout(phase1Id);
-      window.clearTimeout(phase2Id);
-      window.clearTimeout(phase3Id);
+      subTimers.forEach((id) => window.clearTimeout(id));
+      subTimers.clear();
+      blinkPhaseRef.current = null;
     };
-  }, []);
+  }, [resolveAndPaintLiveFrame]);
+
+  // Natural Anywhere-Angle Spontaneous Smile (holds warm braces smile for ~2.6-3.7s even while tracking ANY side!)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const subTimers = new Set<number>();
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        subTimers.delete(id);
+        fn();
+      }, ms);
+      subTimers.add(id);
+      return id;
+    };
+
+    const scheduleSmile = (customWaitMs?: number) => {
+      const waitMs = customWaitMs ?? 5600 + Math.random() * 3800;
+      later(() => {
+        if (
+          !overrideRef.current &&
+          !isPullingRef.current &&
+          !isSpringingRef.current &&
+          !document.hidden
+        ) {
+          const holdMs = 2600 + Math.random() * 1100;
+          const doHappyBlink = Math.random() < 0.48;
+
+          // Smooth lead-in -> full directional braces smile (tracks cursor smoothly across all sides!)
+          idleSmileStageRef.current = 'lead';
+          resolveAndPaintLiveFrame();
+
+          later(() => {
+            if (overrideRef.current || isPullingRef.current || isSpringingRef.current) {
+              idleSmileStageRef.current = null;
+              scheduleSmile(3500);
+              return;
+            }
+            idleSmileStageRef.current = 'full';
+            resolveAndPaintLiveFrame();
+
+            // Soft happy closed-eyes blink halfway through ~half of spontaneous smiles
+            if (doHappyBlink) {
+              later(() => {
+                if (
+                  idleSmileStageRef.current === 'full' &&
+                  !overrideRef.current &&
+                  !isPullingRef.current &&
+                  !isSpringingRef.current &&
+                  !blinkPhaseRef.current &&
+                  !document.hidden
+                ) {
+                  blinkPhaseRef.current = 'closed';
+                  resolveAndPaintLiveFrame();
+                  later(() => {
+                    blinkPhaseRef.current = null;
+                    resolveAndPaintLiveFrame();
+                  }, 165);
+                }
+              }, Math.round(holdMs * 0.45));
+            }
+
+            // Smooth relax back to neutral after holding the smile for ~2.6-3.7 seconds
+            later(() => {
+              if (idleSmileStageRef.current === 'full') {
+                idleSmileStageRef.current = 'lead';
+                resolveAndPaintLiveFrame();
+                later(() => {
+                  idleSmileStageRef.current = null;
+                  resolveAndPaintLiveFrame();
+                  scheduleSmile();
+                }, 85);
+              } else {
+                idleSmileStageRef.current = null;
+                scheduleSmile();
+              }
+            }, holdMs);
+          }, 75);
+        } else {
+          scheduleSmile(2200);
+        }
+      }, waitMs);
+    };
+
+    // First welcoming braces smile arrives ~3.4-4.6s after load!
+    scheduleSmile(3400 + Math.random() * 1200);
+    return () => {
+      subTimers.forEach((id) => window.clearTimeout(id));
+      subTimers.clear();
+      idleSmileStageRef.current = null;
+    };
+  }, [resolveAndPaintLiveFrame]);
 
   // Theme-Synced Emotional Reactions + Real Vocal SFX (with smooth multi-frame video arcs!)
   useEffect(() => {
@@ -574,6 +857,8 @@ export default function InteractivePortrait({
 
     clearScheduledTimers();
     stopRubberSpring();
+    idleSmileStageRef.current = null;
+    blinkPhaseRef.current = null;
     setWarpCanvasVisible(false);
     setIsPulling(false);
     if (tensionGlowRef.current) tensionGlowRef.current.style.opacity = '0';
@@ -667,33 +952,8 @@ export default function InteractivePortrait({
         lightSpotRef.current.style.background = `radial-gradient(circle at ${lx.toFixed(1)}% ${ly.toFixed(1)}%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.1) 36%, transparent 70%)`;
       }
 
-      if (!overrideRef.current && !blinkFrameRef.current) {
-        const dist = Math.hypot(cur.nx, cur.ny);
-        let next: PortraitFrameKey;
-        if (isHoveredRef.current && dist < 0.08) {
-          next = decodedFramesRef.current.has('smile') ? 'smile' : 'rest';
-        } else if (isHoveredRef.current && dist < 0.14) {
-          next = decodedFramesRef.current.has('smile_3') ? 'smile_3' : 'smile';
-        } else if (isHoveredRef.current && dist < 0.20) {
-          next = decodedFramesRef.current.has('soft_smile') ? 'soft_smile' : 'rest';
-        } else if (isHoveredRef.current && dist < 0.27) {
-          if (Math.abs(cur.nx) > Math.abs(cur.ny) * 1.15) {
-            const sideSmile: PortraitFrameKey = cur.nx < 0 ? 'smile_left' : 'smile_right';
-            next = decodedFramesRef.current.has(sideSmile) ? sideSmile : 'smile_1';
-          } else {
-            next = decodedFramesRef.current.has('smile_1') ? 'smile_1' : 'rest';
-          }
-        } else {
-          const ideal = resolveSixRingGaze(cur.nx, cur.ny);
-          if (decodedFramesRef.current.has(ideal)) {
-            next = ideal;
-          } else {
-            const fallback = resolveCoreFallback(cur.nx, cur.ny);
-            next = decodedFramesRef.current.has(fallback) ? fallback : 'rest';
-          }
-        }
-        gazeFrameRef.current = next;
-        paintFrameDirect(next);
+      if (!overrideRef.current) {
+        resolveAndPaintLiveFrame();
       }
 
       if (!settled) {
@@ -704,7 +964,7 @@ export default function InteractivePortrait({
     };
 
     rafRef.current = window.requestAnimationFrame(tick);
-  }, [paintFrameDirect]);
+  }, [resolveAndPaintLiveFrame]);
 
   // UNIFIED DESKTOP CURSOR + MOBILE TAP/TOUCH GAZE TRACKING!
   // - Desktop: tracks mouse cursor smoothly across viewport
@@ -847,6 +1107,8 @@ export default function InteractivePortrait({
       stretchIntensity = 1
     ) => {
       clearScheduledTimers();
+      idleSmileStageRef.current = null;
+      blinkPhaseRef.current = null;
       setOverrideExpression(expr);
       setAnimFx(fx);
 
