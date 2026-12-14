@@ -40,8 +40,6 @@ type ReactionFrameKey =
   | 'smile'
   | 'half_wink'
   | 'wink'
-  | 'smile_left'
-  | 'smile_right'
   | 'ouch_1'
   | 'mid_ouch'
   | 'ouch_3'
@@ -62,7 +60,7 @@ export type PortraitFrameKey = 'rest' | Compass16 | RadialFrameKey | Directional
 
 const REACTION_KEYS: ReactionFrameKey[] = [
   'half_blink', 'closed', 'closed_smile',
-  'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink', 'smile_left', 'smile_right',
+  'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink',
   'ouch_1', 'mid_ouch', 'ouch_3', 'ouch', 'ouch_squint', 'ouch_left', 'ouch_right',
   'shock_1', 'mid_shocked', 'shock_3', 'shocked', 'shock_upleft', 'shock_upright', 'shock_left', 'shock_right',
 ];
@@ -87,9 +85,13 @@ const CORE_OUTER_8: PortraitFrameKey[] = [
   'left', 'upleft', 'up', 'upright',
 ];
 
-// 139 identity-locked & tripod-locked 640x640 studio frames:
-// 97 gaze poses (6 rings x 16 compass) + 26 core reactions (with metal braces!) + 16 full-directional blink frames!
-// ?v=5 locks V5 gaze; ?v=6 locks V6 braces reactions; ?v=7 busts cache for directional blink & upgraded side-smile frames.
+// 137 identity-locked & tripod-locked 640x640 studio frames:
+// 97 gaze poses (6 rings x 16 compass) + 24 core reactions + 16 full-directional blink frames!
+// ?v=5 locks V5 gaze; ?v=6 locks V6 ouch/shock; ?v=7 locks directional blinks; ?v=8 busts cache for rest-locked smile/wink frames.
+const SMILE_V8_KEYS = new Set<ReactionFrameKey>([
+  'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink', 'closed_smile',
+]);
+
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
   const map = { rest: '/images/portrait/rest.webp' } as Record<PortraitFrameKey, string>;
   for (const c of COMPASS_16) {
@@ -99,7 +101,7 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
     }
   }
   for (const r of REACTION_KEYS) {
-    const ver = r === 'closed_smile' || r === 'smile_left' || r === 'smile_right' ? '7' : '6';
+    const ver = SMILE_V8_KEYS.has(r) ? '8' : '6';
     map[r] = `/images/portrait/${r}.webp?v=${ver}`;
   }
   for (const d of DIRS_8) {
@@ -384,13 +386,8 @@ export default function InteractivePortrait({
       baseFrame = decoded.has('smile_3') ? 'smile_3' : 'smile';
     } else if (isHoveredRef.current && dist < 0.20) {
       baseFrame = decoded.has('soft_smile') ? 'soft_smile' : 'rest';
-    } else if (isHoveredRef.current && dist < 0.27) {
-      if (Math.abs(cur.nx) > Math.abs(cur.ny) * 1.15) {
-        const sideSmile: PortraitFrameKey = cur.nx < 0 ? 'smile_left' : 'smile_right';
-        baseFrame = decoded.has(sideSmile) ? sideSmile : 'smile_1';
-      } else {
-        baseFrame = decoded.has('smile_1') ? 'smile_1' : 'rest';
-      }
+    } else if (isHoveredRef.current && dist < 0.25) {
+      baseFrame = decoded.has('smile_1') ? 'smile_1' : 'rest';
     } else {
       const ideal = resolveSixRingGaze(cur.nx, cur.ny);
       if (decoded.has(ideal)) {
@@ -1018,17 +1015,10 @@ export default function InteractivePortrait({
             setAnimFx('none');
           }, 1075);
         } else {
-          const tapSideSmile: PortraitFrameKey =
-            rippleCoords && rippleCoords.x < 40
-              ? 'smile_left'
-              : rippleCoords && rippleCoords.x > 60
-                ? 'smile_right'
-                : 'smile';
           setOverrideExpression('smile_1');
           schedule(() => setOverrideExpression('soft_smile'), 48);
           schedule(() => setOverrideExpression('smile_3'), 105);
           schedule(() => setOverrideExpression('smile'), 165);
-          schedule(() => setOverrideExpression(tapSideSmile), 415);
           schedule(() => setOverrideExpression('smile_3'), 740);
           schedule(() => setOverrideExpression('soft_smile'), 855);
           schedule(() => setOverrideExpression('smile_1'), 950);
