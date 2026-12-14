@@ -87,8 +87,8 @@ const CORE_OUTER_8: PortraitFrameKey[] = [
 
 // 137 identity-locked & tripod-locked 640x640 studio frames:
 // 97 gaze poses (6 rings x 16 compass) + 24 core reactions + 16 full-directional blink frames!
-// ?v=5 locks V5 gaze; ?v=6 locks V6 ouch/shock; ?v=7 locks directional blinks; ?v=8 busts cache for rest-locked smile/wink frames.
-const SMILE_V8_KEYS = new Set<ReactionFrameKey>([
+// ?v=5 locks V5 gaze; ?v=6 locks V6 ouch/shock; ?v=7 locks directional blinks; ?v=9 busts cache for restored natural center smile/wink frames.
+const SMILE_RESTORED_KEYS = new Set<ReactionFrameKey>([
   'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink', 'closed_smile',
 ]);
 
@@ -101,7 +101,7 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
     }
   }
   for (const r of REACTION_KEYS) {
-    const ver = SMILE_V8_KEYS.has(r) ? '8' : '6';
+    const ver = SMILE_RESTORED_KEYS.has(r) ? '9' : '6';
     map[r] = `/images/portrait/${r}.webp?v=${ver}`;
   }
   for (const d of DIRS_8) {
