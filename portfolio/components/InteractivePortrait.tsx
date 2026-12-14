@@ -87,21 +87,21 @@ const CORE_OUTER_8: PortraitFrameKey[] = [
 
 // 137 identity-locked & tripod-locked 640x640 studio frames:
 // 97 gaze poses (6 rings x 16 compass) + 24 core reactions + 16 full-directional blink frames!
-// ?v=10 busts browser/CDN cache across all 137 frames synced with Option B (Balanced) natural fullness.
+// ?v=11 busts browser/CDN cache across all 137 frames synced with Option A (Subtle) natural fullness.
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
-  const map = { rest: '/images/portrait/rest.webp?v=10' } as Record<PortraitFrameKey, string>;
+  const map = { rest: '/images/portrait/rest.webp?v=11' } as Record<PortraitFrameKey, string>;
   for (const c of COMPASS_16) {
-    map[c] = `/images/portrait/${c}.webp?v=10`;
+    map[c] = `/images/portrait/${c}.webp?v=11`;
     for (const prefix of ['r1', 'r2', 'r3', 'r4', 'r5'] as const) {
-      map[`${prefix}_${c}`] = `/images/portrait/${prefix}_${c}.webp?v=10`;
+      map[`${prefix}_${c}`] = `/images/portrait/${prefix}_${c}.webp?v=11`;
     }
   }
   for (const r of REACTION_KEYS) {
-    map[r] = `/images/portrait/${r}.webp?v=10`;
+    map[r] = `/images/portrait/${r}.webp?v=11`;
   }
   for (const d of DIRS_8) {
-    map[`closed_${d}`] = `/images/portrait/closed_${d}.webp?v=10`;
-    map[`closed_r3_${d}`] = `/images/portrait/closed_r3_${d}.webp?v=10`;
+    map[`closed_${d}`] = `/images/portrait/closed_${d}.webp?v=11`;
+    map[`closed_r3_${d}`] = `/images/portrait/closed_r3_${d}.webp?v=11`;
   }
   return map;
 })();
