@@ -76,18 +76,18 @@ const CORE_OUTER_8: PortraitFrameKey[] = [
   'left', 'upleft', 'up', 'upright',
 ];
 
-// 122 tripod-locked 640x640 studio portrait frames (6 rings x 16 compass angles + 25 cinematic reactions!)
-// ?v=4 busts browser/CDN cache so every tripod-locked 1.000x anchor loads immediately.
+// 122 identity-locked & tripod-locked 640x640 studio frames (6 rings x 16 compass angles + 25 cinematic reactions!)
+// ?v=5 busts browser/CDN cache so the unified-identity & unified-lighting V5 studio set loads immediately.
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
   const map = { rest: '/images/portrait/rest.webp' } as Record<PortraitFrameKey, string>;
   for (const c of COMPASS_16) {
-    map[c] = `/images/portrait/${c}.webp?v=4`;
+    map[c] = `/images/portrait/${c}.webp?v=5`;
     for (const prefix of ['r1', 'r2', 'r3', 'r4', 'r5'] as const) {
-      map[`${prefix}_${c}`] = `/images/portrait/${prefix}_${c}.webp?v=4`;
+      map[`${prefix}_${c}`] = `/images/portrait/${prefix}_${c}.webp?v=5`;
     }
   }
   for (const r of REACTION_KEYS) {
-    map[r] = `/images/portrait/${r}.webp?v=4`;
+    map[r] = `/images/portrait/${r}.webp?v=5`;
   }
   return map;
 })();
