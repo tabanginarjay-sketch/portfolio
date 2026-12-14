@@ -12,69 +12,18 @@ import {
   playPortraitFearSound,
 } from '../lib/portraitSoundFx';
 
-export type PortraitFrameKey =
-  | 'rest'
-  // Ring 1 (r: 0.08..0.25): 8 subtle eye-lead frames (eyes glide before head turns!)
-  | 'eye_right'
-  | 'eye_downright'
-  | 'eye_down'
-  | 'eye_downleft'
-  | 'eye_left'
-  | 'eye_upleft'
-  | 'eye_up'
-  | 'eye_upright'
-  // Ring 2 (r: 0.25..0.50): 16-compass half-turn gaze ring (every 22.5°)
-  | 'mid_right'
-  | 'mid_ese'
-  | 'mid_downright'
-  | 'mid_sse'
-  | 'mid_down'
-  | 'mid_ssw'
-  | 'mid_downleft'
-  | 'mid_wsw'
-  | 'mid_left'
-  | 'mid_wnw'
-  | 'mid_upleft'
-  | 'mid_nnw'
-  | 'mid_up'
-  | 'mid_nne'
-  | 'mid_upright'
-  | 'mid_ene'
-  // Ring 3 (r: 0.50..0.76): 16-compass deep-mid transition ring (every 22.5°)
-  | 'deep_right'
-  | 'deep_ese'
-  | 'deep_downright'
-  | 'deep_sse'
-  | 'deep_down'
-  | 'deep_ssw'
-  | 'deep_downleft'
-  | 'deep_wsw'
-  | 'deep_left'
-  | 'deep_wnw'
-  | 'deep_upleft'
-  | 'deep_nnw'
-  | 'deep_up'
-  | 'deep_nne'
-  | 'deep_upright'
-  | 'deep_ene'
-  // Ring 4 (r >= 0.76): 16-compass full-turn outer gaze ring (every 22.5°)
-  | 'right'
-  | 'ese'
-  | 'downright'
-  | 'sse'
-  | 'down'
-  | 'ssw'
-  | 'downleft'
-  | 'wsw'
-  | 'left'
-  | 'wnw'
-  | 'upleft'
-  | 'nnw'
-  | 'up'
-  | 'nne'
-  | 'upright'
-  | 'ene'
-  // Expressive live states & cinematic multi-stage video reactions (25 expressive frames!)
+const COMPASS_16 = [
+  'right', 'ese', 'downright', 'sse',
+  'down', 'ssw', 'downleft', 'wsw',
+  'left', 'wnw', 'upleft', 'nnw',
+  'up', 'nne', 'upright', 'ene',
+] as const;
+
+type Compass16 = (typeof COMPASS_16)[number];
+type RadialPrefix = 'r1' | 'r2' | 'r3' | 'r4' | 'r5';
+type RadialFrameKey = `${RadialPrefix}_${Compass16}`;
+
+type ReactionFrameKey =
   | 'half_blink'
   | 'closed'
   | 'smile_1'
@@ -101,135 +50,65 @@ export type PortraitFrameKey =
   | 'shock_left'
   | 'shock_right';
 
-// 82 pixel-locked 640x640 studio portrait frames (4 rings x 16 compass angles + 25 cinematic reaction frames!)
-const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
-  rest: '/images/portrait/rest.webp',
-  eye_right: '/images/portrait/eye_right.webp',
-  eye_downright: '/images/portrait/eye_downright.webp',
-  eye_down: '/images/portrait/eye_down.webp',
-  eye_downleft: '/images/portrait/eye_downleft.webp',
-  eye_left: '/images/portrait/eye_left.webp',
-  eye_upleft: '/images/portrait/eye_upleft.webp',
-  eye_up: '/images/portrait/eye_up.webp',
-  eye_upright: '/images/portrait/eye_upright.webp',
-  mid_right: '/images/portrait/mid_right.webp',
-  mid_ese: '/images/portrait/mid_ese.webp',
-  mid_downright: '/images/portrait/mid_downright.webp',
-  mid_sse: '/images/portrait/mid_sse.webp',
-  mid_down: '/images/portrait/mid_down.webp',
-  mid_ssw: '/images/portrait/mid_ssw.webp',
-  mid_downleft: '/images/portrait/mid_downleft.webp',
-  mid_wsw: '/images/portrait/mid_wsw.webp',
-  mid_left: '/images/portrait/mid_left.webp',
-  mid_wnw: '/images/portrait/mid_wnw.webp',
-  mid_upleft: '/images/portrait/mid_upleft.webp',
-  mid_nnw: '/images/portrait/mid_nnw.webp',
-  mid_up: '/images/portrait/mid_up.webp',
-  mid_nne: '/images/portrait/mid_nne.webp',
-  mid_upright: '/images/portrait/mid_upright.webp',
-  mid_ene: '/images/portrait/mid_ene.webp',
-  deep_right: '/images/portrait/deep_right.webp',
-  deep_ese: '/images/portrait/deep_ese.webp',
-  deep_downright: '/images/portrait/deep_downright.webp',
-  deep_sse: '/images/portrait/deep_sse.webp',
-  deep_down: '/images/portrait/deep_down.webp',
-  deep_ssw: '/images/portrait/deep_ssw.webp?v=2',
-  deep_downleft: '/images/portrait/deep_downleft.webp?v=2',
-  deep_wsw: '/images/portrait/deep_wsw.webp',
-  deep_left: '/images/portrait/deep_left.webp',
-  deep_wnw: '/images/portrait/deep_wnw.webp',
-  deep_upleft: '/images/portrait/deep_upleft.webp',
-  deep_nnw: '/images/portrait/deep_nnw.webp',
-  deep_up: '/images/portrait/deep_up.webp',
-  deep_nne: '/images/portrait/deep_nne.webp',
-  deep_upright: '/images/portrait/deep_upright.webp',
-  deep_ene: '/images/portrait/deep_ene.webp',
-  right: '/images/portrait/right.webp',
-  ese: '/images/portrait/ese.webp',
-  downright: '/images/portrait/downright.webp',
-  sse: '/images/portrait/sse.webp',
-  down: '/images/portrait/down.webp',
-  ssw: '/images/portrait/ssw.webp?v=2',
-  downleft: '/images/portrait/downleft.webp',
-  wsw: '/images/portrait/wsw.webp',
-  left: '/images/portrait/left.webp',
-  wnw: '/images/portrait/wnw.webp?v=2',
-  upleft: '/images/portrait/upleft.webp',
-  nnw: '/images/portrait/nnw.webp',
-  up: '/images/portrait/up.webp',
-  nne: '/images/portrait/nne.webp',
-  upright: '/images/portrait/upright.webp',
-  ene: '/images/portrait/ene.webp',
-  half_blink: '/images/portrait/half_blink.webp?v=3',
-  closed: '/images/portrait/closed.webp?v=3',
-  smile_1: '/images/portrait/smile_1.webp',
-  soft_smile: '/images/portrait/soft_smile.webp',
-  smile_3: '/images/portrait/smile_3.webp',
-  smile: '/images/portrait/smile.webp',
-  half_wink: '/images/portrait/half_wink.webp',
-  wink: '/images/portrait/wink.webp',
-  smile_left: '/images/portrait/smile_left.webp',
-  smile_right: '/images/portrait/smile_right.webp',
-  ouch_1: '/images/portrait/ouch_1.webp',
-  mid_ouch: '/images/portrait/mid_ouch.webp',
-  ouch_3: '/images/portrait/ouch_3.webp',
-  ouch: '/images/portrait/ouch.webp',
-  ouch_squint: '/images/portrait/ouch_squint.webp',
-  ouch_left: '/images/portrait/ouch_left.webp',
-  ouch_right: '/images/portrait/ouch_right.webp',
-  shock_1: '/images/portrait/shock_1.webp',
-  mid_shocked: '/images/portrait/mid_shocked.webp',
-  shock_3: '/images/portrait/shock_3.webp',
-  shocked: '/images/portrait/shocked.webp',
-  shock_upleft: '/images/portrait/shock_upleft.webp',
-  shock_upright: '/images/portrait/shock_upright.webp',
-  shock_left: '/images/portrait/shock_left.webp',
-  shock_right: '/images/portrait/shock_right.webp',
-};
+export type PortraitFrameKey = 'rest' | Compass16 | RadialFrameKey | ReactionFrameKey;
 
-// Priority Wave 1 (core gaze + primary reaction anchors preloaded immediately after paint); Wave 2 preloads remaining frames cleanly in background!
-const WAVE_1_FRAMES: PortraitFrameKey[] = [
-  'mid_right', 'mid_downright', 'mid_down', 'mid_downleft', 'mid_left', 'mid_upleft', 'mid_up', 'mid_upright',
-  'right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright',
-  'half_blink', 'closed', 'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink',
+const REACTION_KEYS: ReactionFrameKey[] = [
+  'half_blink', 'closed',
+  'smile_1', 'soft_smile', 'smile_3', 'smile', 'half_wink', 'wink', 'smile_left', 'smile_right',
   'ouch_1', 'mid_ouch', 'ouch_3', 'ouch', 'ouch_squint', 'ouch_left', 'ouch_right',
   'shock_1', 'mid_shocked', 'shock_3', 'shocked', 'shock_upleft', 'shock_upright', 'shock_left', 'shock_right',
 ];
 
-const RING_1_KEYS: PortraitFrameKey[] = [
-  'eye_right', 'eye_downright', 'eye_down', 'eye_downleft',
-  'eye_left', 'eye_upleft', 'eye_up', 'eye_upright',
-];
-
-const RING_2_KEYS: PortraitFrameKey[] = [
-  'mid_right', 'mid_ese', 'mid_downright', 'mid_sse',
-  'mid_down', 'mid_ssw', 'mid_downleft', 'mid_wsw',
-  'mid_left', 'mid_wnw', 'mid_upleft', 'mid_nnw',
-  'mid_up', 'mid_nne', 'mid_upright', 'mid_ene',
-];
-
-const RING_3_KEYS: PortraitFrameKey[] = [
-  'deep_right', 'deep_ese', 'deep_downright', 'deep_sse',
-  'deep_down', 'deep_ssw', 'deep_downleft', 'deep_wsw',
-  'deep_left', 'deep_wnw', 'deep_upleft', 'deep_nnw',
-  'deep_up', 'deep_nne', 'deep_upright', 'deep_ene',
-];
-
-const RING_4_KEYS: PortraitFrameKey[] = [
-  'right', 'ese', 'downright', 'sse',
-  'down', 'ssw', 'downleft', 'wsw',
-  'left', 'wnw', 'upleft', 'nnw',
-  'up', 'nne', 'upright', 'ene',
-];
+const RING_1_KEYS = COMPASS_16.map((c) => `r1_${c}` as PortraitFrameKey);
+const RING_2_KEYS = COMPASS_16.map((c) => `r2_${c}` as PortraitFrameKey);
+const RING_3_KEYS = COMPASS_16.map((c) => `r3_${c}` as PortraitFrameKey);
+const RING_4_KEYS = COMPASS_16.map((c) => `r4_${c}` as PortraitFrameKey);
+const RING_5_KEYS = COMPASS_16.map((c) => `r5_${c}` as PortraitFrameKey);
+const RING_6_KEYS = COMPASS_16.map((c) => c as PortraitFrameKey);
 
 const CORE_MID_8: PortraitFrameKey[] = [
-  'mid_right', 'mid_downright', 'mid_down', 'mid_downleft',
-  'mid_left', 'mid_upleft', 'mid_up', 'mid_upright',
+  'r3_right', 'r3_downright', 'r3_down', 'r3_downleft',
+  'r3_left', 'r3_upleft', 'r3_up', 'r3_upright',
 ];
 
 const CORE_OUTER_8: PortraitFrameKey[] = [
   'right', 'downright', 'down', 'downleft',
   'left', 'upleft', 'up', 'upright',
+];
+
+// 122 tripod-locked 640x640 studio portrait frames (6 rings x 16 compass angles + 25 cinematic reactions!)
+// ?v=4 busts browser/CDN cache so every tripod-locked 1.000x anchor loads immediately.
+const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
+  const map = { rest: '/images/portrait/rest.webp' } as Record<PortraitFrameKey, string>;
+  for (const c of COMPASS_16) {
+    map[c] = `/images/portrait/${c}.webp?v=4`;
+    for (const prefix of ['r1', 'r2', 'r3', 'r4', 'r5'] as const) {
+      map[`${prefix}_${c}`] = `/images/portrait/${prefix}_${c}.webp?v=4`;
+    }
+  }
+  for (const r of REACTION_KEYS) {
+    map[r] = `/images/portrait/${r}.webp?v=4`;
+  }
+  return map;
+})();
+
+// 3-wave progressive preloader (0ms LCP for rest.webp -> Wave 1 core -> Wave 2 fine -> Wave 3 ultra-fine)
+const WAVE_1_FRAMES: PortraitFrameKey[] = [
+  ...CORE_MID_8,
+  ...CORE_OUTER_8,
+  ...REACTION_KEYS,
+];
+
+const WAVE_2_FRAMES: PortraitFrameKey[] = [
+  ...RING_6_KEYS.filter((k) => !CORE_OUTER_8.includes(k)),
+  ...RING_3_KEYS.filter((k) => !CORE_MID_8.includes(k)),
+  ...RING_1_KEYS,
+  ...RING_5_KEYS,
+];
+
+const WAVE_3_FRAMES: PortraitFrameKey[] = [
+  ...RING_2_KEYS,
+  ...RING_4_KEYS,
 ];
 
 interface InteractivePortraitProps {
@@ -253,37 +132,37 @@ interface ImpactBurst {
 }
 
 /**
- * 57-position 4-ring x 16-compass video-smooth gaze resolver:
- * Ring 0 (r < 0.08): rest
- * Ring 1 (0.08..0.25): 8 subtle eye-lead poses (eyes glide before head turns!)
- * Ring 2 (0.25..0.50): 16-compass half-turn poses (22.5° steps)
- * Ring 3 (0.50..0.76): 16-compass deep-mid poses (22.5° steps)
- * Ring 4 (r >= 0.76):  16-compass full-turn outer poses (22.5° steps)
+ * 97-position 6-ring x 16-compass cinema-smooth tripod-locked gaze resolver:
+ * Ring 0 (r < 0.06):  rest
+ * Ring 1 (0.06..0.19): 16-compass subtle eye-lead ring (t=0.17, 22.5° steps)
+ * Ring 2 (0.19..0.34): 16-compass early turn ring      (t=0.34, 22.5° steps)
+ * Ring 3 (0.34..0.50): 16-compass mid-turn ring        (t=0.50, 22.5° steps)
+ * Ring 4 (0.50..0.66): 16-compass mid-deep ring        (t=0.67, 22.5° steps)
+ * Ring 5 (0.66..0.82): 16-compass deep turn ring       (t=0.84, 22.5° steps)
+ * Ring 6 (r >= 0.82):  16-compass full outer ring      (t=1.00, 22.5° steps)
  */
-function resolveFourRingGaze(nx: number, ny: number): PortraitFrameKey {
+function resolveSixRingGaze(nx: number, ny: number): PortraitFrameKey {
   const dist = Math.hypot(nx, ny);
-  if (dist < 0.08) return 'rest';
+  if (dist < 0.06) return 'rest';
 
   const deg = ((Math.atan2(ny, nx) * (180 / Math.PI)) + 360) % 360;
-
-  if (dist < 0.25) {
-    const idx8 = Math.round(deg / 45) % 8;
-    return RING_1_KEYS[idx8];
-  }
-
   const idx16 = Math.round(deg / 22.5) % 16;
-  if (dist < 0.50) return RING_2_KEYS[idx16];
-  if (dist < 0.76) return RING_3_KEYS[idx16];
-  return RING_4_KEYS[idx16];
+
+  if (dist < 0.19) return RING_1_KEYS[idx16];
+  if (dist < 0.34) return RING_2_KEYS[idx16];
+  if (dist < 0.50) return RING_3_KEYS[idx16];
+  if (dist < 0.66) return RING_4_KEYS[idx16];
+  if (dist < 0.82) return RING_5_KEYS[idx16];
+  return RING_6_KEYS[idx16];
 }
 
-/** Graceful core 2-ring fallback while Wave 2 intermediate frames are still decoding */
+/** Graceful core 2-ring fallback while Wave 2/3 intermediate frames are still decoding */
 function resolveCoreFallback(nx: number, ny: number): PortraitFrameKey {
   const dist = Math.hypot(nx, ny);
-  if (dist < 0.13) return 'rest';
+  if (dist < 0.12) return 'rest';
   const deg = ((Math.atan2(ny, nx) * (180 / Math.PI)) + 360) % 360;
   const idx8 = Math.round(deg / 45) % 8;
-  return dist < 0.48 ? CORE_MID_8[idx8] : CORE_OUTER_8[idx8];
+  return dist < 0.52 ? CORE_MID_8[idx8] : CORE_OUTER_8[idx8];
 }
 
 export default function InteractivePortrait({
@@ -413,30 +292,23 @@ export default function InteractivePortrait({
         const el = activeImgRef.current;
         if (el) {
           el.src = PORTRAIT_FRAMES[frameKey];
+          // Tripod-locked 1.000x across all gaze, blink, smile, and wink frames (subtle recoil punch ONLY on ouch/shock!)
           const sc =
             frameKey === 'ouch' ||
             frameKey === 'ouch_squint' ||
             frameKey === 'ouch_left' ||
             frameKey === 'ouch_right'
-              ? '1.03'
+              ? '1.018'
               : frameKey === 'ouch_3' ||
                   frameKey === 'mid_ouch' ||
                   frameKey === 'shocked' ||
                   frameKey === 'shock_3'
-                ? '1.022'
-                : frameKey === 'smile' ||
-                    frameKey === 'wink' ||
-                    frameKey === 'shock_upleft' ||
-                    frameKey === 'shock_upright'
-                  ? '1.014'
-                  : frameKey === 'soft_smile' ||
-                      frameKey === 'smile_3' ||
-                      frameKey === 'half_wink' ||
-                      frameKey === 'mid_shocked' ||
-                      frameKey === 'ouch_1' ||
-                      frameKey === 'shock_1'
-                    ? '1.008'
-                    : '1';
+                ? '1.012'
+                : frameKey === 'shock_upleft' ||
+                    frameKey === 'shock_upright' ||
+                    frameKey === 'mid_shocked'
+                  ? '1.006'
+                  : '1';
           el.style.transform = sc === '1' ? '' : `scale(${sc})`;
         }
       }
@@ -608,15 +480,17 @@ export default function InteractivePortrait({
     // Wave 1: Core poses + multi-stage reactions right after initial paint
     const wave1Timer = window.setTimeout(() => {
       preloadKeys(WAVE_1_FRAMES);
-    }, 120);
+    }, 90);
 
-    // Wave 2: All extra 4-ring x 16-compass video-smooth intermediate frames
-    const wave2Keys = (Object.keys(PORTRAIT_FRAMES) as PortraitFrameKey[]).filter(
-      (k) => k !== 'rest' && !WAVE_1_FRAMES.includes(k)
-    );
+    // Wave 2: Outer half-angles + Ring 1 & Ring 5 for crisp immediate transitions
     const wave2Timer = window.setTimeout(() => {
-      preloadKeys(wave2Keys);
-    }, 520);
+      preloadKeys(WAVE_2_FRAMES);
+    }, 380);
+
+    // Wave 3: Ultra-fine Ring 2 & Ring 4 intermediate frames completing all 122 studio frames
+    const wave3Timer = window.setTimeout(() => {
+      preloadKeys(WAVE_3_FRAMES);
+    }, 760);
 
     preloadedImgsRef.current = retained;
 
@@ -628,6 +502,7 @@ export default function InteractivePortrait({
       cancelled = true;
       window.clearTimeout(wave1Timer);
       window.clearTimeout(wave2Timer);
+      window.clearTimeout(wave3Timer);
       window.clearTimeout(soundPreloadTimer);
       preloadedImgsRef.current = [];
       imgMap.clear();
@@ -765,8 +640,8 @@ export default function InteractivePortrait({
 
       const cur = currentRef.current;
       const tgt = targetRef.current;
-      // Silky cinema-grade follow easing so quick mouse sweeps step smoothly through EVERY intermediate ring & 22.5° angle!
-      const ease = 0.16;
+      // Silky cinema-grade follow easing so quick mouse sweeps glide smoothly through ALL 6 rings & 16 compass angles!
+      const ease = 0.145;
 
       cur.nx += (tgt.nx - cur.nx) * ease;
       cur.ny += (tgt.ny - cur.ny) * ease;
@@ -809,7 +684,7 @@ export default function InteractivePortrait({
             next = decodedFramesRef.current.has('smile_1') ? 'smile_1' : 'rest';
           }
         } else {
-          const ideal = resolveFourRingGaze(cur.nx, cur.ny);
+          const ideal = resolveSixRingGaze(cur.nx, cur.ny);
           if (decodedFramesRef.current.has(ideal)) {
             next = ideal;
           } else {
@@ -1166,7 +1041,7 @@ export default function InteractivePortrait({
     fw.radius = 0.195 + Math.min(0.035, Math.hypot(pullU, pullV) * 0.1);
 
     // Match the reference video: while stretched, Ar-jay's eyes stay OPEN looking right at the pulled spot!
-    const idealFollow = resolveFourRingGaze(
+    const idealFollow = resolveSixRingGaze(
       Math.max(-1, Math.min(1, dx / 90)),
       Math.max(-1, Math.min(1, dy / 90))
     );
