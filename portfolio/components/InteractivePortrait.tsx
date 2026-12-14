@@ -160,8 +160,8 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = {
   nne: '/images/portrait/nne.webp',
   upright: '/images/portrait/upright.webp',
   ene: '/images/portrait/ene.webp',
-  half_blink: '/images/portrait/half_blink.webp',
-  closed: '/images/portrait/closed.webp',
+  half_blink: '/images/portrait/half_blink.webp?v=3',
+  closed: '/images/portrait/closed.webp?v=3',
   smile_1: '/images/portrait/smile_1.webp',
   soft_smile: '/images/portrait/soft_smile.webp',
   smile_3: '/images/portrait/smile_3.webp',
@@ -322,6 +322,7 @@ export default function InteractivePortrait({
   const springRafRef = useRef<number | null>(null);
   const isSpringingRef = useRef(false);
   const touchRelaxTimerRef = useRef<number | null>(null);
+  const idleCenterTimerRef = useRef<number | null>(null);
   const pokeTimesRef = useRef<number[]>([]);
   const friendlyTapCountRef = useRef(0);
   const timersRef = useRef<number[]>([]);
@@ -637,6 +638,9 @@ export default function InteractivePortrait({
       if (touchRelaxTimerRef.current !== null) {
         window.clearTimeout(touchRelaxTimerRef.current);
       }
+      if (idleCenterTimerRef.current !== null) {
+        window.clearTimeout(idleCenterTimerRef.current);
+      }
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     };
   }, [clearScheduledTimers, stopRubberSpring]);
@@ -651,10 +655,17 @@ export default function InteractivePortrait({
     let phase2Id: number;
     let phase3Id: number;
 
-    const scheduleBlink = () => {
-      const waitMs = 3400 + Math.random() * 2800;
+    const scheduleBlink = (customWaitMs?: number) => {
+      const waitMs = customWaitMs ?? 3400 + Math.random() * 2800;
       waitId = window.setTimeout(() => {
-        if (!overrideRef.current && !isPullingRef.current && !document.hidden) {
+        const nearCenter = Math.hypot(currentRef.current.nx, currentRef.current.ny) < 0.25;
+        if (
+          nearCenter &&
+          !overrideRef.current &&
+          !isPullingRef.current &&
+          !isSpringingRef.current &&
+          !document.hidden
+        ) {
           setBlinkFrame('half_blink');
           phase1Id = window.setTimeout(() => {
             setBlinkFrame('closed');
@@ -667,7 +678,8 @@ export default function InteractivePortrait({
             }, 92);
           }, 42);
         } else {
-          scheduleBlink();
+          // If looking off-center or busy reacting, check again soon so blinks stay seamlessly aligned
+          scheduleBlink(900);
         }
       }, waitMs);
     };
@@ -851,9 +863,25 @@ export default function InteractivePortrait({
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       updateGazeFromPoint(e.clientX, e.clientY, false);
+
+      // If cursor stops moving for 2 seconds, smoothly return gaze & head back straight ahead
+      if (idleCenterTimerRef.current !== null) {
+        window.clearTimeout(idleCenterTimerRef.current);
+      }
+      idleCenterTimerRef.current = window.setTimeout(() => {
+        idleCenterTimerRef.current = null;
+        if (!isPullingRef.current && !isSpringingRef.current) {
+          targetRef.current = { nx: 0, ny: 0 };
+          startAnimationLoop();
+        }
+      }, 2000);
     };
 
     const handleMouseLeaveWindow = () => {
+      if (idleCenterTimerRef.current !== null) {
+        window.clearTimeout(idleCenterTimerRef.current);
+        idleCenterTimerRef.current = null;
+      }
       if (isPullingRef.current || isSpringingRef.current) return;
       targetRef.current = { nx: 0, ny: 0 };
       startAnimationLoop();
@@ -903,6 +931,10 @@ export default function InteractivePortrait({
     window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     return () => {
+      if (idleCenterTimerRef.current !== null) {
+        window.clearTimeout(idleCenterTimerRef.current);
+        idleCenterTimerRef.current = null;
+      }
       if (isFinePointer) {
         window.removeEventListener('pointermove', handlePointerMove);
         document.removeEventListener('mouseleave', handleMouseLeaveWindow);
