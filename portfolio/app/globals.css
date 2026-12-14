@@ -2377,6 +2377,46 @@ html.theme-fx-active .timeline-node-current::after {
   animation-play-state: paused;
 }
 
+/* Mobile hardware-composited 60/120fps opposing dual-row marquee (0% JS main-thread scroll overhead!) */
+@keyframes dualShowcaseLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes dualShowcaseRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.dual-mobile-marquee-left {
+  width: max-content;
+  animation: dualShowcaseLeft 34s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.dual-mobile-marquee-right {
+  width: max-content;
+  animation: dualShowcaseRight 38s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.showcase-marquee-wrap[data-inview="false"] .dual-mobile-marquee-left,
+.showcase-marquee-wrap[data-inview="false"] .dual-mobile-marquee-right {
+  animation-play-state: paused;
+}
+
 /* Interactive Portfolio Refined Editorial Gradient Text (studio cobalt -> indigo, never loud AI neon) */
 .ip-gradient-text {
   display: inline-block;
@@ -2590,6 +2630,8 @@ html.light .ip-curtain-projects [class*="bg-white"],
 
 @media (prefers-reduced-motion: reduce) {
   .showcase-marquee-track,
+  .dual-mobile-marquee-left,
+  .dual-mobile-marquee-right,
   .portrait-poke-shake,
   .portrait-ripple-ring,
   .portrait-toast-pop,

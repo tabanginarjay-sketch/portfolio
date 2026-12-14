@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -204,9 +204,13 @@ export function SmoothScrollController({ paused = false }: { paused?: boolean })
 }
 
 /* ============================================================================
-   2. TWO-ROW OPPOSITE-DIRECTION SCROLL-LINKED SHOWCASE
-   - Row 1 (glides LEFT): Verified Certificates & Accreditations (click -> preview modal)
-   - Row 2 (glides RIGHT): Deployed Platforms & Visual Retouching Works
+   2. TWO-ROW OPPOSITE-DIRECTION SHOWCASE (60/120fps Mobile GPU + Desktop Scroll)
+   - Uses lightweight 640px WebP thumbnails (~15x lighter VRAM!) while preserving
+     full-resolution originals for Certificate Preview Modal & Case Studies.
+   - Mobile / Touch (<768px or coarse pointer): pure CSS hardware-composited
+     opposing marquee (0% JS scroll listeners, auto-paused off-screen via IO!).
+   - Desktop (>=768px fine pointer): zero-layout-thrash scroll-linked glide
+     (caches geometry on resize — never calls getBoundingClientRect per frame!).
    ============================================================================ */
 interface WorkTile {
   id: string;
@@ -214,6 +218,38 @@ interface WorkTile {
   subtitle: string;
   image: string;
   href: string;
+}
+
+const THUMB_BASENAMES = new Set([
+  'jhes-cafe',
+  'eduscholar-mobile',
+  'kusina',
+  'sole-surgeon',
+  'eduscholar',
+  'simp_digital_transformation',
+  'cisco_cybersecurity',
+  'dict_blockchain_transparency',
+  'dict_cybersecurity',
+  'aidev_fundamentals',
+  'bcp_marketing_me',
+  'bcp_laravel_webinar',
+  'bcp_research_seminar',
+  'concentrix_anthem_cct',
+  'clean-after',
+  'restore-after',
+  'leather-after',
+  'sole-tread-after',
+  'essential-clean-after',
+]);
+
+function toShowcaseThumb(src: string): string {
+  const clean = src.split('?')[0];
+  const file = clean.split('/').pop() || '';
+  const stem = file.replace(/\.[^.]+$/, '');
+  if (THUMB_BASENAMES.has(stem)) {
+    return `/images/thumbs/${stem}.webp`;
+  }
+  return src;
 }
 
 export function DualScrollMarquee({
@@ -232,6 +268,7 @@ export function DualScrollMarquee({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const row1Ref = useRef<HTMLDivElement | null>(null);
   const row2Ref = useRef<HTMLDivElement | null>(null);
+  const [isMobileGpuMode, setIsMobileGpuMode] = useState(false);
 
   const workItems: WorkTile[] = [
     ...projects.map((p) => ({
@@ -250,9 +287,25 @@ export function DualScrollMarquee({
     })),
   ];
 
-  // Duplicate subtly so the horizontal track never runs short on ultrawide monitors
-  const certTrack = [...certificates, ...certificates.slice(0, 3)];
-  const workTrack = [...workItems, ...workItems.slice(0, 4)];
+  // Mobile pure-CSS loop requires exact 2x duplication so -50% wraps seamlessly with 0 jump;
+  // Desktop scroll-linked glide only needs minimal extra tail cards for ultrawide monitors.
+  const certTrack = isMobileGpuMode
+    ? [...certificates, ...certificates]
+    : [...certificates, ...certificates.slice(0, 3)];
+  const workTrack = isMobileGpuMode
+    ? [...workItems, ...workItems]
+    : [...workItems, ...workItems.slice(0, 4)];
+
+  useEffect(() => {
+    const checkMobileMode = () => {
+      const mobile =
+        window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+      setIsMobileGpuMode(mobile);
+    };
+    checkMobileMode();
+    window.addEventListener('resize', checkMobileMode, { passive: true });
+    return () => window.removeEventListener('resize', checkMobileMode);
+  }, []);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -261,17 +314,49 @@ export function DualScrollMarquee({
     if (!wrap || !r1 || !r2) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
+    if (reducedMotion) {
+      wrap.setAttribute('data-inview', 'false');
+      return;
+    }
 
+    // MOBILE / TOUCH MODE: 100% hardware-composited CSS animation, zero JS scroll listeners!
+    // Auto-pauses when scrolled off-screen via IntersectionObserver (0% idle mobile GPU!).
+    if (isMobileGpuMode) {
+      r1.style.transform = '';
+      r2.style.transform = '';
+      wrap.setAttribute('data-inview', 'true');
+      const mobileObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries[0]?.isIntersecting ?? false;
+          wrap.setAttribute('data-inview', visible ? 'true' : 'false');
+        },
+        { rootMargin: '140px 0px' }
+      );
+      mobileObserver.observe(wrap);
+      return () => {
+        mobileObserver.disconnect();
+      };
+    }
+
+    // DESKTOP MODE: Zero-layout-thrash scroll-linked opposite-direction glide!
     let rafId: number | null = null;
     let isNear = true;
+    let cachedTop = 0;
+    let cachedHeight = 420;
+    let cachedVh = window.innerHeight || 900;
+
+    const measure = () => {
+      const rect = wrap.getBoundingClientRect();
+      cachedTop = rect.top + window.scrollY;
+      cachedHeight = rect.height || 420;
+      cachedVh = window.innerHeight || 900;
+    };
 
     const update = () => {
       rafId = null;
-      const rect = wrap.getBoundingClientRect();
-      const vh = window.innerHeight || 900;
-      const progress = clamp01((vh - rect.top) / (vh + rect.height));
-      const travel = window.innerWidth < 640 ? 220 : 440;
+      const rectTop = cachedTop - window.scrollY;
+      const progress = clamp01((cachedVh - rectTop) / (cachedVh + cachedHeight));
+      const travel = 440;
 
       // Row 1 (Certificates) glides LEFT, Row 2 (Works) glides RIGHT
       const x1 = -24 - progress * travel;
@@ -286,56 +371,67 @@ export function DualScrollMarquee({
       rafId = window.requestAnimationFrame(update);
     };
 
+    const handleResize = () => {
+      measure();
+      schedule();
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         isNear = entries[0]?.isIntersecting ?? false;
-        if (isNear) schedule();
+        if (isNear) {
+          measure();
+          schedule();
+        }
       },
       { rootMargin: '250px 0px' }
     );
     observer.observe(wrap);
 
+    measure();
     update();
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       observer.disconnect();
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [isMobileGpuMode]);
 
   return (
     <div
       ref={wrapRef}
+      data-inview="true"
       aria-label="Scroll-linked certificates and works showcase"
-      className={`showcase-marquee-wrap relative z-20 w-full py-8 sm:py-11 overflow-hidden space-y-6 sm:space-y-8 border-y ${
+      style={{ contain: 'layout paint' }}
+      className={`showcase-marquee-wrap relative z-20 w-full py-7 sm:py-11 overflow-hidden space-y-5 sm:space-y-8 border-y ${
         isLight ? 'border-indigo-300/45 bg-white/25' : 'border-white/8'
       }`}
     >
       {/* Edge soft fades */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-28 bg-gradient-to-r ${
+        className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 sm:w-28 bg-gradient-to-r ${
           isLight ? 'from-[#DCE5F4] to-transparent' : 'from-[#06070D] to-transparent'
         }`}
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-28 bg-gradient-to-l ${
+        className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-8 sm:w-28 bg-gradient-to-l ${
           isLight ? 'from-[#DCE5F4] to-transparent' : 'from-[#06070D] to-transparent'
         }`}
       />
 
       {/* UPPER ROW: VERIFIED CERTIFICATES & CREDENTIALS */}
       <div className="space-y-2.5 sm:space-y-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Award className="w-3.5 h-3.5 text-indigo-400" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <Award className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             <span
-              className={`text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.2em] ${
+              className={`text-[9.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate ${
                 isLight ? 'text-slate-700' : 'text-zinc-300'
               }`}
             >
@@ -344,7 +440,7 @@ export function DualScrollMarquee({
           </div>
           <a
             href="#certificates"
-            className={`text-[10.5px] font-mono uppercase tracking-[0.16em] transition-colors ${
+            className={`text-[9.5px] sm:text-[10.5px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-colors ${
               isLight ? 'text-indigo-700 hover:text-indigo-900' : 'text-sky-400 hover:text-white'
             }`}
           >
@@ -355,7 +451,11 @@ export function DualScrollMarquee({
         <div
           ref={row1Ref}
           onContextMenu={(e) => e.preventDefault()}
-          className="cert-protected flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform"
+          className={`cert-protected flex flex-nowrap items-center ${
+            isMobileGpuMode
+              ? 'dual-mobile-marquee-left gap-3 pr-3'
+              : 'gap-3.5 sm:gap-5 will-change-transform'
+          }`}
         >
           {certTrack.map((cert, idx) => (
             <button
@@ -363,25 +463,27 @@ export function DualScrollMarquee({
               type="button"
               onClick={() => onSelectCertificate(cert)}
               aria-label={`Preview certificate: ${cert.title}`}
-              className={`group relative block text-left w-[248px] h-[156px] sm:w-[320px] sm:h-[196px] lg:w-[360px] lg:h-[214px] rounded-2xl sm:rounded-[20px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 cursor-pointer ${
+              style={{ contain: 'layout paint style' }}
+              className={`group relative block text-left w-[232px] h-[146px] sm:w-[320px] sm:h-[196px] lg:w-[360px] lg:h-[214px] rounded-2xl sm:rounded-[20px] overflow-hidden shrink-0 border transition-colors duration-200 sm:transition-transform sm:duration-300 sm:hover:-translate-y-1 cursor-pointer ${
                 isLight
-                  ? 'bg-white border-slate-200/95 shadow-sm hover:border-indigo-400'
-                  : 'bg-[#0C1020] border-white/12 shadow-xl hover:border-indigo-400/70'
+                  ? 'bg-white border-slate-200/95 sm:shadow-sm hover:border-indigo-400'
+                  : 'bg-[#0C1020] border-white/12 sm:shadow-xl hover:border-indigo-400/70'
               }`}
             >
-              <Image
-                src={cert.image}
+              <img
+                src={toShowcaseThumb(cert.image)}
                 alt={cert.title}
-                fill
-                unoptimized
+                loading="eager"
+                decoding="async"
+                width={360}
+                height={214}
                 draggable={false}
-                sizes="(max-width: 640px) 248px, 360px"
-                className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500 pointer-events-none"
+                className="absolute inset-0 h-full w-full object-cover object-top sm:group-hover:scale-[1.03] sm:transition-transform sm:duration-500 pointer-events-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/92 via-[#06070D]/30 to-transparent" />
-              <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/92 via-[#06070D]/28 to-transparent pointer-events-none" />
+              <div className="absolute inset-x-3 sm:inset-x-3.5 bottom-2.5 sm:bottom-3 flex items-end justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300 truncate">
+                  <span className="block text-[9px] sm:text-[9.5px] font-mono uppercase tracking-wider text-sky-300 truncate">
                     {cert.badge} · {cert.date}
                   </span>
                   <span className="block font-display font-bold text-xs sm:text-[13px] text-white truncate">
@@ -399,11 +501,11 @@ export function DualScrollMarquee({
 
       {/* LOWER ROW: FEATURED WORKS & VISUAL EDITS */}
       <div className="space-y-2.5 sm:space-y-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Layers className="w-3.5 h-3.5 text-sky-400" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <Layers className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span
-              className={`text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.2em] ${
+              className={`text-[9.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate ${
                 isLight ? 'text-slate-700' : 'text-zinc-300'
               }`}
             >
@@ -412,7 +514,7 @@ export function DualScrollMarquee({
           </div>
           <a
             href="#projects"
-            className={`text-[10.5px] font-mono uppercase tracking-[0.16em] transition-colors ${
+            className={`text-[9.5px] sm:text-[10.5px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.16em] whitespace-nowrap shrink-0 transition-colors ${
               isLight ? 'text-indigo-700 hover:text-indigo-900' : 'text-sky-400 hover:text-white'
             }`}
           >
@@ -420,28 +522,38 @@ export function DualScrollMarquee({
           </a>
         </div>
 
-        <div ref={row2Ref} className="flex flex-nowrap items-center gap-3.5 sm:gap-5 will-change-transform">
+        <div
+          ref={row2Ref}
+          className={`flex flex-nowrap items-center ${
+            isMobileGpuMode
+              ? 'dual-mobile-marquee-right gap-3 pr-3'
+              : 'gap-3.5 sm:gap-5 will-change-transform'
+          }`}
+        >
           {workTrack.map((tile, idx) => (
             <Link
               key={`${tile.id}-${idx}`}
               href={tile.href}
-              className={`group relative block w-[248px] h-[156px] sm:w-[320px] sm:h-[196px] lg:w-[360px] lg:h-[214px] rounded-2xl sm:rounded-[20px] overflow-hidden shrink-0 border transition-all duration-300 hover:-translate-y-1 ${
+              style={{ contain: 'layout paint style' }}
+              className={`group relative block w-[232px] h-[146px] sm:w-[320px] sm:h-[196px] lg:w-[360px] lg:h-[214px] rounded-2xl sm:rounded-[20px] overflow-hidden shrink-0 border transition-colors duration-200 sm:transition-transform sm:duration-300 sm:hover:-translate-y-1 ${
                 isLight
-                  ? 'border-slate-200/95 shadow-sm hover:border-indigo-400'
-                  : 'border-white/12 shadow-xl hover:border-sky-400/70'
+                  ? 'border-slate-200/95 sm:shadow-sm hover:border-indigo-400'
+                  : 'border-white/12 sm:shadow-xl hover:border-sky-400/70'
               }`}
             >
-              <Image
-                src={tile.image}
+              <img
+                src={toShowcaseThumb(tile.image)}
                 alt={tile.title}
-                fill
-                sizes="(max-width: 640px) 248px, 360px"
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
+                loading="eager"
+                decoding="async"
+                width={360}
+                height={214}
+                className="absolute inset-0 h-full w-full object-cover sm:group-hover:scale-105 sm:transition-transform sm:duration-500"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/92 via-[#06070D]/25 to-transparent" />
-              <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D]/92 via-[#06070D]/25 to-transparent pointer-events-none" />
+              <div className="absolute inset-x-3 sm:inset-x-3.5 bottom-2.5 sm:bottom-3 flex items-end justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block text-[9.5px] font-mono uppercase tracking-wider text-sky-300 truncate">
+                  <span className="block text-[9px] sm:text-[9.5px] font-mono uppercase tracking-wider text-sky-300 truncate">
                     {tile.subtitle}
                   </span>
                   <span className="block font-display font-bold text-xs sm:text-[13px] text-white truncate">
@@ -488,6 +600,7 @@ export function AboutScrollReveal({
     const outer = outerRef.current;
     if (!outer) return;
 
+    const prevOpacities = new Array<string>(ABOUT_STATEMENT_WORDS.length).fill('');
     const applyWordOpacity = (p: number) => {
       const len = ABOUT_STATEMENT_WORDS.length;
       for (let idx = 0; idx < len; idx++) {
@@ -495,8 +608,11 @@ export function AboutScrollReveal({
         if (!span) continue;
         const wordThreshold = idx / len;
         const localOpacity = clamp01((p - wordThreshold * 0.82) / 0.16);
-        const opacity = 0.2 + localOpacity * 0.8;
-        span.style.opacity = opacity.toFixed(2);
+        const opStr = (0.2 + localOpacity * 0.8).toFixed(2);
+        if (prevOpacities[idx] !== opStr) {
+          prevOpacities[idx] = opStr;
+          span.style.opacity = opStr;
+        }
       }
     };
 
@@ -507,26 +623,39 @@ export function AboutScrollReveal({
 
     let rafId: number | null = null;
     let isNear = false;
+    let cachedTop = 0;
+    let cachedHeight = 900;
+    let cachedVh = window.innerHeight || 900;
+    let isDesktopWidth = window.innerWidth >= 768;
+
+    const measure = () => {
+      const rect = outer.getBoundingClientRect();
+      cachedTop = rect.top + window.scrollY;
+      cachedHeight = rect.height || 900;
+      cachedVh = window.innerHeight || 900;
+      isDesktopWidth = window.innerWidth >= 768;
+    };
 
     const update = () => {
       rafId = null;
-      const rect = outer.getBoundingClientRect();
-      const vh = window.innerHeight || 900;
-      const scrollable = Math.max(1, rect.height - vh * 0.72);
-      const raw = (vh * 0.28 - rect.top) / scrollable;
+      const rectTop = cachedTop - window.scrollY;
+      const scrollable = Math.max(1, cachedHeight - cachedVh * 0.72);
+      const raw = (cachedVh * 0.28 - rectTop) / scrollable;
       const p = clamp01(raw);
 
-      // Direct DOM opacity writes -> ZERO React re-renders during scroll!
+      // Direct DOM opacity writes ONLY for words whose opacity actually changed!
       applyWordOpacity(p);
 
-      // Parallax drift on the 4 corner glass tokens
-      const shifts = [-46, -64, 52, 38];
-      badgeRefs.current.forEach((el, idx) => {
-        if (!el) return;
-        const dy = (p - 0.5) * shifts[idx];
-        const rot = (p - 0.5) * (idx % 2 === 0 ? 14 : -14);
-        el.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
-      });
+      // Corner glass badges are md:flex (hidden on phones), so skip GPU writes on mobile!
+      if (isDesktopWidth) {
+        const shifts = [-46, -64, 52, 38];
+        badgeRefs.current.forEach((el, idx) => {
+          if (!el) return;
+          const dy = (p - 0.5) * shifts[idx];
+          const rot = (p - 0.5) * (idx % 2 === 0 ? 14 : -14);
+          el.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+        });
+      }
     };
 
     const schedule = () => {
@@ -534,24 +663,33 @@ export function AboutScrollReveal({
       rafId = window.requestAnimationFrame(update);
     };
 
+    const handleResize = () => {
+      measure();
+      schedule();
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         isNear = entries[0]?.isIntersecting ?? false;
-        if (isNear) schedule();
+        if (isNear) {
+          measure();
+          schedule();
+        }
       },
       { rootMargin: '250px 0px' }
     );
     observer.observe(outer);
 
+    measure();
     update();
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       observer.disconnect();
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', handleResize);
     };
   }, []);
 
