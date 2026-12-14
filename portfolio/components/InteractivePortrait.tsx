@@ -77,7 +77,7 @@ const CORE_OUTER_8: PortraitFrameKey[] = [
 ];
 
 // 122 identity-locked & tripod-locked 640x640 studio frames (6 rings x 16 compass angles + 25 cinematic reactions!)
-// ?v=5 busts browser/CDN cache so the unified-identity & unified-lighting V5 studio set loads immediately.
+// ?v=5 locks unified-identity gaze frames; ?v=6 busts browser/CDN cache for the updated orthodontic braces reactions.
 const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
   const map = { rest: '/images/portrait/rest.webp' } as Record<PortraitFrameKey, string>;
   for (const c of COMPASS_16) {
@@ -87,7 +87,7 @@ const PORTRAIT_FRAMES: Record<PortraitFrameKey, string> = (() => {
     }
   }
   for (const r of REACTION_KEYS) {
-    map[r] = `/images/portrait/${r}.webp?v=5`;
+    map[r] = `/images/portrait/${r}.webp?v=6`;
   }
   return map;
 })();
