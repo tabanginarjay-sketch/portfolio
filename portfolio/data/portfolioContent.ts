@@ -209,6 +209,20 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
 
 export const PORTFOLIO_CERTIFICATES: PortfolioCertificate[] = [
   {
+    id: 'cert-appkademiya-netops',
+    title: 'NetOps Certified Engineer (NTO-101)',
+    issuer: 'Appkademiya Cybersecurity Certification',
+    date: 'December 21, 2026',
+    credentialId: 'CERT-NETOPS-CERTIFIED-ENGINEER-NTO101-20261221-0F370E1A3AA9',
+    badge: 'Appkademiya • Digitally Verified',
+    verifyUrl:
+      'https://appkademiya.online/verify/CERT-NETOPS-CERTIFIED-ENGINEER-NTO101-20261221-0F370E1A3AA9',
+    description:
+      'Digitally verified Certificate of Achievement from Appkademiya Cybersecurity Certification for completing the NetOps Certified Engineer (NTO-101) certification module, authorized by Founder Rommel Jay Gadil (CISSP, ISO 27001 Lead Auditor).',
+    skills: ['Network Operations', 'NetOps', 'Cybersecurity', 'Network Engineering'],
+    image: '/certificates/appkademiya_netops_nto101.jpg?v=wm2',
+  },
+  {
     id: 'cert-simp',
     title: 'Digital Transformation in Information Management Associate Course (International Online OJT)',
     issuer: 'Singapore Institute of Multidisciplinary Professions (SIMP)',
